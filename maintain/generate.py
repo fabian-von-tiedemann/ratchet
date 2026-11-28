@@ -1322,8 +1322,6 @@ def consistency_problems(data, root, context):
     else:
         problems += fetch_problems(read(os.path.join(root, "README.md")) or "", released)
 
-    if '"ratchet": "%s",' % data["version"] not in (read(os.path.join(root, "TRYING.md")) or ""):
-        problems.append('TRYING.md: the example map gives "ratchet": "%s", the version in ratchet.json' % data["version"])
     owners = read(os.path.join(root, ".github", "CODEOWNERS"))
     rules = [line for line in (owners or "").split("\n") if line.strip() and not line.startswith("#")]
     if rules != ["* " + MAINTAINER]:

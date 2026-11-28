@@ -176,7 +176,6 @@ python3 maintain/generate.py --check    # fail if any generated text is out of d
 - an experimental rule enters in this version and this repo's register does not adopt it nor does the rule say why Ratchet cannot use it, or the register adopts a rule that says so (see [A rule that enters is used](#a-rule-that-enters-is-used)).
 - a file in `decisions/` breaks its form, or the status line of a decision that a later one replaces, amends or ends is missing, stale or edited by hand (see [Decisions](#decisions)).
 - a living file cites a decision that a later one replaces or ends (see [A citation of a retired decision](#a-citation-of-a-retired-decision)).
-- the example map in `TRYING.md` does not give `"ratchet": "<version>"` with the version in `ratchet.json`.
 
 From [sources.json](../sources.json) it writes the table of sources in `RATCHET.md`, and the first line of `RATCHET.md` says the version and its date, or that it is not yet released. The date of a version is in the heading of its entry in the changelog, and nowhere else.
 

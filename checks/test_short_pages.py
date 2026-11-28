@@ -176,23 +176,6 @@ class ThisRepo(unittest.TestCase):
         self.assertIn("HANDOVER.md: %d words, over its cap of %d (repo.short-pages)"
                       % (generate.PAGE_CAPS["HANDOVER.md"] + 1, generate.PAGE_CAPS["HANDOVER.md"]), result.stdout)
 
-    def test_generate_check_fails_when_the_example_map_of_trying_md_names_another_version(self):
-        # Review of #208: the example map in TRYING.md said 0.16 after 0.17. It gives the version in ratchet.json.
-        copy = os.path.join(tempfile.mkdtemp(prefix="ratchet-test-"), "ratchet")
-        self.addCleanup(shutil.rmtree, os.path.dirname(copy))
-        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "__pycache__"))
-        version = registry.load(os.path.join(ROOT, "ratchet.json"))["version"]
-        path = os.path.join(copy, "TRYING.md")
-        with open(path, encoding="utf-8") as handle:
-            text = handle.read()
-        self.assertEqual(text.count('"ratchet": "%s",' % version), 1)
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(text.replace('"ratchet": "%s",' % version, '"ratchet": "0.16",'))
-        result = subprocess.run([sys.executable, "-B", os.path.join(copy, "maintain", "generate.py"), "--check"],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn('TRYING.md: the example map gives "ratchet": "%s", the version in ratchet.json' % version, result.stdout)
-
 
 class AcrossPullRequests(unittest.TestCase):
     """A pull request that lengthens a page past the base's cap and raises the cap in the same commit passes its own
