@@ -32,7 +32,7 @@ From 1.0, the form of `ratchet.json` and of `register.json`, the keys of the cor
 
 ## When 1.0 comes
 
-Ratchet is released as 1.0 when all six of these hold ([D-2026-11-19-one-point-oh](decisions/D-2026-11-19-one-point-oh.md), choice 2). Four can be read by a check or a report: the check for `init.py` and the report on the form, `maintain/form_age.py`, are built, and the two others are not. Two are judged, from the evidence named.
+Ratchet is released as 1.0 when all six of these hold ([D-2026-11-19-one-point-oh](decisions/D-2026-11-19-one-point-oh.md), choice 2). Four can be read by a check or a report: the check for `init.py`, the report on the form, `maintain/form_age.py`, and the report on the start rules, `maintain/start_rules.py`, are built, and the other is not. Two are judged, from the evidence named.
 
 | Criterion | How it is checked | Holds on 2026-11-28 |
 |---|---|---|
@@ -41,7 +41,7 @@ Ratchet is released as 1.0 when all six of these hold ([D-2026-11-19-one-point-o
 | `init.py` works. | `checks/test_init.py`, which the job `checks` runs, and a run by hand: on 2026-11-28, `init.py` of 0.17, run in a new git repo, wrote six files and passed `check_register.py`. | Yes. |
 | A real register has gone through two upgrades. | Judged. The evidence is two merged pull requests in a project's repo, each with the output of `checks/upgrade.py` and `checks/check_register.py`. The tests of `upgrade.py` move this repo's register from each tag, but they are fixtures, not an upgrade. | No. |
 | Another repo has followed a tag for 30 days. The maintainer's own next project counts. | Judged. The evidence is the repo's `register.json`, with the version it follows, unchanged in its history for 30 days. No repo can show it before 2026-12-16, 30 days after the first tag. | No. |
-| Ratchet uses all ten of its start rules. | A check can read it: `register.json` adopts every key in `start` in `ratchet.json`, and each of them whose ratchet names a check is "built". Not built: issue #72. | No. The register adopts eight of the ten, all but `ratchet.fresh-context` and `ratchet.lesson-names-check`. Of the six of those eight that name a check, two are built, `ratchet.register-on-top` and `ratchet.decision-as-file`, and four are text only for now. |
+| Ratchet uses all ten of its start rules. | A report reads it: `maintain/start_rules.py` says whether `register.json` adopts every key in `start` in `ratchet.json`, and whether each of them whose ratchet names a check is "built". It is run by hand for the maintainer's decision on 1.0, in no required job ([maintain/README.md](maintain/README.md#start_rulespy), issue #72). | No. `maintain/start_rules.py` says "does not hold": the register adopts eight of the ten, all but `ratchet.fresh-context` and `ratchet.lesson-names-check`. Of the six of those eight that name a check, two are built, `ratchet.register-on-top` and `ratchet.decision-as-file`, and four are text only for now. |
 
 ## Rules promoted from projects
 
