@@ -5,8 +5,9 @@
 
 Criterion 6 of D-2026-11-19-one-point-oh. ROOT, by default the checkout this script stands in, holds ratchet.json and
 register.json. The script reads ratchet.json with registry.load, and register.json with registry.load_json and
-check_register.check against that ratchet.json, as checks/check_register.py reads them, and refuses a path to either
-that passes through a symbolic link, as that check does. Then, for each key in "start" in ratchet.json, it says:
+check_register.check against that ratchet.json, as checks/check_register.py reads them. The path to each, ROOT and
+the file's name, is checked as given with registry.link_problem, as that check checks its paths: one with a part ".."
+or that passes through a symbolic link is refused. Then, for each key in "start" in ratchet.json, it says:
 
 1. whether register.json adopts it, copied or by reference;
 2. whether its ratchet names a check, that is, starts with "Check: ";
@@ -15,8 +16,9 @@ that passes through a symbolic link, as that check does. Then, for each key in "
 Exit 0: holds. register.json adopts every start key, and each of them that names a check is "built".
 Exit 1: does not hold, naming each start key that falls short and why: it is not adopted, or it names a check and is
 not "built".
-Exit 2: cannot tell. ratchet.json or register.json is missing, passes through a symbolic link, is not strict UTF-8, or
-does not read strictly: a field twice, a start key that is not a rule, a register that check_register.check refuses.
+Exit 2: cannot tell. ROOT is empty, or ratchet.json or register.json is missing, has a part ".." or passes through a
+symbolic link in its path, is not strict UTF-8, or does not read strictly: a field twice, a start key that is not a
+rule, a register that check_register.check refuses.
 
 It does not judge whether a check marked "built" works, or where it is enforced: ratchet.si-harden and each "where"
 carry that. It is a report for the maintainer's decision on 1.0, in no required job. It writes nothing and reaches
@@ -50,7 +52,8 @@ NOTE = ("The report does not judge whether a check marked \"built\" works, or wh
 
 
 def read(root):
-    """(ratchet, register), each read strictly, or (None, problems)."""
+    """(ratchet, register), each read strictly, or (None, problems). root is taken as given: each path is checked with
+    registry.link_problem, as check_register.py checks its paths, and then opened by that same path."""
     paths = dict((name, os.path.join(root, name)) for name in FILES)
     problems = []
     for name in FILES:
@@ -117,7 +120,14 @@ def main(argv=None):
                                                  "check built. It writes nothing.")
     parser.add_argument("root", nargs="?", default=ROOT, help="the directory that holds ratchet.json and register.json")
     args = parser.parse_args(argv)
-    code, verdict, lines = judge(os.path.abspath(args.root))
+    if args.root == "":
+        # Refused, never read as the working directory, as check_register.py refuses an empty path.
+        print("start_rules: cannot run: ROOT is empty: give a path, or leave it out")
+        return 2
+    # The path is checked as given, never made absolute first: os.path.abspath would fold "jump/.." away before
+    # registry.link_problem sees it, while the file is opened through jump, which may be a link (Codex's review of
+    # 6c9793f). check_register.py checks its paths the same way.
+    code, verdict, lines = judge(args.root)
     print("start_rules: %s. Criterion 6 of D-2026-11-19-one-point-oh, Ratchet uses all of its start rules: register.json "
           "adopts every key in start in ratchet.json, and each of them that names a check is built:" % verdict)
     for line in lines:

@@ -288,11 +288,11 @@ python3 maintain/start_rules.py [ROOT]
 
 This one checks no rule. It is the report for criterion 6 of [D-2026-11-19-one-point-oh](../decisions/D-2026-11-19-one-point-oh.md), "Ratchet uses all ten of its start rules", issue #72, run by hand for the maintainer's decision on 1.0. It is in no required job and blocks no merge.
 
-**What it claims.** It reads `ratchet.json` and `register.json` in ROOT, by default the checkout it stands in, the way [check_register.py](../checks/README.md#check_registerpy) reads them: `ratchet.json` with `registry.load`, `register.json` with `registry.load_json` and then `check_register.check` against that `ratchet.json`, and neither through a symbolic link. For each key in `start` in `ratchet.json`, as many as it lists, it says whether `register.json` adopts it, copied or by reference, whether its ratchet names a check, that is, starts with "Check: ", and, for an adopted key that names a check, its status in the register. It says:
+**What it claims.** It reads `ratchet.json` and `register.json` in ROOT, by default the checkout it stands in, the way [check_register.py](../checks/README.md#check_registerpy) reads them: `ratchet.json` with `registry.load`, `register.json` with `registry.load_json` and then `check_register.check` against that `ratchet.json`. The path to each, ROOT and the file's name, is checked as given, before anything makes it absolute, with `registry.link_problem`, the guard `check_register.py` uses on its paths: a path with a part `..` is refused, and so is one that passes through a symbolic link below the working directory or the outermost git root above the path, whichever is higher. An empty ROOT is refused. For each key in `start` in `ratchet.json`, as many as it lists, it says whether `register.json` adopts it, copied or by reference, whether its ratchet names a check, that is, starts with "Check: ", and, for an adopted key that names a check, its status in the register. It says:
 
 - **holds**, exit 0, when the register adopts every start key and each of them that names a check is "built";
 - **does not hold**, exit 1, naming each start key that falls short and why: it is not adopted, or it names a check and is "text only for now". A start key whose ratchet is text only needs no status;
-- **cannot tell**, exit 2, naming the problem: either file is missing, passes through a symbolic link, is not strict UTF-8 or does not read strictly, a start key is not a rule of `ratchet.json`, or the register is one that `check_register.check` refuses, such as one that states another version of Ratchet.
+- **cannot tell**, exit 2, naming the problem: ROOT is empty, either file is missing, its path holds a part `..` or passes through a symbolic link, is not strict UTF-8 or does not read strictly, a start key is not a rule of `ratchet.json`, or the register is one that `check_register.check` refuses, such as one that states another version of Ratchet.
 
 Every run ends with a line saying that the report does not judge whether a check marked "built" works, or where it is enforced. It writes nothing, writes no bytecode, and reaches no network.
 
@@ -301,6 +301,7 @@ Every run ends with a line saying that the report does not judge whether a check
 **What it does not claim.**
 
 - That a check marked "built" works or is enforced where its `where` says. `ratchet.si-harden` and each `where` carry that.
+- A symbolic link above both the working directory and the outermost git root, such as `/var` on macOS, which `registry.link_problem` leaves as the system's, as `check_register.py` does.
 - That `REGISTER.md` and the block in `AGENTS.md` match the register. `check_register.py --markdown` checks that in the job `checks`.
 - The other five criteria of D-2026-11-19-one-point-oh.
 - Anything against an author who means to mislead it.

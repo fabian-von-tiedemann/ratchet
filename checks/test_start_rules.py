@@ -249,6 +249,43 @@ class CannotTell(Seeded):
         os.symlink(os.path.join(elsewhere, "register.json"), os.path.join(self.root, "register.json"))
         self.assertReport(2, "start_rules: cannot tell.", "passes through a symbolic link")
 
+    def test_a_root_through_a_link_and_dot_dot_cannot_tell(self):
+        """ROOT given as jump/.., where jump is a link: the path is checked as given, before anything folds the ".."
+        away, so the report never reads the register beside jump while the path leads into the folder jump points to
+        (Codex's review of 6c9793f). check_register.py refuses the same path."""
+        lexical, physical = os.path.join(self.root, "lexical"), os.path.join(self.root, "physical")
+        os.makedirs(os.path.join(physical, "child"))
+        os.mkdir(lexical)
+        data = ratchet(("ratchet.one", "ratchet.two"))
+        for folder, status in ((lexical, "built"), (physical, "text only for now")):
+            put(folder, "ratchet.json", data)
+            put(folder, "register.json", register(data, {"ratchet.one": "built", "ratchet.two": status}))
+        os.symlink(os.path.join(physical, "child"), os.path.join(lexical, "jump"))
+        given = os.path.join(lexical, "jump", "..")
+        self.assertReport(2, "start_rules: cannot tell.", 'holds ".."', root=given)
+        found, out = run("check_register.py", os.path.join(given, "register.json"), "--source",
+                         os.path.join(given, "ratchet.json"), cwd=self.root)
+        self.assertEqual(found, 2, out)
+        self.assertIn('holds ".."', out)
+
+    def test_a_root_that_is_a_link_cannot_tell(self):
+        """ROOT that is itself a symbolic link to a folder, given from the working directory, is refused, as a path
+        through a link, and check_register.py refuses the same path the same way."""
+        self.seed()
+        os.symlink(self.root, os.path.join(self.root, "again"))
+        self.assertReport(2, "start_rules: cannot tell.", "passes through a symbolic link", root="again")
+        found, out = run("check_register.py", os.path.join("again", "register.json"), "--source",
+                         os.path.join("again", "ratchet.json"), cwd=self.root)
+        self.assertEqual(found, 2, out)
+        self.assertIn("passes through a symbolic link", out)
+
+    def test_an_empty_root_is_refused(self):
+        """An empty ROOT is refused, never read as the working directory, as check_register.py refuses an empty path."""
+        self.seed()
+        found, out = run(SCRIPT, "", cwd=self.root)
+        self.assertEqual(found, 2, out)
+        self.assertIn("ROOT is empty", out)
+
 
 class ThisRepo(unittest.TestCase):
     def test_this_repo_reads_and_reports_each_start_key(self):
