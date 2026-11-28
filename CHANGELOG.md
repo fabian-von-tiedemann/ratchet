@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18 (unreleased)
+
+In short: placeholder.
+
+<!-- generated:count -->
+Ratchet 0.18, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 1 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
+<!-- /generated -->
+
 ## 0.17 (2026-11-28)
 
 In short: trying Ratchet on a repo with rules of its own now takes one page, a new report tells how far 1.0 is, and `upgrade.py --behind` tells a project it has fallen behind. No form changes. The one command a project may run that moved: `generate.py --entries` is now `check_register.py --entries`.
