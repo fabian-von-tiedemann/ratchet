@@ -341,8 +341,6 @@ class ReleaseSteps(unittest.TestCase):
     v0.2, and one from v0.3 on.
     """
 
-    DATE = "2026-11-26"
-
     def setUp(self):
         self.copy = os.path.join(tempfile.mkdtemp(prefix="ratchet-test-"), "ratchet")
         self.addCleanup(shutil.rmtree, os.path.dirname(self.copy))
@@ -350,6 +348,11 @@ class ReleaseSteps(unittest.TestCase):
         with open(os.path.join(self.copy, "ratchet.json"), encoding="utf-8") as handle:
             self.version = json.load(handle)["version"]
         self.changelog = self.read("CHANGELOG.md")
+        # The date the simulated release gets: that of the newest release before it, which the dates of the changelog
+        # allow, since they may not go back, and which ages no rule more than the repo already has. A fixed date set on
+        # 2026-11-19 fell before the release of 0.17 on 2026-11-28 and broke these tests when 0.18 began.
+        dates = [re.match(r"## [0-9]+\.[0-9]+ \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\n", text) for _, text in self.entries()[1:]]
+        self.date = max(match.group(1) for match in dates if match)
 
     def read(self, name):
         with open(os.path.join(self.copy, name), encoding="utf-8", newline="") as handle:
@@ -451,8 +454,8 @@ class ReleaseSteps(unittest.TestCase):
         self.assertEqual(github.writes, [])
         # The release: the entry gets its date and the README fetches its tag. Then the checks pass, and the merge is
         # tagged and released.
-        self.assertEqual(self.hold(self.DATE), self.version)
-        self.assertIn("Version %s, %s." % (self.version, self.DATE), self.read("RATCHET.md"))
+        self.assertEqual(self.hold(self.date), self.version)
+        self.assertIn("Version %s, %s." % (self.version, self.date), self.read("RATCHET.md"))
         self.checks_pass()
         sha = self.merge("Release %s" % self.version)
         self.assertEqual(self.publish(github, sha), "Tagged v%s at %s and released Ratchet %s.\n" % (self.version, sha, self.version))
@@ -485,7 +488,7 @@ class ReleaseSteps(unittest.TestCase):
 
         change_the_rule(rule, "Only the owner approves every decision.")
         self.checks_pass()
-        self.hold(self.DATE)
+        self.hold(self.date)
         self.merge("Release %s" % self.version)
         git(self.copy, "tag", "v" + self.version)
         self.checks_pass()
@@ -499,7 +502,7 @@ class ReleaseSteps(unittest.TestCase):
 
     def test_after_the_release_a_pin_moves_in_sources_json_with_no_new_version(self):
         # D-2026-11-19-batched-releases, choice 3: the list of sources is not part of what is released.
-        self.hold(self.DATE)
+        self.hold(self.date)
         self.tag_the_releases_before()
         self.merge("Release %s" % self.version)
         git(self.copy, "tag", "v" + self.version)
