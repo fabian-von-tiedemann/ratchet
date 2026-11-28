@@ -2,7 +2,9 @@
 
 ## 0.18 (unreleased)
 
-In short: placeholder.
+In short: this repo's `generate.py` now fails when a living text cites a decision that a later one replaced or ended. It ships nothing to a project, and no form changes. A project need do nothing.
+
+- New, for this repo: `generate.py` fails on a living file that cites a replaced or ended decision by its exact id; decisions, released entries, tests and fixtures stay history ([D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md)).
 
 <!-- generated:count -->
 Ratchet 0.18, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 1 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
