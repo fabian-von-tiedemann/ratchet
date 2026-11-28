@@ -11,6 +11,8 @@ and its checks/expected_tests.py runs its tests with unittest. So no case runs
 this repo's suite, and the suite does not run itself. Standard library only.
 """
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -109,6 +111,17 @@ FAIL = "from_base: FAIL: the base branch's checks do not pass this pull request:
 def environment(home):
     """git with no configuration of the user's, and a fixed name for the commits."""
     return testing.environment(HOME=home, LC_ALL="C", PYTHONDONTWRITEBYTECODE="1", **testing.identity("Ratchet test"))
+
+
+def read_here(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as handle:
+        return handle.read()
+
+
+def a_token(seed=0):
+    """A value of a GitHub token, built when the test runs, never written here as it would stand (#67)."""
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    return "gh" + "p_" + "".join(letters[(index * 7 + seed) % len(letters)] for index in range(36))
 
 
 class DryRun(unittest.TestCase):
@@ -392,6 +405,66 @@ class DryRun(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn("HEAD is not the merge commit of a pull request: it has 1 parent(s), not 2", output)
 
+    # The base's checks/secret_scan.py on the merge as it stands: every file of the pull request, its code of the checks
+    # and its tests among them, which neither the tree of the data nor the tree of the code holds.
+    SCAN = "the base's `python3 checks/secret_scan.py` failed on the merge as it stands"
+
+    def with_the_scan(self):
+        """The base gains this repo's checks/secret_scan.py and the module it reads, checks/registry.py."""
+        self.write({"checks/secret_scan.py": read_here("secret_scan.py"), "checks/registry.py": read_here("registry.py")})
+        self.base = self.commit("the base scans for secrets")
+
+    def test_a_base_without_the_scan_says_so_and_passes(self):
+        head = self.pull_request({"NOTES.md": a_token() + "\n"})
+        output = self.assertPasses(head)
+        self.assertIn("from_base: the base has no checks/secret_scan.py, so its `python3 checks/secret_scan.py` does not run "
+                      "on the merge as it stands", output)
+        self.assertNotIn("on the merge as it stands, with the base's script", output)
+
+    def test_nothing_found_passes_and_the_snapshot_is_removed(self):
+        self.with_the_scan()
+        head = self.pull_request({"data.json": '{"value": 3}\n', "checks/new.py": "print('new')\n"})
+        output = self.assertPasses(head)
+        self.assertIn("from_base: on the merge as it stands, with the base's script: python3 checks/secret_scan.py", output)
+        # Every file of the merge: the base's, its scan and the module it reads, and the pull request's new check.
+        self.assertIn("secret_scan: %d tracked files read, nothing found" % (len(BASE) + 3), output)
+        self.assertEqual(self.git("worktree", "list", "--porcelain").count("worktree "), 1)
+
+    def test_a_token_in_new_code_of_the_checks_and_in_a_new_test_fails(self):
+        # In the tree of the data, new code of the checks is an empty file; in the tree of the code, a new test is not
+        # taken. Only the snapshot holds them as the pull request wrote them.
+        self.with_the_scan()
+        head = self.pull_request({"checks/new_check.py": "KEY = '%s'\n" % a_token(1),
+                                  "checks/test_new.py": "import unittest\nKEY = '%s'\n" % a_token(2)})
+        output = self.assertFails(head, self.SCAN, "secret_scan: checks/new_check.py:1: github-token",
+                                  "secret_scan: checks/test_new.py:2: github-token")
+        self.assertNotIn(a_token(1), output)
+        self.assertNotIn("in the tree of the data, with exit status", output)
+        self.assertNotIn("in the tree of the code, with exit status", output)
+
+    def test_a_token_in_a_data_file_fails(self):
+        self.with_the_scan()
+        head = self.pull_request({"NOTES.md": "# Notes\n\nThe key: %s\n" % a_token()})
+        self.assertFails(head, self.SCAN, "secret_scan: NOTES.md:3: github-token")
+
+    def test_the_pull_request_s_own_scan_does_not_run(self):
+        # The pull request makes its scan pass whatever it finds, and adds a token. The base's scan runs.
+        self.with_the_scan()
+        head = self.pull_request({"checks/secret_scan.py": PASS, "NOTES.md": a_token() + "\n"})
+        self.assertEqual(self.own("checks/secret_scan.py"), 0)
+        self.assertFails(head, self.SCAN, "secret_scan: NOTES.md:1: github-token",
+                         "the base judges by: checks/secret_scan.py")
+
+    def test_the_pull_request_s_allow_list_is_read(self):
+        # An exception is added in a reviewed pull request: the base's scan reads the merge's allow list.
+        self.with_the_scan()
+        token = a_token()
+        entry = {"file": "docs/guide.md", "kind": "github-token", "sha256": hashlib.sha256(token.encode("ascii")).hexdigest(),
+                 "reason": "A revoked token, shown in the guide"}
+        head = self.pull_request({"docs/guide.md": token + "\n", ".secret-scan-allow.json": json.dumps({"allow": [entry]})})
+        output = self.assertPasses(head)
+        self.assertIn("nothing found, 1 allowed by .secret-scan-allow.json", output)
+
 
 class Paths(unittest.TestCase):
     def test_what_is_code_of_the_checks(self):
@@ -419,6 +492,13 @@ class Paths(unittest.TestCase):
         released = ("checks/test_released_text.py", "--released-copy")
         self.assertEqual(from_base.CODE_COMMANDS, (("checks/expected_tests.py",), released))
         self.assertNotIn(released, from_base.DATA_COMMANDS)
+
+    def test_the_scan_of_the_merge_is_a_script_this_repo_has_and_its_test_runs_it_in_own(self):
+        self.assertEqual(from_base.SNAPSHOT_COMMANDS, (("checks/secret_scan.py",),))
+        for command in from_base.SNAPSHOT_COMMANDS:
+            self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(HERE), *command[0].split("/"))))
+            self.assertNotIn(command, from_base.DATA_COMMANDS + from_base.CODE_COMMANDS)
+        self.assertTrue(os.path.isfile(os.path.join(HERE, "test_secret_scan.py")))
 
 
 if __name__ == "__main__":

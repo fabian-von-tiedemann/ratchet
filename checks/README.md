@@ -220,6 +220,54 @@ The reference check for `ratchet.expected-tests-ran`. It runs in a step of its o
 - It reads how unittest reports the set-up and tear-down of a class or a module: as an outcome of an object that is not a test, the same in 3.9 and 3.12. Every such outcome fails the run.
 - `python3 -m unittest discover -s checks` still runs the suite on its own, and records nothing. Only `checks/expected_tests.py` checks that every expected test ran, and it is the one step of the job `own` that runs the suite. The release workflow still runs the suite with `unittest discover`.
 
+## secret_scan.py
+
+```sh
+python3 checks/secret_scan.py [ROOT]
+```
+
+A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks in ROOT, the top of a git work tree and the current directory by default, as the file stands in the work tree. It fails on each value of a kind in the table below, and names the file, the line, the kind and the sha256 of the value, never the value. It is a script of the standard library, run from `.ratchet` with nothing installed, as `check_register.py` is. A pinned third-party scanner, such as gitleaks, knows far more kinds of token; it is a dependency and runs code from outside, and a project that may take one on can choose it for that wider coverage.
+
+**What it claims.** It exits 1 on a value of one of these kinds, in any file that git tracks, text or binary, and on an entry of the allow list that matches nothing. It exits 2 when it cannot run: ROOT is not the top of a git work tree, the allow list is unreadable or malformed, or a tracked file cannot be read. It exits 0 otherwise.
+
+| Kind | Prefix | Then | Alphabet of what follows |
+|---|---|---|---|
+| `github-token` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` | 36 characters | ASCII letters and digits |
+| `github-token` | `github_pat_` | 22 characters, `_`, 59 characters | ASCII letters and digits |
+| `aws-access-key-id` | `AKIA`, `ASIA` | 16 characters | capital ASCII letters and digits |
+| `slack-token` | `xoxa-`, `xoxb-`, `xoxp-`, `xoxr-` | 20 to 255 characters | ASCII letters, digits and `-` |
+| `anthropic-key` | `sk-ant-` | 80 to 200 characters | ASCII letters, digits, `_` and `-` |
+| `openai-key` | `sk-proj-` | 40 to 200 characters | ASCII letters, digits, `_` and `-` |
+| `openai-key` | `sk-` | 48 characters | ASCII letters and digits |
+| `google-api-key` | `AIza` | 35 characters | ASCII letters, digits, `_` and `-` |
+| `stripe-live-key` | `sk_live_`, `rk_live_` | 24 to 99 characters | ASCII letters and digits |
+| `private-key` | a line of five dashes, `BEGIN`, capital words, `PRIVATE KEY`, and five dashes, as PEM and OpenSSH write it, or `PGP PRIVATE KEY BLOCK` | the block, up to its `END` line, or to the end of the file | any |
+
+**The boundaries.** A token counts only when no ASCII letter or digit stands right before its prefix, and no character of its alphabet right after it. So a value one character too short or too long is not that kind, and neither is one glued to a word. A kind with a range of lengths takes every character of its alphabet that follows, up to its longest length. The value of a private key is its whole block, so two keys with the same header have different sha256.
+
+**The allow list.** An exception is an entry in `.secret-scan-allow.json` at ROOT. With no such file the list is empty. It is read strictly, as `register.json` is: valid UTF-8 and JSON, no field twice, an object with one field, `allow`, a list of entries, each with exactly these fields:
+
+```json
+{"allow": [{"file": "docs/guide.md", "kind": "github-token", "sha256": "<64 lowercase hex digits>", "reason": "A revoked token, shown in the guide"}]}
+```
+
+`file` is a path from the top of the repo, in ASCII letters, digits, `_`, `.` and `-`. `kind` is one of the kinds above. `sha256` is the one the scan prints for the finding. `reason` is one line of text, in words. A finding passes only when an entry names its file, its kind and its sha256, so an entry lets one value through in one file and nothing else. An entry that matches nothing fails, so the list cannot rot. A list with an unknown field, a missing field, an entry twice or a value out of its form stops the scan with exit 2. An exception is added in a reviewed pull request, as the rule asks: the list is a file of the repo.
+
+**Against which threat.** Mistakes and drift, within [the threat model](#the-threat-model): a key or a token committed by mistake, in code, a test, a fixture, a document or a binary file, and an allow list that grows without review or keeps entries for values that are gone. Not someone who means to get past it: a value split, encoded or of a kind not on the list passes.
+
+**What it does not claim.**
+
+- It finds only the kinds above. A password, a token of another service, a key of another form and a string that only looks random pass. It guesses at no entropy.
+- It reads the tree, not the history. A secret removed in a later commit is still in the history, and a real secret is revoked first, then removed.
+- It does not read inside a compressed file, such as a zip, a `.docx` or a PDF.
+- It does not find personal data. Names and other free text cannot be told from invented ones, and identity numbers wait for the maintainer's decision on [#61](https://github.com/fabian-von-tiedemann/ratchet/issues/61).
+- It does not read a file git does not track, or a submodule, which it names as not read. A tracked link is not followed: the path it holds is what is read.
+- It reads the work tree, so a tracked file changed and not yet committed is read as it stands, and one deleted from the work tree stops it with exit 2.
+
+**Where it runs in this repo.** [test_secret_scan.py](test_secret_scan.py) runs it on this repo's tree in the job `own`. The job `base` runs the base's `secret_scan.py` on the merge as it stands, every file it tracks, from the pull request after the one that adds it on: see [from_base.py](../maintain/README.md#from_basepy). `ratchet.no-secrets` stays "text only for now" in this register until a nightly run posts its result and a check is red when that result is late.
+
+**The cases.** Each is a test in [test_secret_scan.py](test_secret_scan.py), with every value built when the test runs and none written there as it would stand: each subtype at its shortest and longest length, one character too short and too long, a letter or digit right before or after, a character outside the alphabet as a boundary, each form of private key and its whole block, the allow list by file, kind and sha256, a stale entry, each way a list is malformed, an absent list, an untracked file, a binary file, a tracked link, a tracked file that is gone, not a work tree, a folder below the top, and the variables of a git hook. The dry runs of the job `base` are in [test_from_base.py](test_from_base.py).
+
 ## No write through a link
 
 ```sh
