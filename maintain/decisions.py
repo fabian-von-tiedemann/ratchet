@@ -1,8 +1,9 @@
 """The decision files in decisions/: their form, and the status line that generate.py writes into each one that a later
 decision replaces, amends or ends (D-2026-11-27-stale-text, point 2).
 
-generate.py calls expected(root). It returns ({path: (current text, expected text)}, problems), as its own
-expected_files does, and generate.py --check fails on each problem and on each file whose text is not the expected text.
+generate.py calls examine(root). It returns ({path: (current text, expected text)}, problems, retired), and generate.py
+checks citations against retired. expected(root) returns the first two alone.
+generate.py --check fails on each problem and on each file whose text is not the expected text.
 
 The one form of the top of a decision file, line by line:
 

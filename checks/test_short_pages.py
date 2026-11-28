@@ -8,7 +8,9 @@ that lengthens a page and raises its cap in the same commit, and the merge, and 
 Standard library only.
 """
 
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -234,6 +236,41 @@ class AcrossPullRequests(unittest.TestCase):
         self.assertIn("the base's `python3 maintain/generate.py --check` failed in the tree of the data, with exit status 1",
                       problems)
         self.assertIn("HANDOVER.md: %d words, over its cap of %d (repo.short-pages)" % (cap + 50, cap), "".join(outputs))
+
+
+VERSION_LINE = re.compile(r'^\s*"ratchet": "([^"]*)",?$', re.M)
+
+
+def trying_version_problem(text, version):
+    """None when TRYING.md's example map names version in its one line "ratchet": "<version>", else why not."""
+    found = VERSION_LINE.findall(text)
+    if len(found) != 1:
+        return "TRYING.md has %d lines \"ratchet\": \"<version>\" in its example map, and must have one" % len(found)
+    if found[0] != version:
+        return "TRYING.md's example map says \"ratchet\": \"%s\", and ratchet.json is version %s" % (found[0], version)
+    return None
+
+
+class TryingVersion(unittest.TestCase):
+    """TRYING.md's example map names the version in ratchet.json, so a release cannot leave it behind, as 0.17 did."""
+
+    def version(self):
+        with open(os.path.join(ROOT, "ratchet.json"), encoding="utf-8") as handle:
+            return json.load(handle)["version"]
+
+    def test_this_repos_trying_md_names_the_version_of_ratchet_json(self):
+        with open(os.path.join(ROOT, "TRYING.md"), encoding="utf-8") as handle:
+            self.assertIsNone(trying_version_problem(handle.read(), self.version()))
+
+    def test_an_older_version_fails_naming_both(self):
+        problem = trying_version_problem('{\n  "ratchet": "0.17",\n  "rules": {}\n}\n', "0.18")
+        self.assertEqual(problem, "TRYING.md's example map says \"ratchet\": \"0.17\", and ratchet.json is version 0.18")
+
+    def test_no_version_line_fails(self):
+        self.assertIn("has 0 lines", trying_version_problem('{\n  "rules": {}\n}\n', "0.18"))
+
+    def test_two_version_lines_fail(self):
+        self.assertIn("has 2 lines", trying_version_problem('"ratchet": "0.18",\n"ratchet": "0.18",\n', "0.18"))
 
 
 if __name__ == "__main__":
