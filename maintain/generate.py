@@ -858,6 +858,49 @@ def markdown_files(root):
     return paths
 
 
+# The living files, where a citation of a decision that a later one replaced or ended fails: each plain file, not a
+# link, directly in one of these directories, whose name ends in one of these suffixes and does not start with a dot.
+# Left out: decisions/ and the released entries of CHANGELOG.md, which are history, checks/fixtures/, and the tests,
+# checks/test_*.py, which name retired decisions as data (D-2026-11-27-stale-text, point 3).
+LIVING_DIRECTORIES = ("", "templates", "checks", "maintain", "docs", ".github", ".github/ISSUE_TEMPLATE", ".github/workflows")
+LIVING_SUFFIXES = (".md", ".json", ".yml", ".py", ".html")
+
+
+def living_files(root):
+    """The paths of the living files under root, sorted."""
+    paths = []
+    for directory in LIVING_DIRECTORIES:
+        folder = os.path.join(root, *directory.split("/")) if directory else root
+        if directory and (os.path.islink(folder) or not os.path.isdir(folder)):
+            continue
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if (name.endswith(LIVING_SUFFIXES) and not name.startswith(".") and not os.path.islink(path)
+                    and os.path.isfile(path) and not (directory == "checks" and name.startswith("test_"))):
+                paths.append(path)
+    return paths
+
+
+def citation_problems(root, retired):
+    """Each line of a living file that cites a decision a later one replaced or ended. In the changelog only the text
+    before the first entry, and the first entry while it is headed (unreleased), are living: an entry with a date is
+    released."""
+    problems = []
+    for path in living_files(root):
+        name = os.path.relpath(path, root).replace(os.sep, "/")
+        text = read(path)
+        if name == "CHANGELOG.md":
+            first = re.search(r"^## .*$", text, re.M)
+            if first and not UNRELEASED.match(first.group(0)):
+                text = text[:first.start()]
+            else:
+                text = text[:first_entry_end(text)]
+        for number, ident, how in decisions.citations(text, retired):
+            problems.append("%s:%d: cites %s, which is %s. Cite the decision that holds now, or a rule key"
+                            % (name, number, ident, how))
+    return problems
+
+
 def read(path):
     return registry.read(path)
 
@@ -976,9 +1019,10 @@ def expected_files(data, root, context):
 
     # The decision files: their form, and the status line in each one that a later decision names. They are read on
     # their own, not through markdown_files, whose scan would refuse the old keys they cite and their status markers.
-    found_files, found = decisions.expected(root)
+    found_files, found, retired = decisions.examine(root)
     result.update(found_files)
     problems += found
+    problems += citation_problems(root, retired)
 
     path = os.path.join(root, *PAGE.split("/"))
     current = read(path)

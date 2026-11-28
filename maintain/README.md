@@ -175,6 +175,7 @@ python3 maintain/generate.py --check    # fail if any generated text is out of d
 - a principle or the principle of a rule breaks its form, or a markdown file in the root, in `templates/`, in `checks/` or in `maintain/` mentions a principle that is not in `ratchet.json` (see [The principles](#the-principles)).
 - an experimental rule enters in this version and this repo's register does not adopt it nor does the rule say why Ratchet cannot use it, or the register adopts a rule that says so (see [A rule that enters is used](#a-rule-that-enters-is-used)).
 - a file in `decisions/` breaks its form, or the status line of a decision that a later one replaces, amends or ends is missing, stale or edited by hand (see [Decisions](#decisions)).
+- a living file cites a decision that a later one replaces or ends (see [A citation of a retired decision](#a-citation-of-a-retired-decision)).
 
 From [sources.json](../sources.json) it writes the table of sources in `RATCHET.md`, and the first line of `RATCHET.md` says the version and its date, or that it is not yet released. The date of a version is in the heading of its entry in the changelog, and nowhere else.
 
@@ -202,9 +203,21 @@ Without `--check`, the generator writes the status lines.
 
 **Against which threat.** Drift: a later decision changes an earlier one, and an agent that reaches the earlier file, by a citation, by `ls` or by a search, reads an answer that no longer holds. And mistakes: a status edited by hand or gone stale, and a decision file in the wrong form.
 
-**What it does not claim.** It sees only the relations that are written down. A later decision that changes an earlier one and does not say so in its fields is not caught, and neither is a field that names the wrong decision or the wrong kind: the maintainer reads that in the pull request (`ratchet.owner-paths`). It reads nothing of the question and the answer but their two headings. Decisions dated before 2026-11-28 may lack the fields. A relation between them that is a judgment is not written down. It does not refuse a citation of a decision that no longer holds.
+**What it does not claim.** It sees only the relations that are written down. A later decision that changes an earlier one and does not say so in its fields is not caught, and neither is a field that names the wrong decision or the wrong kind: the maintainer reads that in the pull request (`ratchet.owner-paths`). It reads nothing of the question and the answer but their two headings. Decisions dated before 2026-11-28 may lack the fields. A relation between them that is a judgment is not written down.
 
 The tests are in [test_decisions.py](../checks/test_decisions.py). They also hold, written in the test, each form a field may take and the forms around it that fail, the cut-over on each side, and every entry of `decisions/` that is not a decision's file. On a copy of this repo, `--check` fails on each decision whose status block was taken out or put in where none belongs, and writes nothing. `generate.py` writes each one back, byte for byte, with no byte from `## Question` on changed, and a second run writes nothing.
+
+### A citation of a retired decision
+
+A decision is retired when a later one names it in `Replaces` or `Ends`, as `decisions.py` reads the fields, whatever the earlier file's status block holds. An amended decision still stands ([D-2026-11-27-stale-text](../decisions/D-2026-11-27-stale-text.md), point 3).
+
+**What it claims.** `generate.py --check` fails, and `generate.py` writes what is valid and exits 1, when a living file cites a retired decision. It names the file, the line, the id and the decision that replaced or ended it. A citation is the exact id, `D-YYYY-MM-DD-<slug>`, bare, in a link or in a link definition, also with a backslash before each hyphen, as the generated tables write it. A longer slug or word is another id, or none. The living files are each plain file, not a link, directly in the root, `templates/`, `checks/`, `maintain/`, `docs/`, `.github/`, `.github/ISSUE_TEMPLATE/` or `.github/workflows/`, ending in `.md`, `.json`, `.yml`, `.py` or `.html`, but not `checks/test_*.py`. In `CHANGELOG.md`, only the first entry, while it is headed `(unreleased)`, and the text before it.
+
+**Against which threat.** Drift: a decision is replaced or ended, and a living text that cites it is left behind, so one agent follows the citation and another the later decision.
+
+**What it does not claim.** It is a tripwire for the exact id. A citation in other words, such as "the standing approval", passes. A decision replaced only in part is retired as a whole, so a citation of the part that still stands fails too: cite the later decision, or a rule key. It does not read `decisions/`, the released entries of the changelog, the tests or `checks/fixtures/`, which are history or data, and it does not refuse an id that names no decision. In write mode it reads the files as they stand before the write, so it names the data file first, and the next run names the generated text too.
+
+The tests are in [test_citations.py](../checks/test_citations.py).
 
 ## released_text.py
 
@@ -390,7 +403,7 @@ A scheduled run is in the same group, `release`, with no expression, so it never
 
 **What it does not claim.** It does not count the core, which is frozen, and it does not judge whether a rule is worth its place. A PR can raise the cap in the same change that adds a rule. That is a change to `ratchet.json`, which the maintainer reads before it is merged (`ratchet.owner-paths`), and raising the cap is a decision.
 
-The tests are in [test_budget.py](../checks/test_budget.py). Each runs `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the data file fails before anything else is read. Two more run on a copy of this repo: the cap in `ratchet.json` is 17, with 13 experimental rules under it, and one experimental rule over it fails the check.
+The tests are in [test_budget.py](../checks/test_budget.py). Each runs `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the data file fails before anything else is read. Two more run on a copy of this repo: the cap in `ratchet.json` is 17, and one experimental rule over it fails the check.
 
 ## The age of an experimental rule
 
