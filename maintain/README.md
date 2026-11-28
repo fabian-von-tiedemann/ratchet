@@ -390,7 +390,7 @@ A scheduled run is in the same group, `release`, with no expression, so it never
 
 **What it does not claim.** It does not count the core, which is frozen, and it does not judge whether a rule is worth its place. A PR can raise the cap in the same change that adds a rule. That is a change to `ratchet.json`, which the maintainer reads before it is merged (`ratchet.owner-paths`), and raising the cap is a decision.
 
-The tests are in [test_budget.py](../checks/test_budget.py). Each runs `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the data file fails before anything else is read. Two more run on a copy of this repo: the cap in `ratchet.json` is 17, with 13 experimental rules under it, and one experimental rule over it fails the check.
+The tests are in [test_budget.py](../checks/test_budget.py). Each runs `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the data file fails before anything else is read. Two more run on a copy of this repo: the cap in `ratchet.json` is 17, and one experimental rule over it fails the check.
 
 ## The age of an experimental rule
 

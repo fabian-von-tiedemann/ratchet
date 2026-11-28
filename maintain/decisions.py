@@ -33,6 +33,10 @@ writes the block, removes it from a decision that no other one names, and change
 The entries of decisions/ are refused, each by its name, when one is not a plain file, is a link, or is not named
 D-YYYY-MM-DD-<slug>.md with a date that exists. A root with no decisions/ has no decisions.
 
+A decision that a later one replaces or ends is retired, by the relations read here, whatever its status block holds.
+generate.py reads the living files and calls citations(text, retired) on each, so that a living text that cites a retired
+decision by its exact id fails (D-2026-11-27-stale-text, point 3). An amended decision still stands, and may be cited.
+
 Standard library only.
 """
 
@@ -65,6 +69,11 @@ NOTE = re.compile(r"(D-[^ ()]*) \(([^()]*)\)\Z")
 NOT_IN_NOTE = "();<>"
 QUESTION = "## Question"
 ANSWER = "## Answer"
+# A citation: the exact form of a decision's id, not inside a longer word or a longer id. A backslash before a hyphen, as
+# the generated tables escape it, does not hide one.
+CITATION = re.compile(r"(?<![A-Za-z0-9_-])D-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*(?![A-Za-z0-9_]|-[a-z0-9])")
+ESCAPED_HYPHEN = re.compile(r"\\+-")
+RETIRING = ("Replaces", "Ends")
 
 
 def entry_problems(folder):
@@ -210,11 +219,41 @@ def cycles(records):
     return sorted(list(cycle) for cycle in found)
 
 
+def retired(records):
+    """{id: "replaced by <id>; ended by <id>"} for each decision that a later one, read without a problem, replaces or
+    ends, in the order of the later decisions' ids."""
+    parts = {}
+    for ident in sorted(records):
+        for field in RETIRING:
+            for other, _ in records[ident]["relations"][field]:
+                parts.setdefault(other, []).append("%s %s" % (WORDS[field], ident))
+    return dict((ident, "; ".join(items)) for ident, items in parts.items())
+
+
+def citations(text, retired):
+    """(line number, id, how it was retired) for each retired decision that the text cites, once for each line and id."""
+    found = []
+    for number, line in enumerate(text.split("\n"), 1):
+        seen = set()
+        for match in CITATION.finditer(ESCAPED_HYPHEN.sub("-", line)):
+            ident = match.group(0)
+            if ident in retired and ident not in seen:
+                seen.add(ident)
+                found.append((number, ident, retired[ident]))
+    return found
+
+
 def expected(root):
     """({path: (current text, expected text)}, problems) for decisions/ under root."""
+    files, problems, _ = examine(root)
+    return files, problems
+
+
+def examine(root):
+    """({path: (current text, expected text)}, problems, retired) for decisions/ under root, each decision read once."""
     folder = os.path.join(root, FOLDER)
     if not os.path.isdir(folder) or os.path.islink(folder):
-        return {}, []
+        return {}, [], {}
     entries = entry_problems(folder)
     problems = [problem for _, problem in entries]
     bad = set(name for name, _ in entries)
@@ -257,11 +296,11 @@ def expected(root):
         # A name that is wrong gives no status to write, a file that is refused cannot take one, and a decision whose form
         # is wrong would drop the status it gives, so no decision file is written while any decision has a problem
         # (review of #202).
-        return {}, problems
+        return {}, problems, retired(records)
     lines = status_lines(records)
     result = {}
     for ident, record in sorted(records.items()):
         path, current = texts[ident]
         block = "%s\n%s\n%s\n\n" % (START, lines[ident], END) if ident in lines else ""
         result[path] = (current, record["title"] + "\n\n" + block + record["head"])
-    return result, problems
+    return result, problems, retired(records)

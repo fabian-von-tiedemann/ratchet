@@ -19,7 +19,7 @@ You need this page, and the rules in [RATCHET.md](RATCHET.md). You do not need t
 
    ```json
    {
-     "ratchet": "0.16",
+     "ratchet": "0.18",
      "rules": {
        "ratchet.protected-main": {"status": "covered", "by": [".github/workflows/ci.yml"], "note": "CI is required on main."},
        "ratchet.no-secrets": {"status": "gap", "by": [], "note": "No secret scan runs."}
