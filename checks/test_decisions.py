@@ -4,8 +4,8 @@ decision that a later one replaces, amends or ends (D-2026-11-27-stale-text, poi
     python3 -m unittest discover -s checks -v
 
 Each folder under checks/fixtures/decisions/ is a small decisions/ of its own. A case copies it into a scratch root and
-reads it with decisions.expected, which generate.py calls, so a case fails when that gives a problem or a file whose
-text is not what it generates. The cases of the grammar of a field are written in the test. The round trip runs
+reads it with decisions.expected, which returns the files and problems of decisions.examine, the one generate.py
+calls, so a case fails when that gives a problem or a file whose text is not what it generates. The cases of the grammar of a field are written in the test. The round trip runs
 generate.py on a copy of this repo. Standard library only.
 """
 

@@ -33,8 +33,8 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md) and [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md):
 
 1. The checks for the criteria of 1.0: #71 and #72.
-2. Points 2 and 3 of [D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md), each in a pull request of its own.
-3. Checks for the start rules `ratchet.no-secrets` and `ratchet.decision-as-file`; point 2 builds the format check of the latter.
+2. A check for the start rule `ratchet.no-secrets`.
+3. Point 5 of [D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md): the check of citations to adopters, by #211.
 4. A tried recipe.
 5. Questions for the maintainer (Q): #170, and what counts as the first red check in the map-only mode.
 6. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
