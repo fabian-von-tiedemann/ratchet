@@ -500,6 +500,17 @@ class ReleaseSteps(unittest.TestCase):
         self.assertIn("ratchet.json: names %s, which is released, and is not as it stood at the tag v%s. A change to the rules raises "
                       "the version" % (self.version, self.version), output)
 
+    def test_this_repo_passes_and_says_on_one_line_how_its_form_stands(self):
+        """Case 9 of issue #71: the guard on a copy of this repo, with a tag for each release before this version, passes,
+        and says on one line how the form stands against the newest tag (test_form_in_major.py holds the other cases)."""
+        self.hold()
+        self.tag_the_releases_before()
+        code, output = run(GUARD, root=self.copy, cwd=self.copy)
+        self.assertEqual(code, 0, output)
+        said = [line for line in output.splitlines() if line.startswith("released_text: The form ")]
+        self.assertEqual(len(said), 1, output)
+        self.assertIn("v%s" % self.entries()[1][0], said[0])
+
     def test_after_the_release_a_pin_moves_in_sources_json_with_no_new_version(self):
         # D-2026-11-19-batched-releases, choice 3: the list of sources is not part of what is released.
         self.hold(self.date)
