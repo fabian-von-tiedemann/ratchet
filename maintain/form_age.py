@@ -55,7 +55,7 @@ import datetime  # noqa: E402
 import re  # noqa: E402
 import subprocess  # noqa: E402
 
-import registry  # noqa: E402
+import form  # noqa: E402
 import released_text  # noqa: E402
 import upgrade  # noqa: E402
 
@@ -69,8 +69,9 @@ DAYS = 30
 # A tag: "v", then a major and a minor version with no leading zero, as upgrade.RELEASE reads a release.
 TAG = re.compile(r"\Av((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))\Z")
 DATED = re.compile(r"\A## ([0-9]+\.[0-9]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\Z")
-MARKER = "Changes of form:"
-REGISTERS = ("register.json", "templates/register.json")
+# The readers of the form are shared with maintain/released_text.py, in maintain/form.py.
+MARKER = form.MARKER
+REGISTERS = form.REGISTERS
 NOTES = (
     "The count starts at %s, by %s: tags before it are not counted." % (FIRST_TAG, FIRST_WHY),
     "Parts 1 and 2 compare the fields the files use, not every field a reader at a tag allowed. A field allowed and "
@@ -79,8 +80,8 @@ NOTES = (
 )
 
 
-class CannotTell(Exception):
-    """The run cannot read what it needs."""
+# The run cannot read what it needs. The same class as the readers of the form raise.
+CannotTell = form.Unreadable
 
 
 def run_git(root, *args):
@@ -142,47 +143,15 @@ def show(root, tag, path):
 
 def ratchet_at(root, tag):
     """ratchet.json at a tag, read with upgrade.load_older. Raises CannotTell."""
-    name = "ratchet.json at %s" % tag
-    try:
-        return upgrade.load_older(name, show(root, tag, "ratchet.json"))
-    except upgrade.UpgradeError as error:
-        raise CannotTell(str(error))
+    return form.ratchet_form("ratchet.json at %s" % tag, show(root, tag, "ratchet.json"))
 
 
-def objects(value, name, where):
-    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
-        raise CannotTell("%s: %s must be a list of objects" % (name, where))
-    return value
-
-
-def register_paths(data, name):
-    """The field paths that a register uses: the top fields, and the fields of a row of adopted, of its translation and
-    of a row of own. Raises CannotTell when the parts it reads are not of their kind."""
-    if not isinstance(data, dict):
-        raise CannotTell("%s: the top level must be an object" % name)
-    paths = set(data)
-    for row in objects(data.get("adopted", []), name, "adopted"):
-        paths |= set("adopted[]." + field for field in row)
-        if "translation" in row:
-            if not isinstance(row["translation"], dict):
-                raise CannotTell("%s: a translation must be an object" % name)
-            paths |= set("adopted[].translation." + field for field in row["translation"])
-    for row in objects(data.get("own", []), name, "own"):
-        paths |= set("own[]." + field for field in row)
-    return paths
+register_paths = form.register_paths
 
 
 def register_at(root, tag):
     """The union of the field paths of register.json and templates/register.json at a tag. Raises CannotTell."""
-    paths = set()
-    for path in REGISTERS:
-        name = "%s at %s" % (path, tag)
-        try:
-            data = registry.parse_json(show(root, tag, path))
-        except registry.RegistryError as error:
-            raise CannotTell("%s: %s" % (name, error))
-        paths |= register_paths(data, name)
-    return paths
+    return form.register_form(lambda path: show(root, tag, path), lambda path: "%s at %s" % (path, tag))
 
 
 def changelog_text(root, tag):
@@ -276,15 +245,11 @@ def judge(root):
 
     reasons = []
     for older, newer in zip(tags, tags[1:]):
-        changes = upgrade.form_changes(forms[(older, "ratchet")], forms[(newer, "ratchet")])
-        reasons += ["ratchet.json from %s to %s: %s" % (older, newer, change) for change in changes]
-        old, new = forms[(older, "register")], forms[(newer, "register")]
-        reasons += ['register.json and templates/register.json from %s to %s: "%s" is new' % (older, newer, path)
-                    for path in sorted(new - old)]
-        reasons += ['register.json and templates/register.json from %s to %s: "%s" is gone' % (older, newer, path)
-                    for path in sorted(old - new)]
+        found = form.differences(forms[(older, "ratchet")], forms[(newer, "ratchet")],
+                                 forms[(older, "register")], forms[(newer, "register")])
+        reasons += ["%s from %s to %s: %s" % (part, older, newer, change) for part, change in found]
     for version in versions[1:]:
-        if MARKER in dated[version][1].split("\n"):
+        if form.lists_change(dated[version][1]):
             reasons.append('CHANGELOG.md at %s: the entry of %s lists a change of form, under a line "%s"'
                            % (tags[-1], version, MARKER))
     days = (dated[versions[-1]][0] - dated[versions[0]][0]).days
