@@ -1,7 +1,7 @@
 # D-2026-11-19-one-point-oh: what 1.0 promises, when it comes, and how experimental rules move in or out
 
 <!-- generated:status -->
-Status: amended by D-2026-11-22-second-redraw (choice 2 counts ten start rules)
+Status: amended by D-2026-11-22-second-redraw (choice 2 counts ten start rules); amended by D-2026-11-29-loosen-core-text (loosening a core rule's text joins what only a major version does)
 <!-- /generated:status -->
 
 - Date: 2026-11-19

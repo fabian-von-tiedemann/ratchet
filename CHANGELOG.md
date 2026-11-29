@@ -2,11 +2,14 @@
 
 ## 0.18 (unreleased)
 
-In short: this repo's `generate.py` now fails when a living text cites a decision that a later one replaced or ended. It ships nothing to a project, and no form changes. A project need do nothing.
+In short: the core rule `ratchet.protected-main` now lets a sole owner bypass a red required check, only when merging a PR. A project that adopts it pastes the new text or pins the new sha256. No form changes. In this repo, `generate.py` fails on a citation of a replaced decision, and a report and a check track 1.0.
 
 - New, for this repo: `generate.py` fails on a living file that cites a replaced or ended decision by its exact id; decisions, released entries, tests and fixtures stay history ([D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md), [#212](https://github.com/fabian-von-tiedemann/ratchet/pull/212)).
 - New, for this repo: `maintain/start_rules.py` says whether the register adopts every start rule and each one that names a check is built, the sixth criterion for 1.0 ([#214](https://github.com/fabian-von-tiedemann/ratchet/pull/214)).
 - New, for this repo: from 1.0, `maintain/released_text.py` fails when a minor version changes the form that `maintain/form_age.py` reads; before 1.0 it says on one line how the form stands, the second criterion for 1.0 ([#215](https://github.com/fabian-von-tiedemann/ratchet/pull/215)).
+- Core rule `ratchet.protected-main` loosens: a sole owner may bypass a red required check only when merging a PR, never by direct push. A copied row pastes the new text; a row by reference pins the sha256 `upgrade.py` prints ([D-2026-11-29-sole-owner-bypass](decisions/D-2026-11-29-sole-owner-bypass.md), [#218](https://github.com/fabian-von-tiedemann/ratchet/pull/218)).
+- New, for this repo: `repo.version` adds loosening a core rule's text to what only a major version does; before 1.0 a minor version may, and its changelog lists it, as here ([D-2026-11-29-loosen-core-text](decisions/D-2026-11-29-loosen-core-text.md), [#218](https://github.com/fabian-von-tiedemann/ratchet/pull/218)).
+- This repo's register marks `ratchet.protected-main` built, enforced by the ruleset on `main`, read back on 2026-11-29, and `checks/test_budget.py` checks the `where` of a row the host enforces ([#218](https://github.com/fabian-von-tiedemann/ratchet/pull/218)).
 
 <!-- generated:count -->
 Ratchet 0.18, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 1 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.

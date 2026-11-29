@@ -14,7 +14,7 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 
 - **A merge** waits on the code owner's approval of the exact head, a reviewer from another model family passing it, and `checks` green ([The main branch](AGENTS.md#the-main-branch)).
 - **A change to a check** merges only after two reviewers from two model families pass the same head (`repo.review-classes`), and is built only after its plan was reviewed ([D-2026-11-25-plan-review-before-build](decisions/D-2026-11-25-plan-review-before-build.md)).
-- **A pull request that the base branch's checks cannot judge** waits on the maintainer, who merges it as an administrator ([How to change a check](AGENTS.md#how-to-change-a-check)).
+- **A pull request that the base branch's checks cannot judge** waits on the maintainer, who merges it by a bypass that the ruleset allows only through a pull request ([The main branch](AGENTS.md#the-main-branch)).
 - **A change of the form of `ratchet.json` or `register.json`** waits on the maintainer's word on that change, and restarts the count of the first criterion of 1.0.
 - **A release** waits on a release pull request and the maintainer's word ([How to release a version](AGENTS.md#how-to-release-a-version)).
 - **`ratchet.owner-paths` and `repo.maintainer-approves`** stay text only until these steps have been tried and recorded:

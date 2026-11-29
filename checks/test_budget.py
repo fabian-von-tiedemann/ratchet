@@ -123,6 +123,16 @@ ENFORCED = {
     "repo.short-pages": ("maintain/generate.py", "--check"),
     "ratchet.decision-as-file": ("maintain/generate.py", "--check"),
 }
+# Every entry of this repo's register that is built where the host refuses, not at a check the base branch runs, with
+# the words its `where` must hold: what the host enforces, who read it back and that the date is given
+# (D-2026-11-29-sole-owner-bypass). No check here can read the setting, so the words are the claim, not its proof.
+HOST_ENFORCED = {
+    "ratchet.protected-main": ("the ruleset `skydd-main` on `main` requires the job `checks`", "refuses deletion and force pushes",
+                               "set to pull requests only, which the maintainer read back on 2026-",
+                               "the account can never bypass it", "It does not see whether a bypassed PR gave its reason"),
+}
+# What every such `where` starts with, and the words that name a date it was read back.
+HOST_POINT = ("Enforced at the host: ", "read back on 2026-")
 # What every such `where` says: the enforcement point, when it was read back, and that the base branch's script runs.
 POINT = ("Enforced at the merge: the required job `checks` (read back on ", ") needs `base` to pass, and `base` runs the base's ")
 # What maintain/README.md says under from_base.py, which the short `where` leaves to it: the job checks is what the
@@ -158,6 +168,12 @@ def enforcement_problems(register, workflow, commands):
         if entry.get("status") != "built":
             continue
         key, where = entry["key"], entry.get("where", "")
+        if key in HOST_ENFORCED:
+            missing = [words for words in HOST_POINT + HOST_ENFORCED[key] if words not in where]
+            if not where.startswith(HOST_POINT[0]) or missing:
+                problems.append("%s: its where does not say what the host enforces and when that was read back: %r is missing"
+                                % (key, (missing or [HOST_POINT[0]])[0]))
+            continue
         if key not in ENFORCED:
             problems.append("%s is built, and no enforcement point is stated for it in ENFORCED" % key)
             continue
@@ -401,7 +417,8 @@ class Triage(RepoCopy, FixtureTest):
         problems = enforcement_problems(register, read(".github", "workflows", "checks.yml"), from_base.DATA_COMMANDS + from_base.CODE_COMMANDS)
         self.assertEqual(problems, [])
         built = sorted(entry["key"] for entry in register["adopted"] + register["own"] if entry.get("status") == "built")
-        self.assertEqual(built, sorted(ENFORCED))
+        self.assertEqual(set(ENFORCED) & set(HOST_ENFORCED), set())
+        self.assertEqual(built, sorted(set(ENFORCED) | set(HOST_ENFORCED)))
         # The short `where` leaves the rest to maintain/README.md, and the date it read back is the one each `where` names.
         section = read("maintain", "README.md").split("\n## from_base.py\n", 1)[1].split("\n## ", 1)[0]
         for words in EXPLAINED:
@@ -425,6 +442,18 @@ class Triage(RepoCopy, FixtureTest):
         cases = {
             "a built entry with no enforcement point": (with_entry("ratchet.root-cause", status="built", where="In CI"), workflow, commands,
                                                         "ratchet.root-cause is built, and no enforcement point is stated for it"),
+            "a built entry the host enforces, with no enforcement point": (
+                with_entry("ratchet.protected-main", where="Set on GitHub"), workflow, commands,
+                "ratchet.protected-main: its where does not say what the host enforces"),
+            "a built entry the host enforces, with no date it was read back": (
+                with_entry("ratchet.protected-main", where=register_where(register, "ratchet.protected-main").replace("read back on 2026-", "read back on ")),
+                workflow, commands, "ratchet.protected-main: its where does not say what the host enforces"),
+            "a built entry the host enforces, whose where does not start with the point": (
+                with_entry("ratchet.protected-main", where="Partly. " + register_where(register, "ratchet.protected-main")), workflow, commands,
+                "ratchet.protected-main: its where does not say what the host enforces"),
+            "an entry the base runs, whose where names the host instead": (
+                with_entry("repo.version", where=register_where(register, "ratchet.protected-main")), workflow, commands,
+                "repo.version: its where does not say where it is enforced"),
             "a where that does not name the point": (with_entry("repo.version", where="`maintain/released_text.py` runs in CI"), workflow, commands,
                                                      "repo.version: its where does not say"),
             "a where that names another check": (with_entry("repo.version", where=register_where(register, "repo.rules-as-data")), workflow, commands,
