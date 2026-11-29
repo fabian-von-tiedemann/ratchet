@@ -17,8 +17,8 @@
     },
     {
       "key": "ratchet.protected-main",
-      "rule": "The main branch takes changes only through PRs with the required checks green. The protection applies to administrators and agents too.",
-      "ratchet": "Check: branch protection with required checks",
+      "rule": "The main branch takes changes only through PRs with the required checks green. The protection applies to administrators and agents too, except that a sole owner may bypass a red required check when merging a PR, and that PR gives the reason in its first lines.",
+      "ratchet": "Check: branch protection with required checks, and any bypass set to pull requests only. Someone allowed to see the settings reads them back, and the register gives the date. It does not see whether a bypassed PR gave its reason, or whether the repo has a sole owner",
       "source": "",
       "status": "text only for now"
     },

@@ -13,11 +13,11 @@
     },
     {
       "key": "ratchet.protected-main",
-      "rule": "The main branch takes changes only through PRs with the required checks green. The protection applies to administrators and agents too.",
-      "ratchet": "Check: branch protection with required checks",
+      "rule": "The main branch takes changes only through PRs with the required checks green. The protection applies to administrators and agents too, except that a sole owner may bypass a red required check when merging a PR, and that PR gives the reason in its first lines.",
+      "ratchet": "Check: branch protection with required checks, and any bypass set to pull requests only. Someone allowed to see the settings reads them back, and the register gives the date. It does not see whether a bypassed PR gave its reason, or whether the repo has a sole owner",
       "source": "",
-      "status": "text only for now",
-      "where": "Not met in this repo. Administrators are exempt from the protection on `main` (D-2026-11-16-code-owner), and the rule says they are not. The ruleset on `main` does require the job `checks`, so the exemption is what is left"
+      "status": "built",
+      "where": "Enforced at the host: the ruleset `skydd-main` on `main` requires the job `checks` and the code owner's review, and refuses deletion and force pushes. The agents' account read this back on 2026-11-29, and the host showed that the account can never bypass it. Its one bypass actor, Repository admin, is set to pull requests only, which the maintainer read back on 2026-11-29, since only an admin sees it (D-2026-11-29-sole-owner-bypass). On 2026-11-27, before that setting, #187 and #205 had a red `base` and `checks` at their final heads, and the maintainer merged them by bypass. No refused direct push is shown. It does not see whether a bypassed PR gave its reason, whether this repo has a sole owner, or a change to the ruleset after 2026-11-29"
     },
     {
       "key": "ratchet.decision-as-file",
@@ -164,9 +164,9 @@
     },
     {
       "key": "repo.version",
-      "rule": "Ratchet is versioned `MAJOR.MINOR`, with a git tag `vMAJOR.MINOR` and a changelog entry for each version. A minor version adds or tightens rules, and may change, rename or remove an experimental rule. Only a major version changes the form of `ratchet.json` or `register.json`, renames the key of a core rule, or adds a rule to the core or removes one from it. Before 1.0, a minor version may do these too, and the changelog lists every rename, every change of form and every rule that enters or leaves the core.",
-      "ratchet": "Check: `maintain/released_text.py`, run by `.github/workflows/checks.yml` on a checkout that holds the tags: the changelog has an entry for every tag, and a released changelog entry, or the `ratchet.json` of a released version, is as it stood at its tag, and from 1.0 a version with the major version of the newest tag has the form it had there",
-      "source": "D-2026-11-20-proposal-triage",
+      "rule": "Ratchet is versioned `MAJOR.MINOR`, with a git tag `vMAJOR.MINOR` and a changelog entry for each version. A minor version adds or tightens rules, and may change, rename or remove an experimental rule. Only a major version changes the form of `ratchet.json` or `register.json`, renames the key of a core rule, loosens the text of a core rule, or adds a rule to the core or removes one from it. Before 1.0, a minor version may do these too, and the changelog lists every rename, every change of form, every core rule whose text is loosened and every rule that enters or leaves the core.",
+      "ratchet": "Check: `maintain/released_text.py`, run by `.github/workflows/checks.yml` on a checkout that holds the tags: the changelog has an entry for every tag, and a released changelog entry, or the `ratchet.json` of a released version, is as it stood at its tag, and from 1.0 a version with the major version of the newest tag has the form it had there. No check sees whether a change to a core rule's text loosens it",
+      "source": "D-2026-11-20-proposal-triage, D-2026-11-29-loosen-core-text",
       "status": "built",
       "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/released_text.py` on the pull request's `CHANGELOG.md`, `ratchet.json`, `register.json` and `templates/register.json`, with the tags. It fails on the seeded repos of `checks/test_released_text.py`, and on the seeded 1.x repos of `checks/test_form_in_major.py` whose form changed within major version 1"
     },
