@@ -1,5 +1,9 @@
 # D-2026-11-16-code-owner: agents get an account of their own, and the code owner approves
 
+<!-- generated:status -->
+Status: amended by D-2026-11-29-sole-owner-bypass (the administrators' exemption holds only when a pull request is merged)
+<!-- /generated:status -->
+
 - Date: 2026-11-16
 - Decided by: Ratchet's maintainer
 - Kind: decision (D)

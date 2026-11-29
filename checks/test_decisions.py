@@ -259,9 +259,12 @@ class ThisRepo(RepoCopy, unittest.TestCase):
         self.assertIn("- Amends: D-2026-11-17-auto-merge (", heads["D-2026-11-17-agent-merges-after-approval"])
         self.assertNotIn("replaced by", heads["D-2026-11-17-auto-merge"])
         self.assertNotIn("replaced by", heads["D-2026-11-17-release-verbatim"])
-        # Every relation in this repo is one of the 46 the inventory proved, all Amends but one Ends, none Replaces.
+        # Every relation in a decision dated before 2026-11-28 is one of the 46 the inventory proved, all Amends but one Ends,
+        # none Replaces. A later decision writes its own relations, so it is left out of the count.
         count = dict((field, 0) for field in decisions.RELATIONS)
         for path, (text, _) in files.items():
+            if os.path.basename(path)[2:12] >= "2026-11-28":
+                continue
             record, _ = decisions.parse(os.path.basename(path)[:-3], text)
             for field in decisions.RELATIONS:
                 count[field] += len(record["relations"][field])
