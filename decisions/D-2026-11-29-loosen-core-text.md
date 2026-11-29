@@ -37,6 +37,6 @@ Translation: yes.
 
 ## What follows
 
-- `repo.version`, `ratchet.si-version` and "What 1.0 promises" in SELF-IMPROVEMENT.md add loosening the text of a core rule to what only a major version does. Before 1.0, a minor version may do it too, and the changelog lists it.
+- `repo.version` and "What 1.0 promises" in SELF-IMPROVEMENT.md add loosening the text of a core rule to what only a major version does. Before 1.0, a minor version may do it too, and the changelog lists it.
 - 0.18 loosens the text of `ratchet.protected-main`, as D-2026-11-29-sole-owner-bypass allows, and its changelog lists that.
 - (P) No check sees whether a change to a core rule's text loosens it. The ratchet of `repo.version` says so.
