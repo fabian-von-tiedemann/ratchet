@@ -243,7 +243,7 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 | `stripe-live-key` | `sk_live_`, `rk_live_` | 24 to 99 characters | ASCII letters and digits |
 | `private-key` | a line of five dashes, `BEGIN`, capital words, `PRIVATE KEY`, and five dashes, as PEM and OpenSSH write it, or `PGP PRIVATE KEY BLOCK` | the block, up to its `END` line, or to the end of the file | any |
 
-**The boundaries.** A token counts only when no ASCII letter or digit stands right before its prefix, and no character of its alphabet right after it. So a value one character too short or too long is not that kind, and neither is one glued to a word. A kind with a range of lengths takes every character of its alphabet that follows, up to its longest length. The value of a private key is its whole block, so two keys with the same header have different sha256.
+**The boundaries.** A token counts only when no ASCII letter or digit stands right before its prefix, and no character of its alphabet right after it. So a value one character too short or too long is not that kind, and neither is one glued to a word. A kind with a range of lengths takes every character of its alphabet that follows, up to its longest length. A token that stands inside a longer token, such as `sk-` and 48 characters inside a project key, is part of that value and not a finding of its own. The value of a private key is its whole block, so two keys with the same header have different sha256.
 
 **The allow list.** An exception is an entry in `.secret-scan-allow.json` at ROOT. With no such file the list is empty. It is read strictly, as `register.json` is: valid UTF-8 and JSON, no field twice, an object with one field, `allow`, a list of entries, each with exactly these fields:
 

@@ -178,6 +178,13 @@ def found(data):
                          + re.escape(match.group(2) or b"") + re.escape(DASHES))
         closing = end.search(data, match.end())
         values.append((match.start(), PRIVATE_KEY, data[match.start():closing.end() if closing else len(data)]))
+    # A token that stands inside a longer token, such as sk- and 48 letters or digits inside the body of a project key,
+    # is part of that value, not a value of its own.
+    tokens = [(start, start + len(value)) for start, name, value in values if name != PRIVATE_KEY]
+    values = [each for each in values
+              if each[1] == PRIVATE_KEY
+              or not any(start <= each[0] and each[0] + len(each[2]) <= end and end - start > len(each[2])
+                         for start, end in tokens)]
     return sorted(values, key=lambda value: (value[0], value[1]))
 
 

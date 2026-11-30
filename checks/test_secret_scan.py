@@ -138,6 +138,17 @@ class Kinds(unittest.TestCase):
                 with self.subTest(subtype=subtype[0], mark=mark):
                     self.assertEqual(kinds(each + mark), [(subtype[1], each)])
 
+    def test_a_legacy_openai_key_inside_a_longer_key_is_part_of_that_key(self):
+        legacy = next(each for each in SUBTYPES if each[0] == "sk-")
+        inner = value(legacy)
+        for prefix in ("sk-proj-", "sk-ant-"):
+            outer = next(each for each in SUBTYPES if each[0] == prefix)
+            whole = outer[2] + body(10, ALNUM, 1) + "-" + inner + "_" + body(outer[4], ALNUM, 2)
+            with self.subTest(prefix=prefix):
+                self.assertEqual(kinds("key = %s\n" % whole), [(outer[1], whole)])
+        # Standing on its own, followed by _ or -, it is still found.
+        self.assertEqual(kinds("key = %s_\n" % inner), [("openai-key", inner)])
+
     def test_a_character_outside_the_alphabet_ends_the_value_and_one_inside_does_not(self):
         github = value(SUBTYPES[0])
         self.assertEqual(kinds(github[:-1] + "-" + github[-1]), [])
