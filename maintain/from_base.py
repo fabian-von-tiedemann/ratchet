@@ -22,6 +22,11 @@ directory of its own. It then:
   test_released_text.py --released-copy, which takes a copy of that tree through the release steps and runs the
   base's suite on it once more (D-2026-11-24-faster-suite). So the base's tests and fixtures, under the base's
   runner, judge the pull request's checks, on the base's data, before and after a release.
+- makes the snapshot: the merge commit as it stands, every file it tracks, with nothing taken from the base. It runs the
+  base's checks/secret_scan.py, from the tree of the data, on the snapshot: the script is the base's, and every file it
+  reads is the merge's, the pull request's code of the checks and its tests among them. Neither tree above holds every
+  file of the merge. A base that has no checks/secret_scan.py runs no scan, and says so: a pull request that removes
+  the scan is caught by the base's own test of it, in the tree of the code.
 
 The code of the checks is the same in each of its two directories, checks/ and maintain/ (D-2026-11-27-maintain-apart):
 every file directly in it whose name ends in .py, and every file in a directory in it other than fixtures/. The tests
@@ -65,6 +70,11 @@ DATA_COMMANDS = (
 CODE_COMMANDS = (
     ("checks/expected_tests.py",),
     ("checks/test_released_text.py", "--released-copy"),
+)
+# What the base runs on the snapshot, the merge as it stands: each command is the base's script, run from the tree of
+# the data, with the snapshot's path after it. The job `own` runs the same scan through checks/test_secret_scan.py.
+SNAPSHOT_COMMANDS = (
+    ("checks/secret_scan.py",),
 )
 WHY = ("The base branch's checks judge a pull request: its scripts read the pull request's data, and its tests and "
        "runner judge the pull request's checks. A pull request that changes a check, the job that runs it, or the form "
@@ -165,7 +175,7 @@ def run(work, command):
     return subprocess.call([sys.executable, "-B"] + list(command), cwd=work, env=env)
 
 
-def judge(repo, base, head="HEAD", data_commands=DATA_COMMANDS, code_commands=CODE_COMMANDS):
+def judge(repo, base, head="HEAD", data_commands=DATA_COMMANDS, code_commands=CODE_COMMANDS, snapshot_commands=SNAPSHOT_COMMANDS):
     """Judge head by the checks of base. Returns the problems, each as a line of text."""
     problems = []
     # By commit id: in a work tree of its own, a name such as HEAD names that tree's commit.
@@ -212,6 +222,20 @@ def judge(repo, base, head="HEAD", data_commands=DATA_COMMANDS, code_commands=CO
                 status = run(work, command)
                 if status != 0:
                     problems.append("the base's `%s` failed in the tree of the %s, with exit status %d" % (shown, name, status))
+        # The snapshot is made only when the base has a script to run on it.
+        snapshot = None
+        for command in snapshot_commands:
+            shown = "python3 " + " ".join(command)
+            if command[0] not in base_files:
+                print("from_base: the base has no %s, so its `%s` does not run on the merge as it stands" % (command[0], shown))
+                continue
+            if snapshot is None:
+                snapshot = tree(repo, head, os.path.join(scratch, "snapshot"))
+                works.append(snapshot)
+            print("from_base: on the merge as it stands, with the base's script: %s" % shown)
+            status = run(data, tuple(command) + (snapshot,))
+            if status != 0:
+                problems.append("the base's `%s` failed on the merge as it stands, with exit status %d" % (shown, status))
     finally:
         for work in works:
             subprocess.run(["git", "-C", repo, "worktree", "remove", "--force", work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

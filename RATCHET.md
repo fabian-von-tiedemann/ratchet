@@ -215,8 +215,8 @@ How lessons travel from a project back to Ratchet is in [SELF-IMPROVEMENT.md](SE
 | Name | Repo | Commit | License |
 |---|---|---|---|
 | google\/elephant\-goldfish\-model | https\:\/\/github\.com\/google\/elephant\-goldfish\-model | `46933754e63c0424daa9c270d7e0734245d79560` | Apache\-2\.0 |
-| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `6f7f7831a625f040a8e06a0e7954826b87ce775a` | MIT |
-| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `ca782ed8b3c2c521cead8e1720d55c3a5dbf2347` | MIT |
+| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `255351f0a1d3a3a1b6fcf87200c1110f5e8c5777` | MIT |
+| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `4d5593ed7f5d978ab643800443aad3d8c131d289` | MIT |
 | obra\/superpowers | https\:\/\/github\.com\/obra\/superpowers | `22f0b463e7a5e579904dd6211a520321035526f7` | MIT |
 | sprocketlab\/slop\-code\-bench | https\:\/\/github\.com\/SprocketLab\/slop\-code\-bench | `de70a479acce7b565d2d0c772f48d7c881c15510` | MIT |
 <!-- /generated -->

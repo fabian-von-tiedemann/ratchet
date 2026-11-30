@@ -30,10 +30,10 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 
 ## The order of the work toward 1.0
 
-By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md) and [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md):
+By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md) and [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md):
 
-1. The checks for the criteria of 1.0: #71 and #72.
-2. A check for the start rule `ratchet.no-secrets`.
+1. The first pull request of the secret scan for `ratchet.no-secrets`.
+2. The friction of #221, before any new check: the version in TRYING.md, the false missing paths of `inventory.py`, then the map's status "in part" and a rule held outside the repo.
 3. Point 5 of [D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md): the check of citations to adopters, by #211.
 4. A tried recipe.
 5. Questions for the maintainer (Q): #170, and what counts as the first red check in the map-only mode.
