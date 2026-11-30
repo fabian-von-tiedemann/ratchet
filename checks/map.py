@@ -5,12 +5,18 @@
 
 A repo with rules and checks of its own does not adopt Ratchet first. Its agent writes ratchet-map.json at the root of
 ROOT (by default the folder it runs in), with every rule of the ratchet.json beside this script, each marked "covered"
-or "gap", the paths in the repo that cover it, and a note. This check reads that file strictly and prints every
-assessment, the gaps first, for the owner to review, each with the source its rule names in ratchet.json, if any.
-Ratchet never writes the file.
+when the whole rule is held, "in part" when some of it is, or "gap", the paths in the repo that hold it, and a note.
+An entry may also name, under "outside", what holds the rule outside the repo, such as a setting of the host; map.py
+cannot see those, and prints them for the owner to read back. This check reads that file strictly and prints every
+assessment, the gaps first, then the rules held in part, for the owner to review, each with the source its rule names
+in ratchet.json, if any. Ratchet never writes the file.
+
+A map that uses neither "in part" nor "outside", as every map before Ratchet 0.18, gives the same text and the same
+--json as before them: two counts, no section "In part" and no field "outside".
 
 It checks the form of the map and that every path it cites is a plain file under ROOT, reached through no link. It
-does not check whether a path covers a rule: every row is the agent's proposal, and the owner judges it.
+does not check whether a path or a text under "outside" holds a rule: every row is the agent's proposal, and the
+owner judges it.
 
 It writes nothing, reaches no network and runs no program. It reads the map through the guarded reader of
 inventory.py, and looks at the kind of each path it cites, never at its content. ROOT itself may be reached through a
@@ -50,8 +56,15 @@ SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 
 TOP_FIELDS = ("ratchet", "rules")
 RULE_FIELDS = ("status", "by", "note")
+# The one field an entry may leave out: an entry without it reads as "outside": [].
+OUTSIDE = "outside"
+IN_PART = "in part"
+# The statuses of a map before "in part", and the three statuses of a map that uses "in part" or "outside".
 STATUSES = ("covered", "gap")
+ALL_STATUSES = ("covered", IN_PART, "gap")
 NOTE_LENGTH = 300
+OUTSIDE_LENGTH = 120
+OUTSIDE_COUNT = 5
 PATH_LENGTH = 200
 # The characters a path in "by" may hold: ASCII letters and digits, ".", "_", "-", "+", and "/" between the parts.
 PATH_CHARACTERS = re.compile(r"^[A-Za-z0-9._+/-]+\Z")
@@ -65,6 +78,11 @@ PARTIAL = ("This run is partial: a rule missing from the map is listed as not ye
            "map.py without --partial once every rule is mapped.")
 # What the first line of a partial run says after the version, where a full run gives its counts or its problems.
 PARTIAL_HEAD = "partial, not yet a map of the whole Ratchet"
+
+# The line a map that uses "in part" or "outside" prints under the proposal line, and gives as the field "outside" in
+# --json, whether it passes or not.
+OUTSIDE_NOTICE = ("Texts under outside name what holds a rule outside the repo. map.py cannot see them; read each "
+                  "back.")
 
 KIND_NAMES = {type(None): "null", bool: "true or false", int: "a number", float: "a number", str: "text",
               list: "an array", dict: "an object"}
@@ -173,7 +191,7 @@ def rule_problems(root, key, entry, problems):
             problems.append("%s has no field %r" % (where, field))
             ok = False
     for field in entry:
-        if field not in RULE_FIELDS:
+        if field not in RULE_FIELDS and field != OUTSIDE:
             problems.append("%s has the field %s, which a rule's entry does not have" % (where, json.dumps(field)))
             ok = False
     status, by, note = entry.get("status"), entry.get("by"), entry.get("note")
@@ -181,9 +199,10 @@ def rule_problems(root, key, entry, problems):
         if not isinstance(status, str):
             problems.append("%s.status must be text, found %s" % (where, kind_of(status)))
             ok = False
-        elif status not in STATUSES:
-            problems.append("%s.status is %s: it is \"covered\" or \"gap\"; whether a rule is wanted is the owner's "
-                            "decision, not the map's" % (where, json.dumps(status)))
+        elif status not in ALL_STATUSES:
+            problems.append("%s.status is %s: it is \"covered\" or \"gap\", or \"in part\" when the repo holds some of "
+                            "it; whether a rule is wanted is the owner's decision, not the map's"
+                            % (where, json.dumps(status)))
             ok = False
     if "note" in entry:
         if not isinstance(note, str):
@@ -200,14 +219,27 @@ def rule_problems(root, key, entry, problems):
             if why:
                 problems.append("%s.note %s" % (where, why))
                 ok = False
+    outside, outside_ok = entry.get(OUTSIDE, []), True
+    if OUTSIDE in entry:
+        outside_ok = outside_problems(where, outside, problems)
+        ok = ok and outside_ok
+    if outside_ok and outside and status == "gap":
+        problems.append("%s is a gap and names under outside what holds it: mark it in part or covered, or leave "
+                        "outside empty" % where)
+        ok = False
     paths = []
     if "by" in entry:
         if not isinstance(by, list):
             problems.append("%s.by must be an array of paths, found %s" % (where, kind_of(by)))
             ok = False
         else:
-            if status == "covered" and not by:
-                problems.append("%s is covered and cites no path: give the file that covers it, or mark it a gap" % where)
+            if status == "covered" and not by and outside_ok and not outside:
+                problems.append("%s is covered and cites no path: give the file that covers it, or name under outside "
+                                "what holds it outside the repo, or mark it in part or a gap" % where)
+                ok = False
+            if status == IN_PART and not by and outside_ok and not outside:
+                problems.append("%s is in part and cites no path: give the file that holds the part that is held, or "
+                                "name under outside what holds it outside the repo, or mark it a gap" % where)
                 ok = False
             for value in by:
                 why = path_problem(value)
@@ -222,7 +254,44 @@ def rule_problems(root, key, entry, problems):
                     paths.append(value)
     if not ok:
         return None
-    return {"key": key, "status": status, "by": list(by), "note": note}
+    return {"key": key, "status": status, "by": list(by), "note": note, OUTSIDE: list(outside)}
+
+
+def outside_problems(where, outside, problems):
+    """Add each problem with an entry's field "outside"; return whether it is of its form."""
+    if not isinstance(outside, list):
+        problems.append("%s.outside must be an array of texts, found %s" % (where, kind_of(outside)))
+        return False
+    ok = True
+    if len(outside) > OUTSIDE_COUNT:
+        problems.append("%s.outside holds %d texts, more than %d" % (where, len(outside), OUTSIDE_COUNT))
+        ok = False
+    seen = []
+    for number, value in enumerate(outside):
+        at = "%s.outside[%d]" % (where, number)
+        if not isinstance(value, str):
+            why = "must be text, found %s" % kind_of(value)
+        elif not value:
+            why = "is empty"
+        elif len(value) > OUTSIDE_LENGTH:
+            why = "is longer than %d characters" % OUTSIDE_LENGTH
+        elif value in seen:
+            why = "stands twice, as %s.outside[%d]" % (where, seen.index(value))
+        else:
+            why = registry.text_problem(value)
+        if isinstance(value, str) and value not in seen:
+            seen.append(value)
+        if why:
+            problems.append("%s %s" % (at, why))
+            ok = False
+    return ok
+
+
+def uses_new_form(given):
+    """Whether a map's rules use "in part" or the field "outside": then the report gives three counts, the section
+    "In part", the field "outside" on each rule and the line OUTSIDE_NOTICE. Otherwise it is as before them."""
+    return any(isinstance(entry, dict) and (OUTSIDE in entry or entry.get("status") == IN_PART)
+               for entry in given.values())
 
 
 def check(root, partial=False):
@@ -257,9 +326,13 @@ def check(root, partial=False):
         elif stated != version:
             problems.append("ratchet is %s, and the checkout map.py runs from is Ratchet %s: map the rules of the "
                             "version you run" % (json.dumps(stated), version))
-    entries, unmapped = [], []
+    entries, unmapped, new_form = [], [], False
     if "rules" in data:
         given = data["rules"]
+        if isinstance(given, dict):
+            new_form = uses_new_form(given)
+        if new_form:
+            facts[OUTSIDE] = OUTSIDE_NOTICE
         if not isinstance(given, dict):
             problems.append("rules must be an object with one entry for each rule, found %s" % kind_of(given))
         else:
@@ -273,6 +346,8 @@ def check(root, partial=False):
                     continue
                 entry = rule_problems(root, key, given[key], problems)
                 if entry is not None:
+                    if not new_form:
+                        del entry[OUTSIDE]
                     entry["part"] = part
                     if source:
                         entry["source"] = source
@@ -284,16 +359,22 @@ def check(root, partial=False):
     if problems:
         facts.update(ok=False, problems=problems)
         return facts
-    counts = dict((status, sum(1 for entry in entries if entry["status"] == status)) for status in STATUSES)
+    counts = dict((status, sum(1 for entry in entries if entry["status"] == status))
+                  for status in (ALL_STATUSES if new_form else STATUSES))
     facts.update(ok=True, counts=counts, rules=entries)
     if partial:
         facts["unmapped"] = unmapped
     return facts
 
 
+MARKS = {"gap": "  <-- GAP", IN_PART: "  <-- IN PART"}
+
+
 def entry_lines(entry):
-    lines = ["  %s (%s): %s%s" % (entry["key"], entry["part"], entry["status"], "  <-- GAP" if entry["status"] == "gap" else "")]
+    lines = ["  %s (%s): %s%s" % (entry["key"], entry["part"], entry["status"], MARKS.get(entry["status"], ""))]
     lines.append("    by: %s" % (", ".join(entry["by"]) if entry["by"] else "(no path)"))
+    for text in entry.get(OUTSIDE, []):
+        lines.append("    outside: %s" % text)
     lines.append("    note: %s" % entry["note"])
     if "source" in entry:
         lines.append("    source: %s" % entry["source"])
@@ -305,28 +386,31 @@ def text_report(facts):
     the agent's proposal stands in both, whether the map passes or not."""
     out = []
     partial = "partial" in facts
+    notices = [facts["proposal"]] + ([facts[OUTSIDE]] if OUTSIDE in facts else [])
     head = "%s, for Ratchet %s: " % (facts["map"], facts["ratchet"]) + (PARTIAL_HEAD + ": " if partial else "")
     if not facts["ok"]:
         out.append("%s%d problem%s" % (head, len(facts["problems"]), "" if len(facts["problems"]) == 1 else "s"))
         if partial:
             out.append(facts["partial"])
-        out.append(facts["proposal"])
+        out += notices
         for problem in facts["problems"]:
             out.append("  %s" % problem)
         return "\n".join(out) + "\n"
     counts, rules = facts["counts"], facts["rules"]
+    # "1 covered, 2 gaps", or "1 covered, 0 in part, 2 gaps" when the map uses "in part" or "outside".
+    in_part = "%d in part, " % counts[IN_PART] if IN_PART in counts else ""
+    tally = "%d covered, %s%d gap%s" % (counts["covered"], in_part, counts["gap"], "" if counts["gap"] == 1 else "s")
     if partial:
         unmapped = facts["unmapped"]
-        out.append("%s%d rule%s given, %d covered, %d gap%s; %d rule%s not yet mapped%s" % (
-            head, len(rules), "" if len(rules) == 1 else "s", counts["covered"], counts["gap"],
-            "" if counts["gap"] == 1 else "s", len(unmapped), "" if len(unmapped) == 1 else "s",
+        out.append("%s%d rule%s given, %s; %d rule%s not yet mapped%s" % (
+            head, len(rules), "" if len(rules) == 1 else "s", tally, len(unmapped), "" if len(unmapped) == 1 else "s",
             ": " + ", ".join(unmapped) if unmapped else ""))
         out.append(facts["partial"])
     else:
-        out.append("%s%d rules, %d covered, %d gap%s" % (
-            head, len(rules), counts["covered"], counts["gap"], "" if counts["gap"] == 1 else "s"))
-    out.append(facts["proposal"])
-    for status, title in (("gap", "Gaps"), ("covered", "Covered")):
+        out.append("%s%d rules, %s" % (head, len(rules), tally))
+    out += notices
+    sections = (("gap", "Gaps"), (IN_PART, "In part"), ("covered", "Covered"))
+    for status, title in (section for section in sections if section[0] in counts):
         out.append("")
         out.append("%s (%d):" % (title, counts[status]))
         for entry in rules:
