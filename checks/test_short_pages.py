@@ -5,10 +5,10 @@
 Each case writes the pages and the changelog it needs in a scratch directory of its own, or a copy of this repo, and
 runs the check on them. The case across pull requests makes a small git repo of a copy of this one, a pull request
 that lengthens a page and raises its cap in the same commit, and the merge, and judges it with from_base.py.
+The cases of TRYING.md's example version run generate.py --check on a copy of this repo, a release among them.
 Standard library only.
 """
 
-import json
 import os
 import re
 import shutil
@@ -24,6 +24,7 @@ import from_base
 import generate
 import registry
 import testing
+from test_checks import FETCH, RepoCopy, fetch_problem, first_entry, run  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -238,39 +239,92 @@ class AcrossPullRequests(unittest.TestCase):
         self.assertIn("HANDOVER.md: %d words, over its cap of %d (repo.short-pages)" % (cap + 50, cap), "".join(outputs))
 
 
-VERSION_LINE = re.compile(r'^\s*"ratchet": "([^"]*)",?$', re.M)
+class TryingVersion(RepoCopy, unittest.TestCase):
+    """generate.py --check holds TRYING.md's example map to the version that README.md fetches, the newest version with a
+    date in the changelog. Not to ratchet.json, which between releases is the version not yet released (#221). A release
+    that moves the command must move the example too, as 0.17 did not."""
 
+    def example(self, version, times=1):
+        """Write the example map's version line `times` times, as version, in place of the one line it holds."""
+        path = os.path.join(self.copy, "TRYING.md")
+        with open(path, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+        lines = re.findall(r'(?m)^ *"ratchet": "[^"\n]*",$', text)
+        self.assertEqual(len(lines), 1, "the test expects one version line in TRYING.md")
+        indent = lines[0][:len(lines[0]) - len(lines[0].lstrip(" "))]
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text.replace(lines[0], "\n".join([indent + '"ratchet": "%s",' % version] * times)))
 
-def trying_version_problem(text, version):
-    """None when TRYING.md's example map names version in its one line "ratchet": "<version>", else why not."""
-    found = VERSION_LINE.findall(text)
-    if len(found) != 1:
-        return "TRYING.md has %d lines \"ratchet\": \"<version>\" in its example map, and must have one" % len(found)
-    if found[0] != version:
-        return "TRYING.md's example map says \"ratchet\": \"%s\", and ratchet.json is version %s" % (found[0], version)
-    return None
+    def message(self, found, fetched):
+        return ('TRYING.md: the example map says "ratchet": "%s", and README.md fetches v%s, the newest version with a date '
+                "in CHANGELOG.md. Write %s there" % (found, fetched, fetched))
 
-
-class TryingVersion(unittest.TestCase):
-    """TRYING.md's example map names the version in ratchet.json, so a release cannot leave it behind, as 0.17 did."""
-
-    def version(self):
-        with open(os.path.join(ROOT, "ratchet.json"), encoding="utf-8") as handle:
-            return json.load(handle)["version"]
-
-    def test_this_repos_trying_md_names_the_version_of_ratchet_json(self):
+    def test_this_repo_names_the_version_that_readme_fetches(self):
+        # Case 1.
+        released = generate.changelog_context(ROOT)[1]
         with open(os.path.join(ROOT, "TRYING.md"), encoding="utf-8") as handle:
-            self.assertIsNone(trying_version_problem(handle.read(), self.version()))
+            self.assertEqual(generate.trying_version_problems(handle.read(), released), [])
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+            self.assertEqual(generate.fetch_problems(handle.read(), released), [])
 
-    def test_an_older_version_fails_naming_both(self):
-        problem = trying_version_problem('{\n  "ratchet": "0.17",\n  "rules": {}\n}\n', "0.18")
-        self.assertEqual(problem, "TRYING.md's example map says \"ratchet\": \"0.17\", and ratchet.json is version 0.18")
+    def test_the_version_of_ratchet_json_fails_while_it_is_unreleased(self):
+        # Case 2, the fault of #221: the example at 0.18, from ratchet.json, while README.md fetches v0.17.
+        version, fetched = first_entry(self.copy)
+        self.assertNotEqual(version, fetched)
+        self.example(version)
+        self.assert_check_fails(self.message(version, fetched))
 
-    def test_no_version_line_fails(self):
-        self.assertIn("has 0 lines", trying_version_problem('{\n  "rules": {}\n}\n', "0.18"))
+    def test_an_older_version_fails(self):
+        # Case 3, the fault of 0.17: the release left the example at the version before.
+        version, fetched = first_entry(self.copy)
+        with open(os.path.join(self.copy, "CHANGELOG.md"), encoding="utf-8") as handle:
+            dated = re.findall(r"(?m)^## ([0-9]+\.[0-9]+) \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$", handle.read())
+        older = dated[dated.index(fetched) + 1]
+        self.example(older)
+        self.assert_check_fails(self.message(older, fetched))
 
-    def test_two_version_lines_fail(self):
-        self.assertIn("has 2 lines", trying_version_problem('"ratchet": "0.18",\n"ratchet": "0.18",\n', "0.18"))
+    def test_no_version_line_or_two_fail(self):
+        # Case 4. Two lines fail even when both name the right version.
+        for times in (0, 2):
+            with self.subTest(times=times):
+                self.setUp()
+                version, fetched = first_entry(self.copy)
+                self.example(fetched, times)
+                self.assert_check_fails('TRYING.md: the example map must hold one line "ratchet": "<version>", found %d' % times)
+
+    def test_readme_with_no_command_or_two_fails_naming_readme(self):
+        # Case 5, and the case of two identical commands from the plan review: fetch_problems refuses them, with no
+        # second reader of README.md's tag. The example is held to the changelog, so it is not named.
+        version, fetched = first_entry(self.copy)
+        for name, other, counts in (("none", None, (0, 0)), ("two different", version, (1, 1)), ("two identical", fetched, (2, 0))):
+            with self.subTest(name):
+                self.setUp()
+                first_entry(self.copy)
+                if other is None:
+                    self.edit("README.md", "   %s\n" % (FETCH % fetched), "")
+                else:
+                    self.append("README.md", "\n```sh\n%s\n```\n" % (FETCH % other))
+                code, output = run("generate.py", "--check", root=self.copy)
+                self.assertEqual(code, 1, output)
+                self.assertIn(fetch_problem(fetched, *counts), output)
+                self.assertNotIn("TRYING.md", output)
+
+    def test_a_release_that_leaves_the_example_behind_fails_and_moving_it_passes(self):
+        # Case 6: the pull request of a release dates the first entry and moves README.md's command, and generate.py
+        # --check fails until the example moves with it.
+        version, fetched = first_entry(self.copy)
+        self.edit("CHANGELOG.md", "## %s (unreleased)\n" % version, "## %s (2026-12-01)\n" % version)
+        self.edit("README.md", "--branch v%s " % fetched, "--branch v%s " % version)
+        code, output = run("generate.py", root=self.copy, cwd=self.copy)
+        self.assertEqual(code, 1, output)
+        self.assertIn(self.message(fetched, version), output)
+        code, output = run("generate.py", "--check", root=self.copy)
+        self.assertEqual(code, 1, output)
+        self.assertIn(self.message(fetched, version), output)
+        self.assertIn("FAIL: 0 file(s) out of date, 1 other problem(s)", output)
+        self.example(version)
+        code, output = run("generate.py", "--check", root=self.copy)
+        self.assertEqual(code, 0, output)
 
 
 if __name__ == "__main__":

@@ -1321,6 +1321,7 @@ def consistency_problems(data, root, context):
         problems.append("CHANGELOG.md: no entry has a date, so there is no release for README.md to fetch")
     else:
         problems += fetch_problems(read(os.path.join(root, "README.md")) or "", released)
+        problems += trying_version_problems(read(os.path.join(root, "TRYING.md")) or "", released)
 
     owners = read(os.path.join(root, ".github", "CODEOWNERS"))
     rules = [line for line in (owners or "").split("\n") if line.strip() and not line.startswith("#")]
@@ -1434,6 +1435,25 @@ def fetch_problems(text, released):
     return ['README.md: the command that fetches Ratchet must be the line "%s", once, in a code block marked sh, and no other '
             "line may run git clone. v%s is the newest version with a date in CHANGELOG.md. Found that line %d times in such a "
             "block, and %d other lines that run git clone" % (expected, released, found, others)]
+
+
+# The line of TRYING.md's example map that names the version of Ratchet the map was written against.
+TRYING_VERSION = re.compile(r'^ *"ratchet": "([^"\n]*)",?$', re.M)
+
+
+def trying_version_problems(text, released):
+    """TRYING.md's example map: exactly one line "ratchet": "<version>", for the newest dated version.
+
+    That is the version of the tag that the command in README.md fetches (fetch_problems), so an adopter who copies the
+    example names the version in their .ratchet, and the release that moves the command moves the example with it (#221).
+    """
+    found = TRYING_VERSION.findall(text)
+    if len(found) != 1:
+        return ['TRYING.md: the example map must hold one line "ratchet": "<version>", found %d' % len(found)]
+    if found[0] != released:
+        return ['TRYING.md: the example map says "ratchet": "%s", and README.md fetches v%s, the newest version with a date '
+                "in CHANGELOG.md. Write %s there" % (found[0], released, released)]
+    return []
 
 
 def main(argv=None):
