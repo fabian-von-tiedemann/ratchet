@@ -1796,9 +1796,10 @@ def fetch_problem(released, found, others):
 def first_entry(copy, date=None):
     """Head the first entry of the changelog in a copy of this repo with date, or "(unreleased)" when date is None.
 
-    Then point the command in README.md that fetches Ratchet at the newest version that has a date, and run
-    generate.py. Returns (the version of the first entry, the version that README.md fetches). This is the state
-    before and after the pull request that releases a version (D-2026-11-19-batched-releases), whichever the repo is in.
+    Then point the command in README.md that fetches Ratchet, and the version in TRYING.md's example map, at the newest
+    version that has a date, and run generate.py. Returns (the version of the first entry, the version that README.md
+    fetches). This is the state before and after the pull request that releases a version
+    (D-2026-11-19-batched-releases), whichever the repo is in.
     """
     path = os.path.join(copy, "CHANGELOG.md")
     with open(path, encoding="utf-8", newline="") as handle:
@@ -1817,6 +1818,13 @@ def first_entry(copy, date=None):
     assert len(re.findall(r"--branch v[0-9]+\.[0-9]+ ", text)) == 1
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(re.sub(r"--branch v[0-9]+\.[0-9]+ ", "--branch v%s " % fetched, text))
+    path = os.path.join(copy, "TRYING.md")
+    with open(path, encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    text, count = re.subn(r'(?m)^( *"ratchet": )"[0-9]+\.[0-9]+",$', r'\g<1>"%s",' % fetched, text)
+    assert count == 1
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
     code, output = run("generate.py", root=copy, cwd=copy)
     assert code == 0, output
     return version, fetched
