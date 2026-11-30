@@ -735,5 +735,361 @@ class Map(FixtureTest):
                 self.assertEqual(map_check.text_report(json.loads(data)), text)
 
 
+# Texts for the field "outside", with generic names. Each passes registry.text_problem.
+HOST_RULESET = "The host's ruleset on main requires CI."
+OWN_USER = "Agents run as a user of their own, without admin rights."
+# The line a map that uses "in part" or "outside" prints under the proposal line. Spelled out here, not read from
+# map.py, so that a notice emptied or reworded there fails.
+OUTSIDE_NOTICE = "Texts under outside name what holds a rule outside the repo. map.py cannot see them; read each back."
+PROPOSAL = ("This map is the agent's proposal, for the owner to review. map.py checks its form and that each path it "
+            "cites is a plain file under the root, not whether a path covers a rule.")
+
+# The text and --json of the valid map as map.py printed them before "in part" and "outside", spelled out in full.
+OLD_TEXT = "\n".join([
+    "ratchet-map.json, for Ratchet 0.9: 3 rules, 1 covered, 2 gaps", PROPOSAL, "", "Gaps (2):",
+    "  ratchet.beta (core): gap  <-- GAP", "    by: docs/rules.md",
+    "    note: Covered in part: docs/rules.md names decisions, with no id and no check.",
+    "  ratchet.gamma (experimental): gap  <-- GAP", "    by: (no path)", "    note: Nothing in the repo covers it.",
+    "", "Covered (1):", "  ratchet.alpha (core): covered", "    by: .github/workflows/ci.yml, AGENTS.md",
+    "    note: The job `test` runs on every pull request, and AGENTS.md says so.",
+    "    source: example/skills `tdd`", ""])
+OLD_JSON = {
+    "counts": {"covered": 1, "gap": 2}, "map": "ratchet-map.json", "ok": True, "proposal": PROPOSAL, "ratchet": "0.9",
+    "rules": [
+        {"by": [".github/workflows/ci.yml", "AGENTS.md"], "key": "ratchet.alpha",
+         "note": "The job `test` runs on every pull request, and AGENTS.md says so.", "part": "core",
+         "source": "example/skills `tdd`", "status": "covered"},
+        {"by": ["docs/rules.md"], "key": "ratchet.beta",
+         "note": "Covered in part: docs/rules.md names decisions, with no id and no check.", "part": "core",
+         "status": "gap"},
+        {"by": [], "key": "ratchet.gamma", "note": "Nothing in the repo covers it.", "part": "experimental",
+         "status": "gap"}]}
+PARTIAL_NOTICE = Map.PARTIAL_NOTICE
+
+# Case 12: each guard that "in part" and "outside" add to map.py, turned off by one edit, and the map whose result
+# then changes. Each edit names text that stands exactly once in map.py. (name, old, new, the entries the map changes,
+# the arguments.)
+GUARDS = (
+    ("in part is a status", 'ALL_STATUSES = ("covered", IN_PART, "gap")', 'ALL_STATUSES = ("covered", "gap")',
+     {"beta": {"status": "in part"}}, []),
+    ("covered needs a path or a text", 'if status == "covered" and not by and outside_ok and not outside:',
+     "if False:", {"alpha": {"by": [], "outside": []}}, []),
+    ("in part needs a path or a text", "if status == IN_PART and not by and outside_ok and not outside:",
+     "if False:", {"gamma": {"status": "in part"}}, []),
+    ("a gap names nothing outside", 'if outside_ok and outside and status == "gap":', "if False:",
+     {"gamma": {"outside": [HOST_RULESET]}}, []),
+    ("outside is an array", "    if not isinstance(outside, list):\n        problems.append(",
+     "    if not isinstance(outside, list):\n        return True\n        problems.append(",
+     {"alpha": {"outside": "text"}}, []),
+    ("at most five texts", "if len(outside) > OUTSIDE_COUNT:", "if False:",
+     {"alpha": {"outside": ["a", "b", "c", "d", "e", "f"]}}, []),
+    ("each is text", '        if not isinstance(value, str):\n            why = "must be text',
+     '        if False:\n            why = "must be text', {"alpha": {"outside": [7]}}, []),
+    ("no text is empty", "        elif not value:\n", "        elif False:\n", {"alpha": {"outside": [""]}}, []),
+    ("at most 120 characters", "elif len(value) > OUTSIDE_LENGTH:", "elif False:",
+     {"alpha": {"outside": ["x" * 121]}}, []),
+    ("no text twice", "elif value in seen:", "elif False:", {"alpha": {"outside": ["a", "a"]}}, []),
+    ("each passes text_problem", "            why = registry.text_problem(value)", "            why = None",
+     {"alpha": {"outside": ["a|b"]}}, []),
+    ("the old form keeps the old output", "    return any(isinstance(entry, dict) and (OUTSIDE in entry",
+     "    return True or any(isinstance(entry, dict) and (OUTSIDE in entry", {}, []),
+    ("the new form gives the new output", "    return any(isinstance(entry, dict) and (OUTSIDE in entry",
+     "    return False and any(isinstance(entry, dict) and (OUTSIDE in entry", {"gamma": {"outside": []}}, []),
+    ("an old map's rules have no field outside", "                    if not new_form:\n                        del entry[OUTSIDE]\n",
+     "", {}, ["--json"]),
+    ("an old map's counts are two", "for status in (ALL_STATUSES if new_form else STATUSES))",
+     "for status in ALL_STATUSES)", {}, ["--json"]),
+    ("only the sections counted are printed", "for status, title in (section for section in sections if section[0] in counts):",
+     "for status, title in (section for section in sections if section[0] in counts or True):", {}, []),
+    ("a failing new map prints the notice", "            out.append(facts[\"partial\"])\n        out += notices\n",
+     "            out.append(facts[\"partial\"])\n        out.append(facts[\"proposal\"])\n",
+     {"gamma": {"outside": [HOST_RULESET], "status": "in part", "by": ["docs/gone.md"]}}, []),
+    ("an entry in part is marked", 'IN_PART: "  <-- IN PART"', 'IN_PART: ""', {"beta": {"status": "in part"}}, []),
+    ("the texts under outside are printed", '        lines.append("    outside: %s" % text)', "        pass",
+     {"alpha": {"outside": [HOST_RULESET]}}, []),
+)
+
+
+class MapInPartAndOutside(FixtureTest):
+    """The status "in part" and the field "outside" (#221), on the fixtures and with the helpers of Map, whose own
+    tests are not run again here."""
+
+    setUp = Map.setUp
+    make_checkout = Map.make_checkout
+    run_map = Map.run_map
+    write_map = Map.write_map
+    problems = Map.problems
+    valid_map = Map.valid_map
+
+    def changed_map(self, entries):
+        """The valid map with each rule's fields changed as given: {"alpha": {"status": "in part"}}."""
+        value = self.valid_map()
+        for short, fields in entries.items():
+            value["rules"]["ratchet." + short].update(fields)
+        return value
+
+    def write_changed(self, entries):
+        self.write_map(json.dumps(self.changed_map(entries)))
+
+    def passes(self, *args):
+        code, out, err = self.run_map(self.repo, *args)
+        self.assertEqual((code, err), (0, ""), out + err)
+        return out
+
+    def one_problem(self, expected):
+        """The map fails with exactly one problem, which holds the text expected, in text and in --json."""
+        out = self.problems()
+        self.assertTrue(out.startswith("ratchet-map.json, for Ratchet 0.9: 1 problem\n"), out)
+        self.assertIn(expected, out)
+        facts = json.loads(self.problems("--json"))
+        self.assertEqual(len(facts["problems"]), 1, facts["problems"])
+        self.assertIn(expected, facts["problems"][0])
+        return facts["problems"][0]
+
+    # 1. "in part" with a path in by passes, and is counted and printed under "In part".
+
+    def test_in_part_with_a_path_passes_and_is_counted_and_printed_under_in_part(self):
+        self.write_changed({"beta": {"status": "in part"}})
+        out = self.passes()
+        self.assertEqual(out.split("\n")[0], "ratchet-map.json, for Ratchet 0.9: 3 rules, 1 covered, 1 in part, 1 gap")
+        section = out[out.index("In part (1):"):out.index("Covered (1):")]
+        self.assertIn("  ratchet.beta (core): in part  <-- IN PART\n    by: docs/rules.md\n", section)
+        self.assertEqual(json.loads(self.passes("--json"))["counts"], {"covered": 1, "in part": 1, "gap": 1})
+
+    # 2. "in part" with only a text in outside passes.
+
+    def test_in_part_with_only_a_text_in_outside_passes(self):
+        self.write_changed({"gamma": {"status": "in part", "outside": [HOST_RULESET]}})
+        self.assertIn("  ratchet.gamma (experimental): in part  <-- IN PART\n    by: (no path)\n    outside: %s\n"
+                      % HOST_RULESET, self.passes())
+
+    # 3. "in part" with neither fails, with a problem that names both ways to fix it.
+
+    def test_in_part_with_neither_a_path_nor_a_text_fails_and_names_both_ways(self):
+        for fields in ({"status": "in part"}, {"status": "in part", "outside": []}):
+            with self.subTest(fields=fields):
+                self.write_changed({"gamma": fields})
+                problem = self.one_problem("rules.ratchet.gamma is in part and cites no path")
+                self.assertIn("give the file that holds the part that is held", problem)
+                self.assertIn("name under outside what holds it outside the repo", problem)
+
+    # 4. "covered" with only a text in outside passes; "covered" with neither still fails.
+
+    def test_covered_with_only_a_text_in_outside_passes_and_with_neither_fails(self):
+        self.write_changed({"alpha": {"by": [], "outside": [OWN_USER]}})
+        self.assertIn("  ratchet.alpha (core): covered\n    by: (no path)\n    outside: %s\n" % OWN_USER, self.passes())
+        for fields in ({"by": []}, {"by": [], "outside": []}):
+            with self.subTest(fields=fields):
+                self.write_changed({"alpha": fields})
+                problem = self.one_problem("rules.ratchet.alpha is covered and cites no path")
+                self.assertIn("name under outside what holds it outside the repo", problem)
+
+    # 5. "gap" with a text in outside fails; "gap" with outside [] or no field passes.
+
+    def test_a_gap_with_a_text_in_outside_fails_and_with_none_passes(self):
+        self.write_changed({"gamma": {"outside": [HOST_RULESET]}})
+        self.one_problem("rules.ratchet.gamma is a gap and names under outside what holds it: mark it in part or covered")
+        self.write_changed({"gamma": {"outside": []}})
+        self.assertIn("  ratchet.gamma (experimental): gap  <-- GAP\n    by: (no path)\n    note:", self.passes())
+        self.write_map(self.fixture_bytes("map/repo/ratchet-map.json"))
+        self.passes()
+
+    # 6. Each fault of outside fails with its own problem.
+
+    def test_each_fault_of_outside_fails_with_its_own_problem(self):
+        cases = (
+            ("text", "rules.ratchet.alpha.outside must be an array of texts, found text"),
+            ({}, "rules.ratchet.alpha.outside must be an array of texts, found an object"),
+            (None, "rules.ratchet.alpha.outside must be an array of texts, found null"),
+            ([7], "rules.ratchet.alpha.outside[0] must be text, found a number"),
+            ([[HOST_RULESET]], "rules.ratchet.alpha.outside[0] must be text, found an array"),
+            ([""], "rules.ratchet.alpha.outside[0] is empty"),
+            (["x" * 121], "rules.ratchet.alpha.outside[0] is longer than 120 characters"),
+            (["a|b"], "rules.ratchet.alpha.outside[0] must be one line, without |"),
+            ([" " + HOST_RULESET], "rules.ratchet.alpha.outside[0] must be one line, without | and without spaces"),
+            (["a‮b"], "rules.ratchet.alpha.outside[0] holds U+202E"),
+            ([HOST_RULESET, OWN_USER, HOST_RULESET], "rules.ratchet.alpha.outside[2] stands twice, as "
+                                                    "rules.ratchet.alpha.outside[0]"),
+            (["a", "b", "c", "d", "e", "f"], "rules.ratchet.alpha.outside holds 6 texts, more than 5"),
+        )
+        for outside, expected in cases:
+            with self.subTest(outside=outside):
+                self.write_changed({"alpha": {"outside": outside}})
+                self.assertEqual(self.one_problem(expected).split(" ", 1)[0], expected.split(" ", 1)[0])
+
+    # 7 and 17. A map with neither addition gives the text and --json it gave before them, in full and under --partial.
+
+    def test_a_map_with_neither_addition_gives_the_old_text_and_json_exactly(self):
+        self.assertEqual(self.run_map(self.repo), (0, OLD_TEXT, ""))
+        self.assertEqual(self.run_map(self.repo, "--json"), (0, json.dumps(OLD_JSON, indent=2, sort_keys=True) + "\n", ""))
+        partial_text = OLD_TEXT.replace(
+            "0.9: 3 rules, 1 covered, 2 gaps\n",
+            "0.9: partial, not yet a map of the whole Ratchet: 3 rules given, 1 covered, 2 gaps; 0 rules not yet mapped\n"
+            + PARTIAL_NOTICE + "\n")
+        self.assertEqual(self.run_map(self.repo, "--partial"), (0, partial_text, ""))
+        partial_json = dict(OLD_JSON, partial=PARTIAL_NOTICE, unmapped=[])
+        self.assertEqual(self.run_map(self.repo, "--partial", "--json"),
+                         (0, json.dumps(partial_json, indent=2, sort_keys=True) + "\n", ""))
+        for out in (self.run_map(self.repo)[1], self.run_map(self.repo, "--partial")[1]):
+            for word in ("in part,", "In part (", "<-- IN PART", "outside"):
+                self.assertNotIn(word, out)
+
+    def test_a_failing_map_with_neither_addition_gives_the_old_text(self):
+        self.write_map(self.fixture_bytes("map/faults/path-missing.json"))
+        self.assertEqual(self.run_map(self.repo), (1, "\n".join([
+            "ratchet-map.json, for Ratchet 0.9: 1 problem", PROPOSAL,
+            '  rules.ratchet.alpha.by: "docs/gone.md" does not exist', ""]), ""))
+        self.assertEqual(sorted(json.loads(self.problems("--json"))), ["map", "ok", "problems", "proposal", "ratchet"])
+
+    # 8. Other spellings of "in part" are refused, and the problem lists the three statuses.
+
+    def test_other_spellings_of_in_part_are_refused(self):
+        for status in ("partly", "In part", "in-part", "partial", "in part ", "in  part"):
+            with self.subTest(status=status):
+                self.write_changed({"beta": {"status": status}})
+                self.one_problem('rules.ratchet.beta.status is %s: it is "covered" or "gap", or "in part"'
+                                 % json.dumps(status))
+
+    # 9. The first line counts all three, in full and under --partial.
+
+    def test_the_first_line_counts_all_three_in_full_and_under_partial(self):
+        self.write_changed({"beta": {"status": "in part"}, "gamma": {"outside": []}})
+        self.assertEqual(self.passes().split("\n")[0], "ratchet-map.json, for Ratchet 0.9: 3 rules, 1 covered, 1 in part, "
+                                                        "1 gap")
+        self.write_map(json.dumps({"ratchet": "0.9", "rules": {
+            "ratchet.alpha": {"status": "in part", "by": ["AGENTS.md"], "note": "Assessed."}}}))
+        out = self.passes("--partial")
+        self.assertEqual(out.split("\n")[0], "ratchet-map.json, for Ratchet 0.9: partial, not yet a map of the whole "
+                                             "Ratchet: 1 rule given, 0 covered, 1 in part, 0 gaps; 2 rules not yet "
+                                             "mapped: ratchet.beta, ratchet.gamma")
+        self.assertEqual(json.loads(self.passes("--partial", "--json"))["counts"], {"covered": 0, "in part": 1, "gap": 0})
+
+    # 10, 15 and 16. The whole text of a map that uses both: the order Gaps, In part, Covered, "none" for an empty
+    # section, outside only where given, the notice under the proposal line, and the source of a rule in part.
+
+    def test_the_text_of_a_map_that_uses_both_spelled_out(self):
+        self.write_changed({"alpha": {"status": "in part", "outside": [HOST_RULESET, OWN_USER]},
+                            "beta": {"status": "in part"}})
+        self.assertEqual(self.passes(), "\n".join([
+            "ratchet-map.json, for Ratchet 0.9: 3 rules, 0 covered, 2 in part, 1 gap", PROPOSAL, OUTSIDE_NOTICE, "",
+            "Gaps (1):",
+            "  ratchet.gamma (experimental): gap  <-- GAP", "    by: (no path)", "    note: Nothing in the repo covers it.",
+            "", "In part (2):",
+            "  ratchet.alpha (core): in part  <-- IN PART", "    by: .github/workflows/ci.yml, AGENTS.md",
+            "    outside: %s" % HOST_RULESET, "    outside: %s" % OWN_USER,
+            "    note: The job `test` runs on every pull request, and AGENTS.md says so.",
+            "    source: example/skills `tdd`",
+            "  ratchet.beta (core): in part  <-- IN PART", "    by: docs/rules.md",
+            "    note: Covered in part: docs/rules.md names decisions, with no id and no check.",
+            "", "Covered (0):", "  none", ""]))
+
+    def test_each_section_says_none_when_empty_in_the_order_gaps_in_part_covered(self):
+        self.write_changed({"alpha": {"outside": []}})
+        out = self.passes()
+        self.assertLess(out.index("\nGaps (2):\n"), out.index("\nIn part (0):\n  none\n"))
+        self.assertLess(out.index("\nIn part (0):\n"), out.index("\nCovered (1):\n"))
+        self.assertNotIn("    outside:", out)
+        self.write_map(json.dumps({"ratchet": "0.9", "rules": dict(
+            ("ratchet." + short, {"status": "covered", "by": ["AGENTS.md"], "note": "Assessed.", "outside": []})
+            for short in ("alpha", "beta", "gamma"))}))
+        out = self.passes()
+        self.assertIn("\nGaps (0):\n  none\n\nIn part (0):\n  none\n\nCovered (3):\n", out)
+
+    # 11. --json: counts has the three keys, and each rule has outside.
+
+    def test_json_counts_three_and_each_rule_has_outside(self):
+        self.write_changed({"alpha": {"by": [], "outside": [OWN_USER]}, "beta": {"status": "in part"}})
+        facts = json.loads(self.passes("--json"))
+        self.assertEqual(facts["counts"], {"covered": 1, "in part": 1, "gap": 1})
+        self.assertEqual([(entry["key"], entry["outside"]) for entry in facts["rules"]],
+                         [("ratchet.alpha", [OWN_USER]), ("ratchet.beta", []), ("ratchet.gamma", [])])
+        self.assertEqual(facts["outside"], OUTSIDE_NOTICE)
+        self.assertEqual(map_check.text_report(facts), self.passes())
+
+    # 12. Each guard that "in part" and "outside" add, turned off by one edit, changes the result of its map.
+
+    def test_each_new_guard_turned_off_changes_the_result_of_its_map(self):
+        with open(os.path.join(HERE, "map.py"), encoding="utf-8") as handle:
+            source = handle.read()
+        names = [name for name, _, _, _, _ in GUARDS]
+        self.assertEqual(len(names), len(set(names)))
+        for name, old, new, entries, args in GUARDS:
+            with self.subTest(guard=name):
+                self.assertEqual(source.count(old), 1, old)
+                checkout = self.make_checkout(self.fixture_bytes("map/checkout/ratchet.json"))
+                with open(os.path.join(checkout, "checks", "map.py"), "w", encoding="utf-8") as handle:
+                    handle.write(source.replace(old, new))
+                self.write_changed(entries)
+                expected = self.run_map(self.repo, *args)
+                self.assertNotEqual(self.run_map(self.repo, *args, checkout=checkout), expected)
+
+    # 13. Boundaries pass: a text of 1 and of 120 characters, and 5 texts.
+
+    def test_the_boundaries_of_outside_pass(self):
+        texts = ["x", "y" * 120, HOST_RULESET, OWN_USER, "A token without admin rights."]
+        self.write_changed({"alpha": {"outside": texts}})
+        out = self.passes()
+        for text in texts:
+            self.assertIn("    outside: %s\n" % text, out)
+
+    # 14. by and outside together: a missing path, or one through a link, still fails though outside is valid.
+
+    def test_a_bad_path_fails_though_outside_holds_a_valid_text(self):
+        os.symlink("AGENTS.md", os.path.join(self.repo, "LINK.md"))
+        for status in ("covered", "in part"):
+            for path, expected in (("docs/gone.md", '"docs/gone.md" does not exist'),
+                                   ("LINK.md", '"LINK.md" is a link, not followed')):
+                with self.subTest(status=status, path=path):
+                    self.write_changed({"alpha": {"status": status, "by": [path], "outside": [HOST_RULESET]}})
+                    self.one_problem("rules.ratchet.alpha.by: " + expected)
+
+    # 15. The notice: in text and --json whenever the map uses either addition, on a pass and on a failure once the
+    # map's rules could be read as an object; never when it uses neither.
+
+    def test_the_notice_stands_whenever_the_map_uses_either_addition(self):
+        uses = ({"alpha": {"outside": [HOST_RULESET]}}, {"gamma": {"outside": []}}, {"beta": {"status": "in part"}})
+        for entries in uses:
+            with self.subTest(entries=entries, result="pass"):
+                self.write_changed(entries)
+                self.assertIn("\n%s\n%s\n" % (PROPOSAL, OUTSIDE_NOTICE), self.passes())
+                self.assertEqual(json.loads(self.passes("--json"))["outside"], OUTSIDE_NOTICE)
+            with self.subTest(entries=entries, result="failure"):
+                value = self.changed_map(entries)
+                value["rules"]["ratchet.beta"]["by"] = ["docs/gone.md"]
+                value["ratchet"] = "0.8"
+                self.write_map(json.dumps(value))
+                for args in ([], ["--partial"]):
+                    out = self.problems(*args)
+                    self.assertIn("\n%s\n%s\n  " % (PROPOSAL, OUTSIDE_NOTICE), out)
+                    self.assertEqual(json.loads(self.problems("--json", *args))["outside"], OUTSIDE_NOTICE)
+        # A failure where the rules are not an object, and a map with neither addition: no notice.
+        for value in ({"ratchet": "0.9", "rules": []}, self.valid_map()):
+            self.write_map(json.dumps(value))
+            out = self.run_map(self.repo)[1]
+            self.assertNotIn("outside", out)
+            self.assertNotIn("outside", json.loads(self.run_map(self.repo, "--json")[1]))
+
+    def test_the_text_with_outside_is_made_from_the_same_facts_as_json(self):
+        for entries in ({"alpha": {"outside": [HOST_RULESET]}, "beta": {"status": "in part"}},
+                        {"gamma": {"outside": [HOST_RULESET]}}):
+            for args in ([], ["--partial"]):
+                with self.subTest(entries=entries, args=args):
+                    self.write_changed(entries)
+                    code, text, _ = self.run_map(self.repo, *args)
+                    json_code, data, _ = self.run_map(self.repo, "--json", *args)
+                    self.assertEqual(code, json_code)
+                    self.assertEqual(map_check.text_report(json.loads(data)), text)
+
+    # 16. An entry in part prints its rule's source, as a gap does.
+
+    def test_an_entry_in_part_prints_its_source(self):
+        self.write_changed({"alpha": {"status": "in part"}})
+        out = self.passes()
+        self.assertIn("    source: example/skills `tdd`", blocks(out)["ratchet.alpha"])
+        self.assertTrue(blocks(out)["ratchet.alpha"])
+        self.assertEqual([entry.get("source") for entry in json.loads(self.passes("--json"))["rules"]],
+                         ["example/skills `tdd`", None, None])
+
+
 if __name__ == "__main__":
     unittest.main()
