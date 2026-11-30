@@ -1473,7 +1473,8 @@ class PageFetchLine(RepoCopy, unittest.TestCase):
         version, fetched = first_entry(self.copy)
         self.assertNotEqual(version, fetched)
         before = self.page()
-        # The release gives the entry its date and moves the README, as AGENTS.md says. Then the page is stale.
+        # The release gives the entry its date and moves the README and TRYING.md's example, as AGENTS.md says. Then the
+        # page is stale.
         path = os.path.join(self.copy, "CHANGELOG.md")
         with open(path, encoding="utf-8", newline="") as handle:
             changelog = handle.read()
@@ -1484,6 +1485,12 @@ class PageFetchLine(RepoCopy, unittest.TestCase):
             readme = handle.read()
         with open(path, "w", encoding="utf-8", newline="") as handle:
             handle.write(readme.replace("--branch v%s " % fetched, "--branch v%s " % version))
+        path = os.path.join(self.copy, "TRYING.md")
+        with open(path, encoding="utf-8", newline="") as handle:
+            trying = handle.read()
+        self.assertEqual(trying.count('"ratchet": "%s",' % fetched), 1)
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(trying.replace('"ratchet": "%s",' % fetched, '"ratchet": "%s",' % version))
         code, output = run("generate.py", "--check", root=self.copy)
         self.assertEqual(code, 1, output)
         self.assertIn("docs/index.html: generated text is out of date or was edited by hand", output)
