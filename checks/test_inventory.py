@@ -754,6 +754,138 @@ class Inventory(FixtureTest):
         self.assertIn("3 lines of .gitignore not read: this reader reads only a plain path, with no wildcard, ! or "
                       "backslash, so a path under such a line is named as missing", out)
 
+    # A table without a leading pipe, and names written as patterns (#221). Each test below is one case of the plan in
+    # checks/README.md, "Paths named that do not exist".
+    def named_in(self, lines, gitignore=None):
+        """Write lines as CLAUDE.md, and return each group the inventory puts a path of CLAUDE.md in, by (line, path)."""
+        if gitignore is not None:
+            self.write(".gitignore", gitignore)
+        self.write("CLAUDE.md", "\n".join(lines) + "\n")
+        facts = self.facts()
+        groups = {"missing": facts["missing_paths"]}
+        groups.update((key, value) for key, value in facts["paths_not_checked"].items() if isinstance(value, list))
+        return {key: [(item["line"], item["path"]) for item in items if item["file"] == "CLAUDE.md"]
+                for key, items in groups.items()}
+
+    def test_case_01_a_table_without_outer_pipes_counts_its_names(self):
+        named = self.named_in(["Prefix | Holds", "--- | ---", "`avatars/` | images", "`docs/guide` | a guide"])
+        self.assertEqual(named["branch_names"], [(3, "avatars/"), (4, "docs/guide")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_02_a_line_that_starts_with_a_pipe_is_a_row_as_before(self):
+        # No delimiter row: a line that starts with | is a row on its own, as it was.
+        named = self.named_in(["| `avatars/` | images |", "text", "  | `docs/guide` | indented"])
+        self.assertEqual(named["branch_names"], [(1, "avatars/"), (3, "docs/guide")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_03_a_delimiter_row_with_alignment_colons_starts_a_table(self):
+        named = self.named_in(["Prefix | Holds", ":--|--:", "`avatars/` | images", "",
+                               "a | b | c", "|:-:|:--| ---: |", "`thumbs/` | x | y"])
+        self.assertEqual(named["branch_names"], [(3, "avatars/"), (7, "thumbs/")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_04_a_pipe_with_no_delimiter_row_after_it_is_no_table(self):
+        named = self.named_in(["Use `x/` | or not", "Prefix | Holds", "not a delimiter", "`y/` | z"])
+        self.assertEqual(named["missing"], [(1, "x/"), (4, "y/")])
+        self.assertEqual(named["branch_names"], [])
+
+    def test_case_05_a_blank_line_or_a_line_without_a_pipe_ends_the_table(self):
+        named = self.named_in(["Prefix | Holds", "--- | ---", "`avatars/` | images", "", "`uploads/` | after a blank",
+                               "", "Prefix | Holds", "--- | ---", "`thumbs/` | images", "Then `uploads/` as text."])
+        self.assertEqual(named["branch_names"], [(3, "avatars/"), (9, "thumbs/")])
+        self.assertEqual(named["missing"], [(5, "uploads/"), (10, "uploads/")])
+
+    def test_case_06_a_path_with_a_known_extension_in_a_table_is_still_missing(self):
+        named = self.named_in(["Name | File", "--- | ---", "Doc | `docs/absent.md`"])
+        self.assertEqual(named["missing"], [(3, "docs/absent.md")])
+        self.assertEqual(named["branch_names"], [])
+
+    def test_case_07_placeholder_words_make_a_name_pattern(self):
+        named = self.named_in(["See `decisions/NNNN-title.md`, `docs/YYYY-MM-DD-note.md` and `notes/XXX_draft.md`."])
+        self.assertEqual(named["name_patterns"], [(1, "decisions/NNNN-title.md"), (1, "docs/YYYY-MM-DD-note.md"),
+                                                  (1, "notes/XXX_draft.md")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_08_a_short_run_a_run_in_a_word_or_a_plain_name_is_no_pattern(self):
+        named = self.named_in(["See `docs/NN-title.md`, `docs/NNNNa.md` and `docs/README.md`."])
+        self.assertEqual(named["missing"], [(1, "docs/NN-title.md"), (1, "docs/NNNNa.md"), (1, "docs/README.md")])
+        self.assertEqual(named["name_patterns"], [])
+
+    def test_case_09_a_link_to_a_name_pattern_is_still_missing(self):
+        named = self.named_in(["Read [x](decisions/NNNN-title.md)."])
+        self.assertEqual(named["missing"], [(1, "decisions/NNNN-title.md")])
+        self.assertEqual(named["name_patterns"], [])
+
+    def test_case_10_a_pattern_that_exists_is_listed_nowhere(self):
+        self.write("decisions/NNNN-title.md", "a real file\n")
+        named = self.named_in(["See `decisions/NNNN-title.md`."])
+        self.assertEqual({key: value for key, value in named.items() if value}, {})
+
+    def test_case_11_each_path_stands_in_one_group_outside_table_ignored_pattern(self):
+        named = self.named_in(["Name | Folder", "--- | ---", "Year | `YYYY/`",
+                               "Out: `/opt/other/NNNN-x.md`. Built: `build/NNNN-x.md`. Here: `notes/NNNN-x.md`."],
+                              gitignore="build/\n")
+        self.assertEqual(named["outside"], [(4, "/opt/other/NNNN-x.md")])
+        self.assertEqual(named["branch_names"], [(3, "YYYY/")])
+        self.assertEqual(named["ignored"], [(4, "build/NNNN-x.md")])
+        self.assertEqual(named["name_patterns"], [(4, "notes/NNNN-x.md")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_12_name_patterns_in_the_text_and_the_json(self):
+        self.write("CLAUDE.md", "See `decisions/NNNN-title.md` and @notes/XXX.md.\n")
+        facts = self.facts()
+        self.assertIn(("CLAUDE.md", 1, "decisions/NNNN-title.md"),
+                      [(item["file"], item["line"], item["path"]) for item in facts["paths_not_checked"]["name_patterns"]])
+        out = self.text()
+        summary = [line for line in out.split("\n") if line.startswith("Paths named and not looked for: ")]
+        self.assertEqual(len(summary), 1)
+        self.assertTrue(summary[0].endswith(", 2 that look like a name pattern"), summary[0])
+        self.assertIn("  CLAUDE.md:1 names decisions/NNNN-title.md: looks like a name pattern\n", out)
+        self.assertIn("  CLAUDE.md:1 names notes/XXX.md: looks like a name pattern\n", out)
+
+    def test_case_13_an_import_of_a_name_pattern_is_a_pattern(self):
+        named = self.named_in(["Read @decisions/NNNN-title.md first."])
+        self.assertEqual(named["name_patterns"], [(1, "decisions/NNNN-title.md")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_14_a_placeholder_in_a_folder_part_is_a_pattern(self):
+        named = self.named_in(["Each year: `notes/YYYY/summary.md`."])
+        self.assertEqual(named["name_patterns"], [(1, "notes/YYYY/summary.md")])
+        self.assertEqual(named["missing"], [])
+
+    def test_case_15_capitals_not_on_the_list_are_no_pattern(self):
+        named = self.named_in(["See `src/LLL.py` and `ratings/AAA/report.md`."])
+        self.assertEqual(named["missing"], [(1, "src/LLL.py"), (1, "ratings/AAA/report.md")])
+        self.assertEqual(named["name_patterns"], [])
+
+    def test_case_16_a_placeholder_word_is_bounded_by_the_part_or_by_dash_underscore_dot(self):
+        named = self.named_in(["See `docs/aNNN.md`, `docs/NNNNa.md`, `docs/x.NNN.md` and `docs/x_XXX-y.md`."])
+        self.assertEqual(named["missing"], [(1, "docs/aNNN.md"), (1, "docs/NNNNa.md")])
+        self.assertEqual(named["name_patterns"], [(1, "docs/x.NNN.md"), (1, "docs/x_XXX-y.md")])
+
+    def test_case_17_a_header_and_delimiter_with_different_cell_counts_start_no_table(self):
+        named = self.named_in(["Prefix | Holds | More", "--- | ---", "`x/` | images", "",
+                               "Prefix | Holds", "--- | --- | ---", "`y/` | images"])
+        self.assertEqual(named["missing"], [(3, "x/"), (7, "y/")])
+        self.assertEqual(named["branch_names"], [])
+
+    def test_case_18_an_escaped_pipe_is_no_cell_border(self):
+        # a \| b is one cell, so a delimiter row of two cells does not match it; a\|b alone holds no pipe at all.
+        named = self.named_in(["a \\| b", "--- | ---", "`x/` | images", "", "a\\|b", "---", "`y/` | images", "",
+                               "a \\| b | c", "--- | ---", "`z/` | images"])
+        self.assertEqual(named["missing"], [(3, "x/"), (7, "y/")])
+        self.assertEqual(named["branch_names"], [(11, "z/")])
+
+    def test_case_19_a_heading_list_item_or_quote_starts_no_table_and_ends_one(self):
+        named = self.named_in(["## Required |", "--- | ---", "`a/` | x", "",
+                               "- item | x", "--- | ---", "`b/` | x", "",
+                               "1. item | x", "--- | ---", "`c/` | x", "",
+                               "> quote | x", "--- | ---", "`d/` | x", "",
+                               "Prefix | Holds", "--- | ---", "`e/` | x", "## After | `f/`", "",
+                               "Prefix | Holds", "--- | ---", "`g/` | x", "- after | `h/`"])
+        self.assertEqual(named["missing"], [(3, "a/"), (7, "b/"), (11, "c/"), (15, "d/"), (20, "f/"), (25, "h/")])
+        self.assertEqual(named["branch_names"], [(19, "e/"), (24, "g/")])
+
     # The lines of .gitignore the reader reads, each with paths and whether git ignores them, as `git check-ignore
     # --no-index` says of a path that does not exist. A path that ends in / is a folder.
     GITIGNORE_HONORED = [

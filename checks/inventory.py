@@ -14,7 +14,8 @@ it names the kind and the harnesses that load it, from the table KINDS below. It
 - files that look unused: a hook no settings file names, a skill folder without SKILL.md, an empty file, a file in
   a harness's folder of a kind this inventory does not know
 - the paths an instruction file names that do not exist, and apart from them the ones the .gitignore at the root
-  ignores, the ones in a table that look like branch names, and the ones outside the root, which are not looked for
+  ignores, the ones in a table that look like branch names or prefixes, the ones outside the root, and the ones that
+  look like a name pattern, such as decisions/NNNN-title.md, which are not looked for
 - the jobs of each workflow, and, given the exported ruleset, branch protection or rules for a branch with --ruleset,
   the jobs that run on a pull request and are not required, the required checks no job names, and what the export
   says of required review and bypass
@@ -688,11 +689,57 @@ def candidate(raw, kind):
     return "?" + value
 
 
+# A table is read as a conservative subset of GFM's (#221). A row is a line that starts with |, or a line of a block
+# that starts at a header line with an unescaped |, directly followed by a delimiter row with as many cells, and runs
+# over the next lines that hold an unescaped |. A line that starts another block is no header and ends a table. GFM
+# also lets a body row lack a |: this reader ends the table there, so it errs toward naming a path, never hiding one.
+PIPE = re.compile(r"(?<!\\)\|")
+DELIMITER_ROW = re.compile(r"\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?")
+OTHER_BLOCK = re.compile(r"(?:#|>|[-*+](?:[ \t]|\Z)|[0-9]+[.)](?:[ \t]|\Z)|```|~~~)")
+
+
+def cells(line):
+    """The number of cells of a line of a table: its unescaped | plus one, after one outer | at each end is dropped."""
+    line = line.strip()
+    if line.startswith("|"):
+        line = line[1:]
+    if line.endswith("|") and not line.endswith("\\|"):
+        line = line[:-1]
+    return len(PIPE.findall(line)) + 1
+
+
+def table_line(line):
+    """Whether a line may be the header or a body row of a table without a leading |: it holds an unescaped | and
+    starts no other block, a heading, a quote, a list item or a fence."""
+    return bool(PIPE.search(line)) and not OTHER_BLOCK.match(line.lstrip())
+
+
+def table_rows(lines):
+    """The indexes of the lines that are rows of a table: each that starts with |, and each line of a table whose
+    header has no leading |, from its header to its last body row."""
+    rows = {index for index, line in enumerate(lines) if line.lstrip().startswith("|")}
+    index = 0
+    while index + 1 < len(lines):
+        header, delimiter = lines[index], lines[index + 1]
+        if (table_line(header) and "|" in delimiter and DELIMITER_ROW.fullmatch(delimiter.strip())
+                and cells(header) == cells(delimiter)):
+            end = index + 2
+            while end < len(lines) and table_line(lines[end]):
+                end += 1
+            rows.update(range(index, end))
+            index = end
+        else:
+            index += 1
+    return rows
+
+
 def named_paths(text):
     """Each (line, kind, path, whether the line is a row of a table) an instruction file names."""
     found = []
-    for number, line in enumerate(text.split("\n"), 1):
-        in_table = line.lstrip().startswith("|")
+    lines = text.split("\n")
+    rows = table_rows(lines)
+    for number, line in enumerate(lines, 1):
+        in_table = number - 1 in rows
         for kind, pattern in (("link", LINK), ("span", SPAN), ("import", IMPORT)):
             for match in pattern.finditer(line):
                 value = candidate(match.group(1), kind)
@@ -702,9 +749,20 @@ def named_paths(text):
 
 
 def branch_like(value, kind, in_table):
-    """Whether a path that does not exist looks like a branch name in a table of conventions, such as `feature/` or
-    `feature/login`: a span in a row of a table whose last part has no extension this inventory knows."""
+    """Whether a path that does not exist looks like a branch name or a prefix in a table of conventions, such as
+    `feature/` or `feature/login`: a span in a row of a table whose last part has no extension this inventory knows."""
     return kind == "span" and in_table and (value.startswith("?") or value.endswith("/"))
+
+
+# A placeholder word in a part of a path: three or more N, three or more X, or YYYY, bounded at each side by the start
+# or end of the part or by -, _ or . (#221). Only these words, so a real name such as LLL.py is not one.
+PLACEHOLDER = re.compile(r"(?<![^._-])(?:N{3,}|X{3,}|YYYY)(?![^._-])")
+
+
+def name_pattern(value, kind):
+    """Whether a path that does not exist looks like a name pattern, such as `decisions/NNNN-title.md`: a span or an
+    import, not a link, with a placeholder word in any part. A link is meant to resolve, so it is still looked for."""
+    return kind != "link" and any(PLACEHOLDER.search(part) for part in value.lstrip("?").split("/"))
 
 
 # The one form of a line of .gitignore this reader reads: a plain path of letters, digits, ".", "-" and "_", its parts
@@ -802,6 +860,7 @@ def inspect(inventory, layers):
     named_by = {}
     others = {"ignored": [], "branch_names": [], "outside": []}
     rules, others["gitignore_lines_not_read"] = gitignore_rules(layers["repo"])
+    others["name_patterns"] = []
     for entry in inventory.files:
         data = inventory.data.get(entry["path"])
         if data is None:
@@ -835,6 +894,8 @@ def inspect(inventory, layers):
             elif layer.name == "repo" and any(ignored(rules, os.path.relpath(place, layer.top).replace(os.sep, "/") +
                                                       ("/" if value.endswith("/") else "")) for place in places):
                 others["ignored"].append(item)
+            elif name_pattern(value, kind):
+                others["name_patterns"].append(item)
             else:
                 missing.append(item)
         count = len([item for item in missing if item["file"] == entry["path"]])
@@ -1692,7 +1753,8 @@ def text_report(facts):
     others = facts["paths_not_checked"]
     reasons = (("ignored", "ignored by .gitignore", "ignored by .gitignore"),
                ("branch_names", "that look like branch names in a table", "looks like a branch name in a table"),
-               ("outside", "outside the root", "outside the root, not checked"))
+               ("outside", "outside the root", "outside the root, not checked"),
+               ("name_patterns", "that look like a name pattern", "looks like a name pattern"))
     section("Paths named and not looked for: " + ", ".join("%d %s" % (len(others[key]), label) for key, label, _ in reasons),
             ["%s:%d names %s: %s" % (shown(item["file"]), item["line"], shown(item["path"]), why)
              for key, _, why in reasons for item in others[key]] +
