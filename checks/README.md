@@ -232,7 +232,8 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 
 | Kind | Prefix | Then | Alphabet of what follows |
 |---|---|---|---|
-| `github-token` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` | 36 characters | ASCII letters and digits |
+| `github-token` | `ghp_`, `gho_`, `ghu_`, `ghr_` | 36 characters | ASCII letters and digits |
+| `github-token` | `ghs_` | 36 to 1000 characters, for the opaque form and the JWT form of October 2026 | ASCII letters, digits, `.`, `_` and `-` |
 | `github-token` | `github_pat_` | 22 characters, `_`, 59 characters | ASCII letters and digits |
 | `aws-access-key-id` | `AKIA`, `ASIA` | 16 characters | capital ASCII letters and digits |
 | `slack-token` | `xoxa-`, `xoxb-`, `xoxp-`, `xoxr-` | 18 to 255 characters | ASCII letters, digits and `-` |
@@ -240,7 +241,7 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 | `openai-key` | `sk-proj-` | 40 to 200 characters | ASCII letters, digits, `_` and `-` |
 | `openai-key` | `sk-` | 48 characters | ASCII letters and digits |
 | `google-api-key` | `AIza` | 35 characters | ASCII letters, digits, `_` and `-` |
-| `stripe-live-key` | `sk_live_`, `rk_live_` | 24 to 99 characters | ASCII letters and digits |
+| `stripe-live-key` | `sk_live_`, `rk_live_` | 24 to 255 characters | ASCII letters and digits |
 | `private-key` | a line of five dashes, `BEGIN`, capital words, `PRIVATE KEY`, and five dashes, as PEM and OpenSSH write it, or `PGP PRIVATE KEY BLOCK` | the block, up to its `END` line, or to the end of the file | any |
 
 **The boundaries.** A token counts only when no ASCII letter or digit stands right before its prefix, and no character of its alphabet right after it. So a value one character too short or too long is not that kind, and neither is one glued to a word. A kind with a range of lengths takes every character of its alphabet that follows, up to its longest length. A token that stands inside a longer token, such as `sk-` and 48 characters inside a project key, is part of that value and not a finding of its own. The value of a private key is its whole block, so two keys with the same header have different sha256.

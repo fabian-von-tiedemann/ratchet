@@ -44,7 +44,7 @@ SUBTYPES = (
     ("ghp_", "github-token", "gh" + "p_", (), 36, 36, ALNUM),
     ("gho_", "github-token", "gh" + "o_", (), 36, 36, ALNUM),
     ("ghu_", "github-token", "gh" + "u_", (), 36, 36, ALNUM),
-    ("ghs_", "github-token", "gh" + "s_", (), 36, 36, ALNUM),
+    ("ghs_", "github-token", "gh" + "s_", (), 36, 1000, ALNUM + "._-"),
     ("ghr_", "github-token", "gh" + "r_", (), 36, 36, ALNUM),
     ("github_pat_", "github-token", "github" + "_pat_", ((22, ALNUM), "_"), 59, 59, ALNUM),
     ("AKIA", "aws-access-key-id", "AK" + "IA", (), 16, 16, UPPER),
@@ -57,8 +57,8 @@ SUBTYPES = (
     ("sk-proj-", "openai-key", "sk" + "-proj-", (), 40, 200, WIDE),
     ("sk-", "openai-key", "sk" + "-", (), 48, 48, ALNUM),
     ("AIza", "google-api-key", "AI" + "za", (), 35, 35, WIDE),
-    ("sk_live_", "stripe-live-key", "sk" + "_live_", (), 24, 99, ALNUM),
-    ("rk_live_", "stripe-live-key", "rk" + "_live_", (), 24, 99, ALNUM),
+    ("sk_live_", "stripe-live-key", "sk" + "_live_", (), 24, 255, ALNUM),
+    ("rk_live_", "stripe-live-key", "rk" + "_live_", (), 24, 255, ALNUM),
 )
 DASHES = "-" * 5
 # The words between BEGIN and PRIVATE KEY in each form of header the scan knows.
@@ -137,6 +137,13 @@ class Kinds(unittest.TestCase):
                     continue
                 with self.subTest(subtype=subtype[0], mark=mark):
                     self.assertEqual(kinds(each + mark), [(subtype[1], each)])
+
+    def test_a_github_installation_token_in_its_jwt_form_is_found_whole(self):
+        # Since October 2026 GitHub mints these as ghs_, the app's id, _ and a JWT of three parts joined by dots.
+        jwt = ".".join(("ey" + "J" + body(140, ALNUM, 1), body(200, ALNUM, 2), body(160, WIDE, 3)))
+        for each in ("gh" + "s_" + "123456_" + jwt, "gh" + "s_" + jwt):
+            with self.subTest(length=len(each)):
+                self.assertEqual(kinds('token = "%s"\n' % each), [("github-token", each)])
 
     def test_a_legacy_openai_key_inside_a_longer_key_is_part_of_that_key(self):
         legacy = next(each for each in SUBTYPES if each[0] == "sk-")

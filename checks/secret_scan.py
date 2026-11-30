@@ -7,14 +7,14 @@ ROOT is the top of a git work tree, the current directory by default. The scan r
 tracks there, as it stands in the work tree, and fails on each value of one of the kinds below. It names the file, the
 line, the kind and the sha256 of the value, never the value itself:
 
-    github-token        ghp_, gho_, ghu_, ghs_ or ghr_ and 36 letters or digits; github_pat_, 22 letters or digits,
-                        _ and 59 letters or digits
+    github-token        ghp_, gho_, ghu_ or ghr_ and 36 letters or digits; ghs_ and 36 to 1000 letters, digits,
+                        ., _ or -; github_pat_, 22 letters or digits, _ and 59 letters or digits
     aws-access-key-id   AKIA or ASIA and 16 capital letters or digits
     slack-token         xoxa-, xoxb-, xoxp- or xoxr- and 18 to 255 letters, digits or -
     anthropic-key       sk-ant- and 80 to 200 letters, digits, _ or -
     openai-key          sk-proj- and 40 to 200 letters, digits, _ or -; sk- and 48 letters or digits
     google-api-key      AIza and 35 letters, digits, _ or -
-    stripe-live-key     sk_live_ or rk_live_ and 24 to 99 letters or digits
+    stripe-live-key     sk_live_ or rk_live_ and 24 to 255 letters or digits
     private-key         a line BEGIN ... PRIVATE KEY between five dashes, as PEM and OpenSSH write it, or BEGIN PGP
                         PRIVATE KEY BLOCK; the value is the block up to its END line, or to the end of the file
 
@@ -74,7 +74,10 @@ ALNUM = br"A-Za-z0-9"
 WIDE = br"A-Za-z0-9_\-"
 # Each kind, with its patterns. Every one is written from parts, so no line of this file is a value of its kind.
 KINDS = (
-    ("github-token", (token(br"gh[pousr]_", br"[A-Za-z0-9]{36}", ALNUM),
+    ("github-token", (token(br"gh[pour]_", br"[A-Za-z0-9]{36}", ALNUM),
+                      # An installation token: 36 letters or digits, or since October 2026 a JWT of about 520
+                      # characters with . and _, which GitHub's own pattern for both forms covers.
+                      token(br"ghs_", br"[A-Za-z0-9._\-]{36,1000}", br"A-Za-z0-9._\-"),
                       token(br"github_pat_", br"[A-Za-z0-9]{22}_[A-Za-z0-9]{59}", ALNUM))),
     ("aws-access-key-id", (token(br"AKIA|ASIA", br"[A-Z0-9]{16}", ALNUM),)),
     ("slack-token", (token(br"xox[abpr]-", br"[A-Za-z0-9\-]{18,255}", br"A-Za-z0-9\-"),)),
@@ -82,7 +85,7 @@ KINDS = (
     ("openai-key", (token(br"sk-proj-", br"[A-Za-z0-9_\-]{40,200}", WIDE),
                     token(br"sk-", br"[A-Za-z0-9]{48}", ALNUM))),
     ("google-api-key", (token(br"AIza", br"[A-Za-z0-9_\-]{35}", WIDE),)),
-    ("stripe-live-key", (token(br"[sr]k_live_", br"[A-Za-z0-9]{24,99}", ALNUM),)),
+    ("stripe-live-key", (token(br"[sr]k_live_", br"[A-Za-z0-9]{24,255}", ALNUM),)),
 )
 PRIVATE_KEY = "private-key"
 DASHES = b"-" * 5
