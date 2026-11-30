@@ -10,7 +10,7 @@ line, the kind and the sha256 of the value, never the value itself:
     github-token        ghp_, gho_, ghu_, ghs_ or ghr_ and 36 letters or digits; github_pat_, 22 letters or digits,
                         _ and 59 letters or digits
     aws-access-key-id   AKIA or ASIA and 16 capital letters or digits
-    slack-token         xoxa-, xoxb-, xoxp- or xoxr- and 20 to 255 letters, digits or -
+    slack-token         xoxa-, xoxb-, xoxp- or xoxr- and 18 to 255 letters, digits or -
     anthropic-key       sk-ant- and 80 to 200 letters, digits, _ or -
     openai-key          sk-proj- and 40 to 200 letters, digits, _ or -; sk- and 48 letters or digits
     google-api-key      AIza and 35 letters, digits, _ or -
@@ -77,10 +77,10 @@ KINDS = (
     ("github-token", (token(br"gh[pousr]_", br"[A-Za-z0-9]{36}", ALNUM),
                       token(br"github_pat_", br"[A-Za-z0-9]{22}_[A-Za-z0-9]{59}", ALNUM))),
     ("aws-access-key-id", (token(br"AKIA|ASIA", br"[A-Z0-9]{16}", ALNUM),)),
-    ("slack-token", (token(br"xox[abpr]-", br"[A-Za-z0-9\-]{20,255}", br"A-Za-z0-9\-"),)),
+    ("slack-token", (token(br"xox[abpr]-", br"[A-Za-z0-9\-]{18,255}", br"A-Za-z0-9\-"),)),
     ("anthropic-key", (token(br"sk-ant-", br"[A-Za-z0-9_\-]{80,200}", WIDE),)),
     ("openai-key", (token(br"sk-proj-", br"[A-Za-z0-9_\-]{40,200}", WIDE),
-                    token(br"sk-", br"[A-Za-z0-9]{48}", WIDE))),
+                    token(br"sk-", br"[A-Za-z0-9]{48}", ALNUM))),
     ("google-api-key", (token(br"AIza", br"[A-Za-z0-9_\-]{35}", WIDE),)),
     ("stripe-live-key", (token(br"[sr]k_live_", br"[A-Za-z0-9]{24,99}", ALNUM),)),
 )

@@ -49,10 +49,10 @@ SUBTYPES = (
     ("github_pat_", "github-token", "github" + "_pat_", ((22, ALNUM), "_"), 59, 59, ALNUM),
     ("AKIA", "aws-access-key-id", "AK" + "IA", (), 16, 16, UPPER),
     ("ASIA", "aws-access-key-id", "AS" + "IA", (), 16, 16, UPPER),
-    ("xoxa-", "slack-token", "xo" + "xa-", (), 20, 255, DASHED),
-    ("xoxb-", "slack-token", "xo" + "xb-", (), 20, 255, DASHED),
-    ("xoxp-", "slack-token", "xo" + "xp-", (), 20, 255, DASHED),
-    ("xoxr-", "slack-token", "xo" + "xr-", (), 20, 255, DASHED),
+    ("xoxa-", "slack-token", "xo" + "xa-", (), 18, 255, DASHED),
+    ("xoxb-", "slack-token", "xo" + "xb-", (), 18, 255, DASHED),
+    ("xoxp-", "slack-token", "xo" + "xp-", (), 18, 255, DASHED),
+    ("xoxr-", "slack-token", "xo" + "xr-", (), 18, 255, DASHED),
     ("sk-ant-", "anthropic-key", "sk" + "-ant-", (), 80, 200, WIDE),
     ("sk-proj-", "openai-key", "sk" + "-proj-", (), 40, 200, WIDE),
     ("sk-", "openai-key", "sk" + "-", (), 48, 48, ALNUM),
@@ -127,6 +127,16 @@ class Kinds(unittest.TestCase):
             for text in ('"%s"' % each, "=%s;" % each, "\0%s\0" % each, "_%s " % each, "%s\n" % each):
                 with self.subTest(subtype=subtype[0], text=repr(text[:1] + text[-1:])):
                     self.assertEqual(kinds(text), [(subtype[1], each)])
+
+    def test_an_underscore_or_dash_after_a_subtype_whose_alphabet_lacks_it_is_a_boundary(self):
+        # A value in Markdown or a name is often followed by _ or -, and a kind without them in its alphabet still counts.
+        for subtype in SUBTYPES:
+            each = value(subtype, subtype[5])
+            for mark in "_-":
+                if mark in subtype[6]:
+                    continue
+                with self.subTest(subtype=subtype[0], mark=mark):
+                    self.assertEqual(kinds(each + mark), [(subtype[1], each)])
 
     def test_a_character_outside_the_alphabet_ends_the_value_and_one_inside_does_not(self):
         github = value(SUBTYPES[0])

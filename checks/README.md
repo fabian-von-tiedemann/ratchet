@@ -235,7 +235,7 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 | `github-token` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` | 36 characters | ASCII letters and digits |
 | `github-token` | `github_pat_` | 22 characters, `_`, 59 characters | ASCII letters and digits |
 | `aws-access-key-id` | `AKIA`, `ASIA` | 16 characters | capital ASCII letters and digits |
-| `slack-token` | `xoxa-`, `xoxb-`, `xoxp-`, `xoxr-` | 20 to 255 characters | ASCII letters, digits and `-` |
+| `slack-token` | `xoxa-`, `xoxb-`, `xoxp-`, `xoxr-` | 18 to 255 characters | ASCII letters, digits and `-` |
 | `anthropic-key` | `sk-ant-` | 80 to 200 characters | ASCII letters, digits, `_` and `-` |
 | `openai-key` | `sk-proj-` | 40 to 200 characters | ASCII letters, digits, `_` and `-` |
 | `openai-key` | `sk-` | 48 characters | ASCII letters and digits |
