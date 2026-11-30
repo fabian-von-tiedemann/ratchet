@@ -9,7 +9,7 @@
     {
       "name": "mattpocock/skills",
       "repo": "https://github.com/mattpocock/skills",
-      "commit": "6f7f7831a625f040a8e06a0e7954826b87ce775a",
+      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
       "license": "MIT"
     },
     {
@@ -17,7 +17,7 @@
       "repo": "https://github.com/cursor/plugins",
       "directory": "pstack",
       "author": "Lauren Tan",
-      "commit": "ca782ed8b3c2c521cead8e1720d55c3a5dbf2347",
+      "commit": "4d5593ed7f5d978ab643800443aad3d8c131d289",
       "license": "MIT"
     },
     {
