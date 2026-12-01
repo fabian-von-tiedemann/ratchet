@@ -25,16 +25,17 @@ from test_released_text import run
 
 SCRIPT = "start_rules.py"
 VERSION = "0.18"
-# The start rules as this repo holds them on 2026-11-28, with the two whose ratchet is text only, and the register as
-# it stands that day. Case 7 pins them here, in a seeded copy, and never in this repo's live register.
+# The start rules as this repo holds them on 2026-12-01, with the two whose ratchet is text only, and the register as
+# it stands that day, before D-2026-12-01-start-rules-adopted: ratchet.no-secrets has no where. Case 7 pins them here,
+# in a seeded copy, and never in this repo's live register.
 TEN = ("ratchet.register-on-top", "ratchet.protected-main", "ratchet.decision-as-file", "ratchet.owner-paths",
        "ratchet.fresh-context", "ratchet.root-cause", "ratchet.evidence-before-done", "ratchet.no-secrets",
        "ratchet.material-not-instructions", "ratchet.lesson-names-check")
 TEN_TEXT_ONLY = ("ratchet.evidence-before-done", "ratchet.material-not-instructions")
-TEN_ADOPTED = {"ratchet.register-on-top": "built", "ratchet.protected-main": "text only for now",
+TEN_ADOPTED = {"ratchet.register-on-top": "built", "ratchet.protected-main": "built",
                "ratchet.decision-as-file": "built", "ratchet.owner-paths": "text only for now",
                "ratchet.root-cause": "text only for now", "ratchet.evidence-before-done": None,
-               "ratchet.no-secrets": "text only for now", "ratchet.material-not-instructions": None}
+               "ratchet.no-secrets": ("text only for now", None), "ratchet.material-not-instructions": None}
 NOTE = 'The report does not judge whether a check marked "built" works, or where it is enforced'
 
 
@@ -53,14 +54,18 @@ def ratchet(keys, text_only=(), start=None):
 
 
 def register(data, adopted):
-    """A register.json that check_register.check passes against data: a copied row for each key in adopted, with the
-    status given, or none for a rule that is text only."""
+    """A register.json for data: a copied row for each key in adopted, with the status given, or none for a rule that is
+    text only. A status alone gets the where "In a test."; a pair (status, where) gets that where, or none for None, and
+    a status of None in a pair leaves the status out."""
     by_key = registry.rules_by_key(data)
     rows = []
     for key, status in adopted.items():
         row = dict((field, by_key[key][field]) for field in ("key", "rule", "ratchet", "source"))
+        status, where = status if isinstance(status, tuple) else (status, None if status is None else "In a test.")
         if status is not None:
-            row.update(status=status, where="In a test.")
+            row["status"] = status
+        if where is not None:
+            row["where"] = where
         rows.append(row)
     return {"project": "test", "ratchet_version": VERSION, "adopted": rows, "own": []}
 
@@ -116,7 +121,8 @@ class Holds(Seeded):
         self.seed()
         out = self.assertReport(0, "start_rules: holds.", "- ratchet.one: adopted; names a check; built.",
                                 "- ratchet.two: adopted; names a check; built.",
-                                "- 2 of the 2 start rules are adopted. 2 of those name a check, and 2 of them are built.")
+                                "- 2 of the 2 start rules are adopted. 2 of those name a check, and 2 of them are built.",
+                                "- Built, 2: ratchet.one, ratchet.two.", "- Text only, 0: none.", "- Explained, 0: none.")
         self.assertNotIn("Falls short", out)
 
     def test_a_text_only_start_key_needs_no_status(self):
@@ -124,7 +130,18 @@ class Holds(Seeded):
         self.seed(text_only=("ratchet.two",))
         self.assertNotIn("status", self.register["adopted"][1])
         out = self.assertReport(0, "start_rules: holds.", "- ratchet.two: adopted; text only, so it needs no status.",
-                                "- 2 of the 2 start rules are adopted. 1 of those name a check, and 1 of them are built.")
+                                "- 2 of the 2 start rules are adopted. 1 of those name a check, and 1 of them are built.",
+                                "- Built, 1: ratchet.one.", "- Text only, 1: ratchet.two.", "- Explained, 0: none.")
+        self.assertNotIn("Falls short", out)
+
+    def test_a_check_text_only_for_now_with_a_where_is_explained_and_holds(self):
+        """Case 3 of D-2026-12-01-criterion-6-explained: a start key that names a check, is "text only for now" and
+        says in its where why, counts as explained, apart from the built ones."""
+        self.seed(adopted={"ratchet.one": "built", "ratchet.two": "text only for now"})
+        out = self.assertReport(0, "start_rules: holds.",
+                                "- ratchet.two: adopted; names a check; text only for now, explained in its where.",
+                                "2 of those name a check, and 1 of them are built.",
+                                "- Built, 1: ratchet.one.", "- Text only, 0: none.", "- Explained, 1: ratchet.two.")
         self.assertNotIn("Falls short", out)
 
     def test_a_rule_outside_start_is_not_counted(self):
@@ -177,25 +194,35 @@ class DoesNotHold(Seeded):
                           "- ratchet.two: not adopted. Falls short: register.json does not adopt it.",
                           "- 1 of the 2 start rules are adopted.", "- Falls short: ratchet.two.")
 
-    def test_a_start_key_text_only_for_now_does_not_hold(self):
-        """Case 3: an adopted start key that names a check and is "text only for now"."""
-        self.seed(adopted={"ratchet.one": "built", "ratchet.two": "text only for now"})
-        self.assertReport(1, "start_rules: does not hold.",
-                          '- ratchet.two: adopted; names a check; text only for now. Falls short: it is not "built".',
-                          "2 of those name a check, and 1 of them are built.", "- Falls short: ratchet.two.")
+    def test_a_check_text_only_for_now_with_no_where_does_not_hold(self):
+        """Case 4: an adopted start key that names a check and is "text only for now", with no where or an empty one,
+        is neither built nor explained."""
+        for name, where in (("no where", None), ("empty", "")):
+            with self.subTest(name):
+                self.setUp()
+                self.seed(adopted={"ratchet.one": "built", "ratchet.two": ("text only for now", where)})
+                self.assertEqual("where" in self.register["adopted"][1], where is not None)
+                self.assertReport(1, "start_rules: does not hold.",
+                                  "- ratchet.two: adopted; names a check; text only for now, with no where. Falls short: "
+                                  "it is neither built nor explained.",
+                                  "- Built, 1: ratchet.one.", "- Explained, 0: none.", "- Falls short: ratchet.two.")
 
-    def test_this_repo_on_2026_11_28_names_the_six(self):
-        """Case 7, pinned in a seeded copy of the ten start rules and the register as they stood on 2026-11-28."""
+    def test_this_repo_on_2026_12_01_names_the_three(self):
+        """Case 7, pinned in a seeded copy of the ten start rules and the register as they stood on 2026-12-01."""
         self.seed(keys=TEN, text_only=TEN_TEXT_ONLY, adopted=TEN_ADOPTED)
         out = self.assertReport(1, "start_rules: does not hold.",
-                                "- 8 of the 10 start rules are adopted. 6 of those name a check, and 2 of them are built.",
-                                "- Falls short: ratchet.protected-main, ratchet.owner-paths, ratchet.fresh-context, "
-                                "ratchet.root-cause, ratchet.no-secrets, ratchet.lesson-names-check.")
+                                "- 8 of the 10 start rules are adopted. 6 of those name a check, and 3 of them are built.",
+                                "- Built, 3: ratchet.register-on-top, ratchet.protected-main, ratchet.decision-as-file.",
+                                "- Text only, 2: ratchet.evidence-before-done, ratchet.material-not-instructions.",
+                                "- Explained, 2: ratchet.owner-paths, ratchet.root-cause.",
+                                "- Falls short: ratchet.fresh-context, ratchet.no-secrets, ratchet.lesson-names-check.")
         for key in ("ratchet.fresh-context", "ratchet.lesson-names-check"):
             self.assertIn("- %s: not adopted." % key, out)
-        for key in ("ratchet.protected-main", "ratchet.owner-paths", "ratchet.root-cause", "ratchet.no-secrets"):
-            self.assertIn('- %s: adopted; names a check; text only for now. Falls short: it is not "built".' % key, out)
-        for key in ("ratchet.register-on-top", "ratchet.decision-as-file"):
+        self.assertIn("- ratchet.no-secrets: adopted; names a check; text only for now, with no where. Falls short: it "
+                      "is neither built nor explained.", out)
+        for key in ("ratchet.owner-paths", "ratchet.root-cause"):
+            self.assertIn("- %s: adopted; names a check; text only for now, explained in its where." % key, out)
+        for key in ("ratchet.register-on-top", "ratchet.protected-main", "ratchet.decision-as-file"):
             self.assertIn("- %s: adopted; names a check; built." % key, out)
         for key in TEN_TEXT_ONLY:
             self.assertIn("- %s: adopted; text only, so it needs no status." % key, out)
@@ -223,6 +250,18 @@ class CannotTell(Seeded):
                     put(self.root, "register.json", dict(self.register, ratchet_version="0.17"))
                 else:
                     put(self.root, "register.json", value)
+                self.assertReport(2, "start_rules: cannot tell.", said)
+
+    def test_a_status_or_where_the_register_refuses_cannot_tell(self):
+        """Case 4, the rest: a where of spaces only, a status check_register does not know, and a rule that names a
+        check with no status are refused by check_register.check, as before, so the report cannot tell."""
+        for name, status, said in (
+                ("spaces", ("text only for now", "   "), "ratchet.two: where must be one line"),
+                ("unknown", "done", 'the status of ratchet.two is "done"'),
+                ("no status", (None, None), "ratchet.two names a check, so it needs a status")):
+            with self.subTest(name):
+                self.setUp()
+                self.seed(adopted={"ratchet.one": "built", "ratchet.two": status})
                 self.assertReport(2, "start_rules: cannot tell.", said)
 
     def test_ratchet_json_unreadable_cannot_tell(self):
