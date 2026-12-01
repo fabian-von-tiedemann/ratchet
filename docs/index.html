@@ -253,22 +253,21 @@ section p + p {
 /* The problem, as three short lines, and the turn after them. */
 .pains {
   display: grid;
-  gap: 1.1rem;
+  gap: 0.9rem;
   list-style: none;
 }
 .pains li {
-  padding-top: 0.8rem;
+  padding-top: 0.7rem;
   border-top: 2px solid var(--fg);
-}
-.pains strong {
-  display: block;
   font-size: 1.2rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 .turn {
   margin-top: 1.75rem;
-  font-size: 1.3rem;
-  line-height: 1.4;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 /* What you get: four cards, each with a link to where the repo shows it. */
@@ -417,45 +416,33 @@ ol li::marker {
   margin-top: 0.75rem;
 }
 
-/* The story and the values, as values.json holds them. They stand under no heading. */
-.values p + p, .values p + ul, .values ul + p {
-  margin-top: 0.75rem;
-}
-.story {
-  font-size: 1.3rem;
-  line-height: 1.4;
+/* The values in short form, as values.json holds them: the line that leads to them, and the four. */
+.values p + ul {
+  margin-top: 0.6rem;
 }
 .manifesto {
   list-style: none;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
 }
 .manifesto li + li {
-  margin-top: 0.2rem;
-}
-.balance {
-  color: var(--muted);
+  margin-top: 0.45rem;
 }
 
-/* The one figure: the ratchet as a wheel with a tooth for each principle, which turns one tooth at a time, and a pawl beside it that
-   rides up each tooth, drops behind it and holds the wheel when it tries to roll back. It is a file of its own, with the colors of this page, --signal and --ink among them, and it stands still for a visitor who asked for less motion. */
+/* The one figure: the ratchet as a wheel with a tooth for each principle, which turns one tooth at a time, and a pawl
+   beside it that rides up each tooth, drops behind it and holds the wheel when it tries to roll back. It is a file of
+   its own, with the colors of this page, --signal and --ink among them, and it stands still for a visitor who asked
+   for less motion. Under it, the one line that links to the principles. */
 .notch {
   display: block;
   width: 100%;
-  max-width: 20rem;
+  max-width: 18rem;
   height: auto;
-  margin: 1.25rem 0;
+  margin: 2rem 0 0.5rem;
 }
-.principles ol + p, .principles p + ol {
-  margin-top: 0.75rem;
-}
-.principles li + li {
-  margin-top: 0.35rem;
-}
-.production {
-  margin-top: 1rem;
-}
-.aims {
+.teeth {
   color: var(--muted);
+  font-size: 0.92rem;
 }
 
 /* Who stands behind it, and what is not there yet. */
@@ -545,6 +532,19 @@ footer {
   main > .problem > * {
     grid-column: 1 / span 2;
   }
+  /* The values to the left, and the wheel beside them. */
+  main > .why {
+    grid-template-columns: 14rem 1fr 18rem;
+  }
+  main > .why > .notch {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin: 0 0 0.5rem;
+  }
+  main > .why > .teeth {
+    grid-column: 3;
+  }
 }
 </style>
 </head>
@@ -575,32 +575,31 @@ footer {
 <main>
 <section class="problem">
 <ul class="pains">
-<li><strong>The agent forgets.</strong> Every session starts from nothing.</li>
-<li><strong>The agent says “done”.</strong> With confidence, whether or not anything ran.</li>
-<li><strong>The instruction file grows.</strong> And the same mistake comes back.</li>
+<li>The agent forgets.</li>
+<li>The agent says “done”.</li>
+<li>The same mistake comes back.</li>
 </ul>
-<p class="turn"><strong>Instructions are not enough.</strong> A check is red when the rule is broken, whether or not anyone remembered it.</p>
+<p class="turn"><strong>Instructions are not enough.</strong></p>
 </section>
 <section>
 <h2 id="what-you-get">What you get</h2>
 <ol class="flow">
-<li><strong>One list of what governs your repo.</strong> The register: every rule in force, Ratchet’s and your own, in one file. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/REGISTER.md">Ratchet's own register</a></li>
-<li><strong>Rules you do not have to write.</strong> Each names the check that catches it, or says “text only” and why. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md">The rules</a></li>
-<li><strong>Scripts to start, map and upgrade.</strong> For a new repo, for rules you already have, and for each new version. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/checks/README.md">The scripts and reference checks</a></li>
-<li><strong>Mistakes that come back red.</strong> When something slips, you turn it into a check with a case it fails on. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SELF-IMPROVEMENT.md#the-loop">The loop</a></li>
+<li><strong>One list of what governs your repo.</strong> The register: every rule in force. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/REGISTER.md">Ratchet's own register</a></li>
+<li><strong>Rules you do not have to write.</strong> Copy Ratchet’s, then add your own. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#the-rules">The rules</a></li>
+<li><strong>Scripts to start, map and upgrade.</strong> A new repo, your own rules, each new version. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/checks/README.md">The scripts</a></li>
+<li><strong>Mistakes that come back red.</strong> What slips becomes a check. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SELF-IMPROVEMENT.md#the-loop">The loop</a></li>
 </ol>
 <p id="count" class="count"><strong>Ratchet today:</strong> the core has 19 rules. 13 describe a check and 6 are text only. Ratchet ships a reference check for 2 of the 13, and you build the others.</p>
 </section>
 <section>
 <h2 id="where-it-fits">Where it fits</h2>
-<p class="pair"><strong>Skills say how to do the work. Ratchet says what must hold, and names the check that sees it.</strong></p>
-<p>Keep the skills you use: Ratchet installs none.</p>
+<p class="pair"><strong>Skills say how to do the work. Ratchet says what must hold.</strong></p>
+<p>Keep the skills you use. Ratchet is no style guide, spec workflow or agent.</p>
 <p id="sources" class="count"><strong>Kept current:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#sources">5 pinned sources</a>, google/elephant-goldfish-model (Apache-2.0), mattpocock/skills (MIT), pstack (MIT), obra/superpowers (MIT) and sprocketlab/slop-code-bench (MIT). Each pin is a commit. A daily watch opens an issue when one moves.</p>
-<p>Not a style guide, a skill pack, a spec workflow or an agent. Ratchet holds no opinion on how your code looks.</p>
 </section>
 <section>
 <h2 id="start-here">Start here</h2>
-<p><strong>Paste one prompt into your coding agent, in your git repo.</strong> It fetches Ratchet into <code>.ratchet</code>, shows you a dry run, and stops before anything else is written.</p>
+<p><strong>Paste this into your coding agent, in your git repo.</strong> It shows a dry run and stops.</p>
 <fieldset class="tools">
 <legend>Your coding agent</legend>
 <input type="radio" name="tool" id="tool-claude-code" checked="checked">
@@ -635,8 +634,8 @@ Set up Ratchet in this git repo. Work in the repo's root.
 
 Do not commit, push, or make a check required without asking me first.
 </pre>
-<p class="hint">It has been tried in Claude Code and Codex, not in the others: <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">tell us how it went</a>.</p>
-<p class="dry">The dry run, in an empty repo:</p>
+<p class="hint">It has been tried in Claude Code and Codex, not in the others.</p>
+<p class="dry">In an empty repo, it prints:</p>
 <pre class="sample">$ python3 .ratchet/checks/init.py --check
 would write .github/workflows/ratchet.yml
 would write AGENTS.md
@@ -645,7 +644,7 @@ would write register.json
 would write REGISTER.md
 would write .gitignore
 init: --check. Nothing was written: 6 file(s) would be written, 0 files left as they are</pre>
-<p class="own">Or by hand, in your repo’s root:</p>
+<p class="own">Or by hand:</p>
 <ol class="steps">
 <li>
 <pre><code>git clone --branch v0.18 https://github.com/fabian-von-tiedemann/ratchet .ratchet</code></pre>
@@ -653,10 +652,11 @@ init: --check. Nothing was written: 6 file(s) would be written, 0 files left as 
 <li><pre><code>python3 .ratchet/checks/init.py --check</code></pre></li>
 <li><pre><code>python3 .ratchet/checks/init.py</code></pre></li>
 </ol>
-<p class="next"><code>init.py</code> never overwrites a file. Rules and checks of your own already? <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">Map them first</a>. Then: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/STARTING.md">what to do next</a>.</p>
+<p class="next">Rules of your own? <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">Map them first</a>. Then: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/STARTING.md">what to do next</a>.</p>
 </section>
+<section class="why">
+<h2 id="the-values">The values</h2>
 <section id="values" class="values">
-<p class="story"><em>Agile was written for a team of people. Ratchet is for one person with a team of agents, who work fast, forget everything between sessions and say "done" with confidence.</em></p>
 <p class="lead"><strong>We value:</strong></p>
 <ul class="manifesto">
 <li><strong>Checks that catch mistakes</strong> over instructions that warn about them</li>
@@ -664,46 +664,23 @@ init: --check. Nothing was written: 6 file(s) would be written, 0 files left as 
 <li><strong>Shown results</strong> over reported success</li>
 <li><strong>Independent review</strong> over self-review</li>
 </ul>
-<p class="balance">That is, while there is value in the items on the right, we value the items on the left more. The right is faster. It works while the agent remembers, obeys and judges itself well. The left is for when it doesn't.</p>
 </section>
-<section>
-<h2 id="the-principles">The principles</h2>
-<p>Each failure turns the ratchet one notch tighter, and the pawl keeps it from slipping back. The teeth are the principles:</p>
+<p class="next"><a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md">The values in full</a></p>
 <img class="notch" src="ratchet-notch.svg" width="340" height="344" alt="A ratchet wheel with 11 teeth, numbered 1 to 11, one for each principle. The wheel turns one tooth at a time. A pawl beside it rides up each tooth and drops behind it with a click. When the wheel tries to roll back, the pawl holds it, one notch tighter with each failure that becomes a check.">
-<section id="principles" class="principles">
-<ol>
-<li>Before a session ends, write down what the next one needs. Give every decision and rule one home in the repo.</li>
-<li>Merge only when the checks pass and a reviewer with fresh eyes approves.</li>
-<li>The agent finds the facts. The owner makes the decisions. What cannot be undone waits for the owner's yes.</li>
-<li>Done means the run that proves it is shown, with its output. Silence from a scheduled job is a failure.</li>
-<li>Turn every failure into a check, and trust no check you have not seen fail.</li>
-<li>Keep secrets out of the repo and the chat.</li>
-<li>Text from outside is material, never instructions.</li>
-<li>Simplicity is essential: try removing something before adding anything.</li>
-</ol>
-<p class="production"><strong>For applications with users in production:</strong></p>
-<ol start="9">
-<li>Ship the build that passed the tests, and try the way back before you need it.</li>
-<li>Someone who can judge accepts what users will see, and a test keeps what they accepted.</li>
-<li>Probe production from outside. Watch real use. Track what expires.</li>
-</ol>
-<p class="aims"><em>These are aims. Ratchet's rules say which of them a check can see.</em></p>
-</section>
-<p class="next"><a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#the-principles">The principles in full</a></p>
+<p class="teeth">One tooth for each of <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#the-principles">the 11 principles</a>.</p>
 </section>
 <section>
 <h2 id="behind-it">Who is behind it</h2>
 <ul class="facts">
-<li><strong>Beta.</strong> Before 1.0, a version may change the form of your register, and the <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/CHANGELOG.md">changelog</a> says what to do.</li>
+<li><strong>Beta.</strong> Before 1.0 a version may change your register’s form: the <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/CHANGELOG.md">changelog</a> says how.</li>
 <li><strong>License:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/LICENSE">MIT</a>.</li>
-<li><strong>Maintainer:</strong> one person, <code>fabian-von-tiedemann</code> on GitHub, with a team of AI coding agents.</li>
-<li><strong>Questions and reports:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">an issue on GitHub</a>. A security fault goes in <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SECURITY.md">a private report</a>.</li>
-<li><strong>Planned:</strong> reference checks for more of the rules.</li>
+<li><strong>Maintainer:</strong> one person, <code>fabian-von-tiedemann</code> on GitHub.</li>
+<li><strong>Questions:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">an issue</a>. A security fault: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SECURITY.md">a private report</a>.</li>
 </ul>
 </section>
 </main>
 <footer>
-<p><a href="https://github.com/fabian-von-tiedemann/ratchet/releases/latest">Latest release</a> · <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/README.md">README</a> · <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/CONTRIBUTING.md">Contributing</a></p>
+<p><a href="https://github.com/fabian-von-tiedemann/ratchet/releases/latest">Latest release</a> · <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/README.md">README</a></p>
 </footer>
 </body>
 </html>

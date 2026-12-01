@@ -1,7 +1,7 @@
 # D-2026-11-24-landing-page-pass: the landing page's first screen, its trust section and the word "Beta"
 
 <!-- generated:status -->
-Status: amended by D-2026-11-25-prompt-per-tool (the word cap of the page and the elements of the picker); amended by D-2026-12-01-landing-page-concept (the page has five second-level headings, and the example stands on the first screen)
+Status: amended by D-2026-11-25-prompt-per-tool (the word cap of the page and the elements of the picker); amended by D-2026-12-01-landing-page-concept (the page lists no principles, shows the values in short form, and fixes no headings)
 <!-- /generated:status -->
 
 - Date: 2026-11-24
