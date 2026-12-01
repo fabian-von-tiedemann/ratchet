@@ -2,8 +2,9 @@
 
 ## 0.19 (unreleased)
 
-In short: the landing page is short and says what Ratchet is for. It shows the four values and links to the principles and no longer lists them. Nothing a project runs changes, and no form changes. A project need do nothing.
+In short: the landing page is short and says what Ratchet is for. It shows the four values and links to the principles and no longer lists them. This repo's report on its start rules counts an explained rule apart. Nothing a project runs changes, and no form changes. A project need do nothing.
 
+- New, for this repo: `maintain/start_rules.py` counts a start rule that is built, text only, or explained, a check "text only for now" whose `where` is not empty, and names the three groups apart ([D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md)).
 - The landing page says what Ratchet is for in under 700 words: the values stand in short form, and the principles are one link to `RATCHET.md` ([D-2026-12-01-landing-page-concept](decisions/D-2026-12-01-landing-page-concept.md), [#233](https://github.com/fabian-von-tiedemann/ratchet/pull/233)).
 
 <!-- generated:count -->
