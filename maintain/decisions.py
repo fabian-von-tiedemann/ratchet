@@ -51,6 +51,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import registry  # noqa: E402
+# What a citation is, in one text, which checks/check_decisions.py also reads an adopter's citations with.
+from check_decisions import CITATION, ESCAPED_HYPHEN, citations  # noqa: E402,F401
 
 FOLDER = "decisions"
 # The first date on which a decision must name what it replaces, amends or ends: the day after the pull request that
@@ -70,10 +72,6 @@ NOTE = re.compile(r"(D-[^ ()]*) \(([^()]*)\)\Z")
 NOT_IN_NOTE = "();<>"
 QUESTION = "## Question"
 ANSWER = "## Answer"
-# A citation: the exact form of a decision's id, not inside a longer word or a longer id. A backslash before a hyphen, as
-# the generated tables escape it, does not hide one.
-CITATION = re.compile(r"(?<![A-Za-z0-9_-])D-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*(?![A-Za-z0-9_]|-[a-z0-9])")
-ESCAPED_HYPHEN = re.compile(r"\\+-")
 RETIRING = ("Replaces", "Ends")
 
 
@@ -229,19 +227,6 @@ def retired(records):
             for other, _ in records[ident]["relations"][field]:
                 parts.setdefault(other, []).append("%s %s" % (WORDS[field], ident))
     return dict((ident, "; ".join(items)) for ident, items in parts.items())
-
-
-def citations(text, retired):
-    """(line number, id, how it was retired) for each retired decision that the text cites, once for each line and id."""
-    found = []
-    for number, line in enumerate(text.split("\n"), 1):
-        seen = set()
-        for match in CITATION.finditer(ESCAPED_HYPHEN.sub("-", line)):
-            ident = match.group(0)
-            if ident in retired and ident not in seen:
-                seen.add(ident)
-                found.append((number, ident, retired[ident]))
-    return found
 
 
 def expected(root):
