@@ -50,40 +50,47 @@ repo, not a reference check. The test reads the page strictly and fails on what 
   repo may end in a fragment of the form of an id, and whether GitHub shows that id is not checked
 - docs/ holds exactly the page, .nojekyll, the two logos and the figure, and each logo is byte for byte its copy
   in assets/
-- the page has one h1, its headings do not skip a level, html has lang="en" and every image has alt text
+- the page has exactly one h1 and at least one h2, and no heading skips a level, so an h3 stands only after an h2.
+  No list of headings is fixed (D-2026-12-01-landing-page-concept). html has lang="en" and every image has alt text
 - the colors are a palette of custom properties, one for light and one for dark, and each pair of text and
   background in it has a contrast ratio of at least 4.5 (WCAG 2, level AA). No other hex color is written.
 - every command on the page, a line of a <pre><code> block, is a line of a code block marked sh in README.md
-- each step of how Ratchet works, an item of the one <ol class="flow">, links to where the repo shows it
+- each thing the page says you get, an item of the one <ol class="flow">, links to where the repo shows it
 - what the one example says of its rule is what ratchet.json holds: each key the page names in <code> is a rule, the
-  rule of the example names a secret scan in every PR, and while the page says Ratchet ships no scanner, the rule has
+  rule of the example names a secret scan in every PR, and while a page says Ratchet ships no scanner, the rule has
   no reference check
 - the watch that the line of the sources calls daily is one schedule of one run a day in
   .github/workflows/watch-sources.yml, which runs maintain/watch_sources.py on sources.json
-- what the top of the page says of the project is what the repo holds: the sample of the dry run, the one
+- what the page says of the project is what the repo holds: the sample of the dry run, the one
   <pre class="sample">, is the command of README.md and lines that checks/init.py --check prints in an empty repo,
   at the tag the page's clone command fetches, or at the head in the release of that version (the test is in
   test_init.py); while the page says "Before 1.0", the version of ratchet.json is below 1.0; and
   while it says the license is MIT, LICENSE starts "MIT License"
 - the figure moves only as the page may: its animation stands in the query for no preference, so it is still for a
   visitor who asked for less motion, and the wheel turns one tooth for each principle, at the angle of one tooth
-- the page is short: under 1100 words outside the CSS, with one h1 and four h2, and one link of the class button
-- the principles, the one <section id="principles">, are the titles of the principles of ratchet.json, in order, in
-  lists numbered from 1 on, with the two lines values.json gives around them, and the figure has one numbered tooth
-  for each principle. The test reads the section and the figure itself, and does not ask generate.py
-- the story and the values, the one <section id="values">, show the story, the line that leads to the values, each
-  value and the line that weighs them, as values.json holds them, in order, with the part each marks. The test reads
-  the section itself, and does not ask generate.py.
+- the page is short: under WORDS words outside the CSS, 700, and one link of the class button. The cap follows the
+  page as it was built short, to the next multiple of 50 (D-2026-12-01-landing-page-concept)
+- the page lists no principles. No element has the id "principles", which the list it once held had, and no title of
+  a principle of ratchet.json stands on the page. It holds one line that links to RATCHET.md#the-principles and says
+  how many principles ratchet.json holds, and no other link goes there
+- the figure has one numbered tooth for each principle of ratchet.json, and its wheel turns one tooth for each. That
+  is checked on its own, whether or not the page lists principles
+- the values stand in short form: the one <section id="values"> shows the line that leads to the values and each
+  value, as values.json holds them, in order, with the side it prefers marked, and nothing else. The story and the
+  line that weighs the values do not stand on the page. Right after the section, one line links to where they stand
+  in full, RATCHET.md, which holds the values as generate.py writes them. The test reads the section itself, and
+  does not ask generate.py.
 
 Six parts of the page are written by generate.py, which checks them: the line that fetches Ratchet, which names
 the newest version with a date in CHANGELOG.md, as the command in README.md does; the line that counts the rules
-of the core, from ratchet.json; the story and the values, from values.json; the line that names the pinned
-sources, from sources.json; the principles, from ratchet.json and values.json; and the prompt, which holds the same
-command at the same version. So a release that moves the README, a rule that changes kind, a value that is changed
-and a source that is added each move the page when generate.py is run, and generate.py --check fails until it is.
-The tests of all six are here too, and they read each line as generate.py
-does, after the spaces that indent it, and the lines of the prompt as they stand. The principles are a link to RATCHET.md, not a list on the page
-(D-2026-11-23-values-and-principles).
+of the core, from ratchet.json; the values in short form, from values.json; the line that names the pinned
+sources, from sources.json; the line that links to the principles, with their number, from ratchet.json; and the
+prompt, which holds the same command at the same version. So a release that moves the README, a rule that changes
+kind, a value that is changed, a source that is added and a principle that is added each move the page when
+generate.py is run, and generate.py --check fails until it is. The tests of all six are here too, and they read
+each line as generate.py does, after the spaces that indent it, and the lines of the prompt as they stand. The
+principles are a link to RATCHET.md, not a list on the page (D-2026-12-01-landing-page-concept, as in
+D-2026-11-23-values-and-principles).
 
 What the test does not claim: that a browser shows the page or the figure as intended, that an agent does what the
 prompt asks, that a coding agent reads the file the page says it reads, or that Ratchet works in any of them, that the figure's labels fit
@@ -196,16 +203,17 @@ PAGE_KEY = re.compile(r"<code>(ratchet\.[a-z0-9-]+)</code>")
 WATCH = ".github/workflows/watch-sources.yml"
 WATCH_CRON = re.compile(r'    - cron: "(?:[0-9]|[1-5][0-9]) (?:[0-9]|1[0-9]|2[0-3]) \* \* \*"\Z')
 WATCH_RUN = "        run: python3 maintain/watch_sources.py --data sources.json"
-# The list whose items the test reads one by one: the steps of how Ratchet works.
+# The list whose items the test reads one by one: what the page says you get, four things.
 ITEM_LISTS = {"ol": "flow"}
 CONTRAST = 4.5
-# The page is short: fewer words than this outside the CSS, these headings, and one link of the class button, the one
-# thing to do (D-2026-11-24-landing-page-pass). The cap was 450, then 400, then 560 before the principles were listed,
-# then 780 before the picker and the prompt (D-2026-11-25-prompt-per-tool).
-WORDS = 1100
-HEADINGS = [1, 2, 2, 2, 2]
+# The page is short: fewer words than this outside the CSS, and one link of the class button, the one thing to do
+# (D-2026-11-24-landing-page-pass). The cap was 450, then 400, then 560 before the principles were listed, then 780
+# before the picker and the prompt (D-2026-11-25-prompt-per-tool), then 1100. Each pass raised it. It now follows the
+# page down: the page was built short, at 687 words, and the cap is the next multiple of 50
+# (D-2026-12-01-landing-page-concept). No list of headings is fixed: page_problems holds their structure.
+WORDS = 700
 BUTTON = '<a class="button" href="#start-here">Try it on your repo</a>'
-# What the top of the page says of the project, each tied to what the repo holds.
+# What the page says of the project, each tied to what the repo holds.
 BEFORE_ONE = "Before 1.0"
 LICENSED = '<strong>License:</strong> <a href="%s/blob/main/LICENSE">MIT</a>.' % REPO
 SAMPLE = re.compile(r'<pre class="sample">([^<>]*)</pre>')
@@ -611,6 +619,8 @@ def page_problems(root):
                      % (name, reader.counts.get("svg", 0), INLINE))
     if reader.head_titles != 1:
         found.append("%s: holds <title> %d times in <head>, and must hold it once" % (name, reader.head_titles))
+    # The structure of the headings, and no fixed list of them: one <h1>, counted above, at least one <h2>, and no
+    # level skipped, so an <h3> stands only after an <h2>.
     level = 0
     for where, heading in reader.headings:
         if heading > level + 1:
@@ -618,6 +628,8 @@ def page_problems(root):
         level = heading
     if reader.headings[:1] and reader.headings[0][1] != 1:
         found.append("%s: the first heading is not <h1>" % name)
+    if not any(heading == 2 for _, heading in reader.headings):
+        found.append("%s: holds no <h2>, and must hold at least one under its <h1>" % name)
     for where, alt in reader.images:
         if not alt or not alt.strip():
             found.append("%s: %s: an <img> without alt text" % (name, where))
@@ -644,7 +656,7 @@ def page_problems(root):
     found += ["%s: %s" % (name, problem) for problem in example_problems(root, text)]
     found += ["%s: %s" % (name, problem) for problem in watch_problems(root)]
     found += ["%s: %s" % (name, problem) for problem in short_problems(text) + top_problems(root, text)]
-    found += ["%s: %s" % (name, problem) for problem in principles_problems(root)]
+    found += ["%s: %s" % (name, problem) for problem in principles_problems(root) + wheel_problems(root)]
     found += ["%s: %s" % (name, problem) for problem in picker_problems(text, "".join(reader.styles)) + prompt_problems(root, text)]
     readme_path = os.path.join(root, "README.md")
     with open(readme_path, encoding="utf-8", errors="strict") as handle:
@@ -676,18 +688,18 @@ def example_problems(root, text):
     return problems
 
 
+def page_words(text):
+    """How many words the page holds outside its CSS: what stands after </style>, without its tags, split at spaces."""
+    return len(re.sub(r"<[^>]+>", " ", text[text.index("</style>"):]).split())
+
+
 def short_problems(text):
-    """Why the page is not short, as messages, or nothing: WORDS words or more outside its CSS, headings other than
-    HEADINGS, or a number of links of the class button other than one. That the one is BUTTON is a test of its own."""
+    """Why the page is not short, as messages, or nothing: WORDS words or more outside its CSS, or a number of links of
+    the class button other than one. That the one is BUTTON is a test of its own."""
     problems = []
-    words = len(re.sub(r"<[^>]+>", " ", text[text.index("</style>"):]).split())
+    words = page_words(text)
     if words >= WORDS:
         problems.append("the page has %d words outside its CSS, and must have under %d" % (words, WORDS))
-    reader = PageReader()
-    reader.feed(text)
-    levels = [level for _, level in reader.headings]
-    if levels != HEADINGS:
-        problems.append("its headings are %r, and must be %r" % (levels, HEADINGS))
     buttons = len(re.findall(r'class="[^"]*\bbutton\b[^"]*"', text))
     if buttons != 1:
         problems.append("the page holds %d links of the class button, and must hold one, the one thing to do" % buttons)
@@ -1080,7 +1092,7 @@ PAGE_CHANGES = (
     ("fragment on a file", 'href="#start-here"', 'href="ratchet-light.svg#logo"',
      ("the link 'ratchet-light.svg#logo'", "only a link to a page in docs/ may have a fragment")),
     # The second start-here is one a link names, so the link would lead to either.
-    ("id twice", '<h2 id="how-it-works">', '<h2 id="start-here">', "ids that stand more than once: start-here"),
+    ("id twice", '<h2 id="what-you-get">', '<h2 id="start-here">', "ids that stand more than once: start-here"),
     ("main left open", "</main>", "", "</body> does not close the element that is open, <main>"),
     ("closed out of order", "<h1>Ratchet</h1>", "<h1><em>Ratchet</h1></em>", "</h1> does not close the element that is open, <em>"),
     ("closed but not open", "<h1>Ratchet</h1>", "<h1>Ratchet</h1></p>", "</p> does not close"),
@@ -1241,14 +1253,14 @@ class Page(RepoCopy, unittest.TestCase):
         for words in (FETCH % released, "python3 .ratchet/checks/init.py --check", "python3 .ratchet/checks/init.py</code>",
                       REPO + "/releases/latest", REPO + "/blob/main/LICENSE", 'href="%s"' % REPO,
                       "<h2 id=\"start-here\">Start here</h2>", "prefers-color-scheme: dark", '<section id="values" class="values">',
-                      '<h2 id="how-it-works">How it works</h2>', REPO + "/blob/main/RATCHET.md#the-principles",
+                      '<h2 id="what-you-get">What you get</h2>', REPO + "/blob/main/RATCHET.md#the-principles",
                       REPO + "/blob/main/README.md", REPO + "/blob/main/STARTING.md", REPO + "/blob/main/TRYING.md",
                       '<a class="repo" href="%s"><svg class="mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true">' % REPO,
-                      "</path></svg> GitHub</a>", '<h2 id="the-principles">The principles</h2>',
+                      "</path></svg> GitHub</a>", VALUES_FULL, principles_line(self.copy),
                       BUTTON, "<strong>Beta.</strong> " + BEFORE_ONE, REPO + "/blob/main/CHANGELOG.md", LICENSED,
-                      'href="%s/issues"' % REPO, REPO + "/blob/main/SECURITY.md", "<strong>Planned:</strong>",
+                      'href="%s/issues"' % REPO, REPO + "/blob/main/SECURITY.md",
                       "<strong>Maintainer:</strong> one person, <code>fabian-von-tiedemann</code> on GitHub",
-                      "<code>ratchet.no-secrets</code> names a secret scan in every pull request", EXAMPLE_NOT_SHIPPED,
+                      "<code>ratchet.no-secrets</code> names a secret scan in every pull request",
                       'id="sources"', '<fieldset class="tools">', PROMPT_OPEN,
                       "Do not commit, push, or make a check required without asking me first.",
                       "It has been tried in Claude Code and Codex, not in the others"):
@@ -1257,17 +1269,76 @@ class Page(RepoCopy, unittest.TestCase):
     def test_the_page_is_short(self):
         self.assertEqual(short_problems(self.page()), [])
 
-    def test_a_page_that_is_long_or_has_other_headings_or_a_second_button_fails(self):
-        for old, new, message in (("<h1>Ratchet</h1>", "<h1>Ratchet</h1>" + "<p>%s</p>" % " ".join(["word"] * 30), "words outside its CSS"),
-                                  ('<h2 id="behind-it">Who is behind it</h2>', "<p>Who is behind it</p>", "its headings are"),
-                                  ("</main>", "<section><h2>One more</h2></section></main>", "its headings are"),
-                                  ('<a href="%s">Star' % REPO, '<a class="button" href="%s">Star' % REPO, "of the class button"),
+    def test_one_word_under_the_cap_passes_and_the_cap_fails(self):
+        # The cap is the next multiple of 50 over the page as it was built short. The page as it stands is under it, a
+        # page of one word under the cap passes, and a page of the cap's words fails, with what stands on it otherwise.
+        text = self.page()
+        words = page_words(text)
+        self.assertLess(words, WORDS)
+        self.assertEqual(WORDS % 50, 0)
+        for count, message in ((WORDS - 1, None), (WORDS, "the page has %d words outside its CSS, and must have under %d" % (WORDS, WORDS)),
+                               (WORDS + 1, "the page has %d words outside its CSS, and must have under %d" % (WORDS + 1, WORDS))):
+            with self.subTest(count=count):
+                self.setUp()
+                self.change("</main>", "<p>%s</p>\n</main>" % " ".join(["word"] * (count - words)))
+                self.assertEqual(page_words(self.page()), count)
+                self.assertEqual(short_problems(self.page()), [message] if message else [])
+                problems = page_problems(self.copy)
+                self.assertEqual(problems, ["docs/index.html: " + message] if message else [])
+
+    def test_the_words_of_the_page_are_counted_outside_its_css_and_its_tags(self):
+        self.assertEqual(page_words("<style>p { color: inherit; }</style><p>One <strong>two</strong> three</p>\n<img alt=\"four five\">"), 3)
+
+    def test_a_second_button_or_none_fails(self):
+        for old, new, message in (('<a href="%s/blob/main/LICENSE">' % REPO, '<a class="button" href="%s/blob/main/LICENSE">' % REPO,
+                                   "of the class button"),
                                   (BUTTON, '<a href="#start-here">Try it on your repo</a>', "of the class button")):
             with self.subTest(new=new):
                 self.setUp()
                 self.change(old, new)
                 problems = short_problems(self.page())
                 self.assertTrue(any(message in problem for problem in problems), problems)
+
+    def about_headings(self):
+        """The problems of the copy's page that name a heading."""
+        return [problem for problem in page_problems(self.copy) if re.search(r"<h[1-6]>", problem)]
+
+    def test_headings_out_of_their_structure_fail(self):
+        # One <h1>, at least one <h2>, and no level skipped. No list of headings is fixed (D-2026-12-01-landing-page-concept).
+        behind = '<h2 id="behind-it">Who is behind it</h2>'
+        for name, old, new, message in (
+                ("two h1", behind, '<h1 id="behind-it">Who is behind it</h1>', "holds <h1> 2 times, and must hold it once"),
+                ("no h1", "<h1>Ratchet</h1>", "<p>Ratchet</p>", "holds <h1> 0 times, and must hold it once"),
+                ("an h2 before the h1", "<h1>Ratchet</h1>", "<h2>Rules</h2><h1>Ratchet</h1>", "the first heading is not <h1>"),
+                ("an h3 before any h2", "<h1>Ratchet</h1>", "<h1>Ratchet</h1><h3>x</h3>", "<h3> after <h1> skips a level"),
+                ("an h4 after an h2", behind, behind + "<h4>x</h4>", "<h4> after <h2> skips a level")):
+            with self.subTest(name):
+                self.setUp()
+                self.change(old, new)
+                self.assertTrue(any(message in problem for problem in self.about_headings()), self.about_headings())
+        # No <h2>: every one of them written as a paragraph.
+        self.setUp()
+        text = self.page()
+        self.assertGreater(text.count("<h2"), 0)
+        with open(os.path.join(self.copy, DOCS, PAGE), "w", encoding="utf-8", newline="") as handle:
+            handle.write(text.replace("<h2", "<p").replace("</h2>", "</p>"))
+        self.assertEqual(self.about_headings(), ["docs/index.html: holds no <h2>, and must hold at least one under its <h1>"])
+
+    def test_headings_in_their_structure_pass_whatever_their_number(self):
+        behind = '<h2 id="behind-it">Who is behind it</h2>'
+        have = self.page().count("<h2")
+        self.assertGreaterEqual(have, 1)
+        for name, old, new, count in (
+                ("six h2", "</main>", "<section><h2>More</h2></section>\n" * max(6 - have, 0) + "</main>", max(have, 6)),
+                ("a heading of the same level in a new section", "</main>", "<section><h2>One more</h2></section>\n</main>", have + 1),
+                ("one h2 fewer", behind, "<p>Who is behind it</p>", have - 1),
+                ("an h3 after an h2", behind, behind + "<h3>The maintainer</h3>", have),
+                ("an h2 after an h3", behind, "<h3>Before</h3>" + behind, have)):
+            with self.subTest(name):
+                self.setUp()
+                self.change(old, new)
+                self.assertEqual(self.page().count("<h2"), count)
+                self.assertEqual(self.about_headings(), [])
 
     def test_what_the_top_says_of_the_project_is_what_the_repo_holds(self):
         self.assertEqual(top_problems(self.copy, self.page()), [])
@@ -1376,9 +1447,9 @@ class Figure(RepoCopy, unittest.TestCase):
 
     def test_a_tooth_too_few_or_a_tooth_numbered_twice_fails(self):
         self.write('text-anchor="middle">11</text>', 'text-anchor="middle">10</text>')
-        self.assertIn("a tooth for each principle", " ".join(principles_problems(self.copy)))
+        self.assertIn("a tooth for each principle", " ".join(wheel_problems(self.copy)))
         self.write('<text class="tooth n10"', '<text class="note"')
-        self.assertIn("a tooth for each principle", " ".join(principles_problems(self.copy)))
+        self.assertIn("a tooth for each principle", " ".join(wheel_problems(self.copy)))
 
     def test_a_wheel_that_does_not_turn_one_tooth_for_each_principle_fails(self):
         # The wheel turns a tooth at a time: a stop of its turn for each principle, the angle of one tooth where it rests,
@@ -1387,7 +1458,7 @@ class Figure(RepoCopy, unittest.TestCase):
                          ("  9.0909% { rotate: -32.727deg; }\n", ""), ("  .n10 { animation-delay: -2.720s; }\n", "")):
             with self.subTest(old=old):
                 self.write(old, new)
-                self.assertIn("the wheel turns one tooth for each principle", " ".join(principles_problems(self.copy)))
+                self.assertIn("the wheel turns one tooth for each principle", " ".join(wheel_problems(self.copy)))
 
     def test_no_figure_or_a_link_in_its_place_fails(self):
         os.remove(self.path)
@@ -2017,6 +2088,12 @@ class PageExample(RepoCopy, unittest.TestCase):
                                 (shipped, 'says "Ratchet ships no scanner", and ratchet.no-secrets has a reference check')):
             with self.subTest(change=change.__name__):
                 self.setUp()
+                if change is shipped:
+                    # The page no longer says this, since checks/secret_scan.py is a scan. The guard stays for a page
+                    # that says it again, so the case writes the line first.
+                    self.assertNotIn(EXAMPLE_NOT_SHIPPED, self.page())
+                    self.change("</main>", "<p>%s.</p>\n</main>" % EXAMPLE_NOT_SHIPPED)
+                    self.assertEqual(page_problems(self.copy), [])
                 path = os.path.join(self.copy, "ratchet.json")
                 with open(path, encoding="utf-8") as handle:
                     data = json.load(handle)
@@ -2043,9 +2120,15 @@ class PageExample(RepoCopy, unittest.TestCase):
         self.assert_fails("docs/index.html: the line of the sources names a daily watch, and %s is not there" % WATCH)
 
 
-# The story and the values: the one <section> with this id. Each paragraph and item in it is read as text, with the
+# The values in short form: the one <section> with this id. Each paragraph and item in it is read as text, with the
 # part of it that stands in <strong> or <em>.
 VALUES = "values"
+# The line right after that section, which links to where the values stand in full: a file of this repo that holds
+# them as generate.py writes them, between the markers of its block.
+VALUES_OPEN, VALUES_CLOSE = '<section id="values" class="values">', "</section>"
+VALUES_FULL_IN = "RATCHET.md"
+VALUES_FULL = '<p class="next"><a href="%s/blob/main/%s">The values in full</a></p>' % (REPO, VALUES_FULL_IN)
+VALUES_BLOCK = "<!-- generated:values -->"
 
 
 class ValuesReader(html.parser.HTMLParser):
@@ -2086,68 +2169,61 @@ class ValuesReader(html.parser.HTMLParser):
 
 
 def values_problems(root):
-    """Why the story and the values on the page are not those of values.json, in order.
+    """Why the values on the page are not those of values.json, in order and in short form, as messages, or nothing.
 
-    The page holds one <section id="values">. In it stand the story, in <em>, the line that leads to the values, in
-    <strong>, each value with the side it prefers in <strong> and " over " the other, and the line that weighs them.
-    So a value that is changed in values.json fails until the page follows, and a line edited by hand fails as well.
-    generate.py writes the section, and this reads it without asking it.
+    The page holds one <section id="values">. In it stand the line that leads to the values, in <strong>, and each
+    value with the side it prefers in <strong> and " over " the other, and nothing else: the story and the line that
+    weighs the values stand in README.md and RATCHET.md, and a section that holds one of them fails. So a value that is
+    changed in values.json fails until the page follows, and a line edited by hand fails as well. generate.py writes
+    the section, and this reads it without asking it.
+
+    Right after the section stands the line VALUES_FULL, which links to where the values stand in full, and the file it
+    names, VALUES_FULL_IN, holds the block of the values that generate.py writes there.
     """
     with open(os.path.join(root, DOCS, PAGE), encoding="utf-8") as handle:
-        reader = ValuesReader()
-        reader.feed(handle.read())
+        text = handle.read()
+    reader = ValuesReader()
+    reader.feed(text)
     if reader.sections != 1:
-        return ['the page holds %d sections of the story and the values, a <section id="%s">, and must hold one' % (reader.sections, VALUES)]
+        return ['the page holds %d sections of the values, a <section id="%s">, and must hold one' % (reader.sections, VALUES)]
     with open(os.path.join(root, "values.json"), encoding="utf-8") as handle:
         data = json.load(handle)
-    expected = [("p", "story", data["story"], [("em", data["story"])]), ("p", "lead", data["lead"], [("strong", data["lead"])])]
+    expected = [("p", "lead", data["lead"], [("strong", data["lead"])])]
     expected += [("li", None, "%s over %s" % (value["prefer"], value["over"]), [("strong", value["prefer"])]) for value in data["values"]]
-    expected.append(("p", "balance", data["balance"], []))
+    problems = []
     if reader.blocks != expected:
-        return ["the story and the values on the page are %r, and values.json, in order, gives %r" % (reader.blocks, expected)]
-    return []
+        problems.append("the values on the page are %r, and values.json, in order and in short form, gives %r" % (reader.blocks, expected))
+    lines = [line.lstrip(" ") for line in text.split("\n")]
+    after = None
+    if lines.count(VALUES_OPEN) == 1 and VALUES_CLOSE in lines[lines.index(VALUES_OPEN):]:
+        after = lines[lines.index(VALUES_CLOSE, lines.index(VALUES_OPEN)) + 1:][:1]
+    if after != [VALUES_FULL]:
+        problems.append('right after the values, the page must hold the line "%s", the link to where they stand in full. Found %r'
+                        % (VALUES_FULL, after))
+    full = os.path.join(root, VALUES_FULL_IN)
+    held = []
+    if os.path.isfile(full) and not os.path.islink(full):
+        with open(full, encoding="utf-8", errors="strict") as handle:
+            held = handle.read().split("\n")
+    if VALUES_BLOCK not in held:
+        problems.append("the page links to %s for the values in full, and that file does not hold the line %s, which opens them"
+                        % (VALUES_FULL_IN, VALUES_BLOCK))
+    return problems
 
 
+# The principles: the page lists none and links to them once. PRINCIPLES is the id of the list the page once held,
+# PRINCIPLES_LINK what a link to them holds, and PRINCIPLES_LINE the one line with that link, spelled out here and
+# counted from ratchet.json below, not taken from generate.py.
 PRINCIPLES = "principles"
+PRINCIPLES_LINK = "RATCHET.md#the-principles"
+PRINCIPLES_LINE = ('<p class="teeth">One tooth for each of <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/'
+                   'RATCHET.md#the-principles">the %d %s</a>.</p>')
 
 
-class PrinciplesReader(html.parser.HTMLParser):
-    """Reads the principles: in the one <section id="principles">, each <ol> as ("ol", its start or None), and each
-    <li> and <p> as (tag, class, text, [(mark, text)]), in order."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.sections, self.depth, self.blocks, self.block, self.marks = 0, 0, [], None, []
-
-    def handle_starttag(self, tag, attrs):
-        if self.depth:
-            self.depth += 1
-            if tag == "ol":
-                self.blocks.append(("ol", dict(attrs).get("start")))
-            elif tag in ("p", "li"):
-                self.block = [tag, dict(attrs).get("class"), [], []]
-            elif tag in ("strong", "em") and self.block is not None:
-                self.marks.append([tag, []])
-        elif tag == "section" and dict(attrs).get("id") == PRINCIPLES:
-            self.sections, self.depth = self.sections + 1, 1
-
-    def handle_endtag(self, tag):
-        if not self.depth:
-            return
-        self.depth -= 1
-        if tag in ("strong", "em") and self.marks:
-            mark, text = self.marks.pop()
-            self.block[3].append((mark, " ".join("".join(text).split())))
-        elif tag in ("p", "li") and self.block is not None:
-            tag, name, text, marks = self.block
-            self.blocks.append((tag, name, " ".join("".join(text).split()), marks))
-            self.block = None
-
-    def handle_data(self, data):
-        if self.block is not None:
-            self.block[2].append(data)
-        for mark in self.marks:
-            mark[1].append(data)
+def principles_line(root):
+    with open(os.path.join(root, "ratchet.json"), encoding="utf-8") as handle:
+        count = len(json.load(handle)["principles"])
+    return PRINCIPLES_LINE % (count, "principle" if count == 1 else "principles")
 
 
 def figure_teeth(root):
@@ -2176,36 +2252,43 @@ def figure_steps(principles):
 
 
 def principles_problems(root):
-    """Why the principles on the page and the teeth of the figure are not the principles of ratchet.json, in order.
+    """Why the page lists principles, or does not link to them once with their number, as messages, or nothing.
 
-    The page holds one <section id="principles">. In it stands a list of the titles of the principles, numbered from 1.
-    The principles whose rules all stand in a part that PRODUCT.md holds, the last ones, are a list of their own that
-    starts at the number of the first of them, after the line of values.json that introduces them, in <strong>. The
-    line on aims, in <em>, stands last. The figure has one <text class="tooth"> for each principle, numbered from 1.
-    generate.py writes the section, and this reads it without asking it.
+    The page lists no principles: no element has the id PRINCIPLES, and no title of a principle of ratchet.json stands
+    in the text of the page. It holds the line PRINCIPLES_LINE, with the number of principles ratchet.json holds, once,
+    and no other line holds PRINCIPLES_LINK. generate.py writes that line, and this reads it without asking it.
     """
     with open(os.path.join(root, DOCS, PAGE), encoding="utf-8") as handle:
-        reader = PrinciplesReader()
-        reader.feed(handle.read())
-    if reader.sections != 1:
-        return ['the page holds %d sections of the principles, a <section id="%s">, and must hold one' % (reader.sections, PRINCIPLES)]
+        text = handle.read()
     with open(os.path.join(root, "ratchet.json"), encoding="utf-8") as handle:
         data = json.load(handle)
-    with open(os.path.join(root, "values.json"), encoding="utf-8") as handle:
-        values = json.load(handle)
-    product = set(part["id"] for part in data["parts"] if part.get("file") == "PRODUCT.md")
-    rules = dict((principle["key"], [rule for rule in data["rules"] if rule["principle"] == principle["key"]])
-                 for principle in data["principles"])
-    expected, split = [("ol", None)], False
-    for number, principle in enumerate(data["principles"], 1):
-        if not split and all(rule["part"] in product for rule in rules[principle["key"]]):
-            split = True
-            expected += [("p", "production", values["production"], [("strong", values["production"])]), ("ol", str(number))]
-        expected.append(("li", None, principle["title"], []))
-    expected.append(("p", "aims", values["aims"], [("em", values["aims"])]))
+    reader = PageReader()
+    reader.feed(text)
     problems = []
-    if reader.blocks != expected:
-        problems.append("the principles on the page are %r, and ratchet.json and values.json, in order, give %r" % (reader.blocks, expected))
+    if PRINCIPLES in reader.ids:
+        problems.append('an element has the id "%s": the page lists no principles, which stand in RATCHET.md' % PRINCIPLES)
+    said = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text[text.index("</style>"):] if "</style>" in text else text)).split())
+    titles = [number for number, principle in enumerate(data["principles"], 1) if " ".join(principle["title"].split()) in said]
+    if titles:
+        problems.append("the page holds the title of principle %s: it lists no principles, which stand in RATCHET.md"
+                        % ", ".join(str(number) for number in titles))
+    wanted, found = principles_line(root), lines_that_hold(text, PRINCIPLES_LINK)
+    if found != [wanted]:
+        problems.append('the page must hold the line "%s", once, with the number of principles in ratchet.json, and no other line '
+                        "may hold %s. Found %r" % (wanted, PRINCIPLES_LINK, found))
+    return problems
+
+
+def wheel_problems(root):
+    """Why the figure is not the wheel of the principles of ratchet.json, as messages, or nothing.
+
+    The figure has one <text class="tooth"> for each principle, numbered from 1, and its CSS turns the wheel one tooth
+    for each: the lines of figure_steps, and a delay for each number. This reads the figure and ratchet.json only, so
+    it holds whether or not the page lists principles (D-2026-12-01-landing-page-concept).
+    """
+    with open(os.path.join(root, "ratchet.json"), encoding="utf-8") as handle:
+        data = json.load(handle)
+    problems = []
     numbers = [str(number) for number in range(1, len(data["principles"]) + 1)]
     teeth = figure_teeth(root)
     if teeth is not None and teeth != numbers:
@@ -2221,9 +2304,20 @@ def principles_problems(root):
     return problems
 
 
-class PagePrinciples(RepoCopy, unittest.TestCase):
-    """The principles on the page are those of ratchet.json, in order, and generate.py writes them."""
+def listed_principles(root):
+    """The list of principles as the page once held it, between the two lines of its own, from ratchet.json."""
+    with open(os.path.join(root, "ratchet.json"), encoding="utf-8") as handle:
+        titles = [principle["title"] for principle in json.load(handle)["principles"]]
+    return "\n".join(['<section id="principles" class="principles">', "<ol>"]
+                     + ["<li>%s</li>" % html.escape(title, quote=False) for title in titles] + ["</ol>", "</section>"])
 
+
+class PagePrinciples(RepoCopy, unittest.TestCase):
+    """The page lists no principles and links to them once, with the number ratchet.json holds, which generate.py writes."""
+
+    stale = "docs/index.html: generated text is out of date or was edited by hand"
+    form = "docs/index.html: the link to the principles must be one line"
+    listed = 'docs/index.html: the page lists no principles, which stand in RATCHET.md, and links to them once. No line may hold id="principles"'
     title = "Keep secrets out of the repo and the chat."
 
     def page(self):
@@ -2232,59 +2326,132 @@ class PagePrinciples(RepoCopy, unittest.TestCase):
     def change(self, old, new):
         Page.change(self, old, new)
 
-    def test_the_page_lists_the_principles_in_order_and_the_last_three_for_production(self):
+    def write_page(self, text):
+        with open(os.path.join(self.copy, DOCS, PAGE), "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+
+    def assert_principles_fail(self, *message):
+        problems = principles_problems(self.copy)
+        self.assertTrue(any(all(part in problem for part in message) for problem in problems), "%r not in %r" % (message, problems))
+
+    def test_the_page_links_to_the_principles_once_with_their_number_and_lists_none(self):
         self.assertEqual(principles_problems(ROOT), [])
         self.assertEqual(principles_problems(self.copy), [])
-        reader = PrinciplesReader()
-        reader.feed(self.page())
-        self.assertEqual([block[:2] for block in reader.blocks if block[0] != "li"],
-                         [("ol", None), ("p", "production"), ("ol", "9"), ("p", "aims")])
-        self.assertEqual(len([block for block in reader.blocks if block[0] == "li"]), 11)
-        self.assertIn(("li", None, self.title, []), reader.blocks)
+        self.assertEqual(lines_that_hold(self.page(), PRINCIPLES_LINK), [principles_line(self.copy)])
+        with open(os.path.join(self.copy, "ratchet.json"), encoding="utf-8") as handle:
+            principles = json.load(handle)["principles"]
+        self.assertEqual(len(principles), 11)
+        self.assertIn('RATCHET.md#the-principles">the 11 principles</a>.</p>', principles_line(self.copy))
+        self.assertEqual(generate.page_principles({"principles": principles}), principles_line(self.copy))
+        self.assertNotIn('id="principles"', self.page())
+        self.assertIn(self.title, [principle["title"] for principle in principles])
+        self.assertNotIn(self.title, self.page())
+        # Where the link leads is a heading of RATCHET.md.
+        with open(os.path.join(self.copy, "RATCHET.md"), encoding="utf-8") as handle:
+            self.assertIn("## The principles", handle.read().split("\n"))
 
-    def test_a_title_changed_in_ratchet_json_fails_until_generate_moves_the_page(self):
-        before = self.page()
-        self.edit("ratchet.json", self.title, "Keep secrets out of the repo, the chat and the logs.")
-        self.assertIn("the principles on the page are", " ".join(principles_problems(self.copy)))
-        code, output = run("generate.py", "--check", root=self.copy)
-        self.assertEqual(code, 1, output)
-        self.assertIn("docs/index.html: generated text is out of date or was edited by hand", output)
-        code, output = run("generate.py", root=self.copy, cwd=self.copy)
-        self.assertEqual(code, 0, output)
-        self.assertEqual(self.page(), before.replace(self.title, "Keep secrets out of the repo, the chat and the logs."))
-        self.assertEqual(principles_problems(self.copy), [])
-
-    def test_a_line_edited_moved_left_out_or_of_another_form_fails(self):
-        item = "<li>%s</li>\n" % self.title
-        for old, new, message in ((self.title, "Keep secrets out of the repo.", "generated text is out of date or was edited by hand"),
-                                  (item, "", "generated text is out of date or was edited by hand"),
-                                  ('<ol start="9">', '<ol start="8">', "generated text is out of date or was edited by hand"),
-                                  (item, '<li><a href="%s">%s</a></li>\n' % (REPO, self.title), "1 lines between that the generator does not write"),
-                                  (item, "<li>Keep &copy; out</li>\n", "1 lines between that the generator does not write"),
-                                  (item, item + "<p>One more line.</p>\n", "1 lines between that the generator does not write"),
-                                  ('<section id="principles" class="principles">', '<section id="principles">', "the principles must be the line")):
-            with self.subTest(new=new):
+    def test_a_page_that_lists_the_principles_fails_and_generate_writes_nothing(self):
+        item = "<li>%s</li>" % self.title
+        for name, old, new, message, refused in (
+                ("the list the page once held", "</main>", listed_principles(self.copy) + "\n</main>", 'an element has the id "principles"', True),
+                ("the list the page once held, by its titles", "</main>", listed_principles(self.copy) + "\n</main>",
+                 "the page holds the title of principle 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11", True),
+                ("a line with the id", "</main>", '<p id="principles">The principles</p>\n</main>', 'an element has the id "principles"', True),
+                ("the id on the section of the values", '<section class="why">', '<section class="why" id="principles">',
+                 'an element has the id "principles"', True),
+                # A list with no id is not the generator's to refuse: the test reads the titles.
+                ("one title, with no id", "</main>", "<ul>\n%s\n</ul>\n</main>" % item, "the page holds the title of principle 6", False)):
+            with self.subTest(name):
                 self.setUp()
                 self.change(old, new)
                 before = self.page()
-                # A line the generator could have written is stale, and it writes over it. One of another form is not
-                # its own, so it refuses to write, and the page stays as it was.
-                stale = message.startswith("generated text")
-                if stale:
-                    self.assertNotEqual(principles_problems(self.copy), [])
-                for args in (("--check",),) if stale else (("--check",), ()):
+                self.assert_principles_fail(message)
+                self.assertTrue(any(message in problem for problem in page_problems(self.copy)))
+                for args in (("--check",), ()):
                     code, output = run("generate.py", *args, root=self.copy, cwd=self.copy)
-                    self.assertEqual(code, 1, output)
-                    self.assertIn(message, output)
+                    self.assertEqual(code, 1 if refused else 0, output)
                     self.assertNotIn("Traceback", output)
+                    self.assertNotIn("wrote docs/index.html", output)
+                    if refused:
+                        self.assertIn(self.listed, output)
                 self.assertEqual(self.page(), before)
+
+    def test_a_wrong_number_fails_and_generate_writes_it_again(self):
+        before = self.page()
+        for new in ("the 12 principles", "the 8 principles", "the 11 principle"):
+            with self.subTest(new=new):
+                self.write_page(before.replace("the 11 principles</a>", new + "</a>", 1))
+                self.assertNotEqual(self.page(), before)
+                self.assert_principles_fail("the page must hold the line", "the 11 principles</a>.</p>", "once")
+                self.assert_check_fails(self.stale)
+                code, output = run("generate.py", root=self.copy, cwd=self.copy)
+                self.assertEqual(code, 0, output)
+                self.assertIn("wrote docs/index.html", output)
+                self.assertEqual(self.page(), before)
+
+    def test_a_principle_more_in_ratchet_json_fails_on_the_number_and_on_the_teeth(self):
+        # The file is changed as JSON and read by the test alone: a principle with no rule under it is not one
+        # ratchet.json may hold, and what is shown here is that the test counts the principles itself.
+        path = os.path.join(self.copy, "ratchet.json")
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        data["principles"].append(dict(data["principles"][-1], key="principle.one-more", title="One more principle, made up by the test."))
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, indent=2, ensure_ascii=False)
+        self.assertIn("the 12 principles</a>.</p>", principles_line(self.copy))
+        self.assert_principles_fail("the page must hold the line", "the 12 principles</a>.</p>")
+        self.assertIn("a tooth for each principle", " ".join(wheel_problems(self.copy)))
+
+    def test_the_line_is_written_from_the_number_of_principles(self):
+        self.assertIn(">the 3 principles</a>.</p>", generate.page_principles({"principles": [{}, {}, {}]}))
+        self.assertIn(">the 1 principle</a>.</p>", generate.page_principles({"principles": [{}]}))
+        for count in (1, 3, 11, 120):
+            self.assertTrue(generate.PAGE_PRINCIPLES.match(generate.page_principles({"principles": [{}] * count})))
+
+    def test_an_indented_link_line_passes(self):
+        line = principles_line(self.copy)
+        self.change(line, "  " + line)
+        code, output = run("generate.py", "--check", root=self.copy)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(principles_problems(self.copy), [])
+
+    def test_a_link_line_of_another_form_or_a_second_link_fails_and_generate_writes_nothing(self):
+        line = principles_line(self.copy)
+        link = '<a href="%s/blob/main/%s">' % (REPO, PRINCIPLES_LINK)
+        for new in ("", line + "\n" + line, line + " And more.", line.replace("One tooth", "A tooth", 1),
+                    line.replace("the 11 principles", "the eleven principles"), line.replace("the 11 principles", "the principles"),
+                    line.replace("the 11 principles", "the 11 aims"), line.replace('<p class="teeth">', '<p class="teeth" id="teeth">'),
+                    line.replace("#the-principles", "#the-principles-in-full"),
+                    line + "\n<p>%sThe principles in full</a></p>" % link,
+                    line + "\n<p>Read %s first.</p>" % PRINCIPLES_LINK):
+            with self.subTest(new=new):
+                self.setUp()
+                before = self.page().replace(line, new, 1)
+                self.write_page(before)
+                self.assert_principles_fail("the page must hold the line")
+                self.assert_check_fails(self.form)
+                code, output = run("generate.py", root=self.copy, cwd=self.copy)
+                self.assertEqual(code, 1, output)
+                self.assertNotIn("Traceback", output)
+                self.assertNotIn("wrote docs/index.html", output)
+                self.assertEqual(self.page(), before)
+
+    def test_the_figure_is_checked_without_a_list_of_principles(self):
+        # The page holds no section of principles, and a tooth too few in the figure still fails, on its own and with the page.
+        self.assertNotIn('id="principles"', self.page())
+        self.assertEqual(wheel_problems(self.copy), [])
+        self.edit("docs/ratchet-notch.svg", 'text-anchor="middle">11</text>', 'text-anchor="middle">10</text>')
+        self.assertIn("a tooth for each principle", " ".join(wheel_problems(self.copy)))
+        self.assertTrue(any("docs/index.html: the figure has the teeth" in problem for problem in page_problems(self.copy)))
+        self.assertEqual(principles_problems(self.copy), [])
 
 
 class PageValues(RepoCopy, unittest.TestCase):
-    """The story and the values on the page are those of values.json, in order, and generate.py writes them."""
+    """The values on the page are those of values.json, in order and in short form, and generate.py writes them."""
 
     stale = "docs/index.html: generated text is out of date or was edited by hand"
-    form = "docs/index.html: the story and the values must be the line"
+    form = "docs/index.html: the values must be the line"
+    last = "<li><strong>Independent review</strong> over self-review</li>\n"
 
     def page(self):
         with open(os.path.join(self.copy, DOCS, PAGE), encoding="utf-8", newline="") as handle:
@@ -2297,22 +2464,61 @@ class PageValues(RepoCopy, unittest.TestCase):
         problems = values_problems(self.copy)
         self.assertTrue(any(all(part in problem for part in message) for problem in problems), "%r not in %r" % (message, problems))
 
-    def test_the_page_shows_the_four_values_in_order(self):
+    def values(self):
+        with open(os.path.join(self.copy, "values.json"), encoding="utf-8") as handle:
+            return json.load(handle)
+
+    def test_the_page_shows_the_four_values_in_order_and_in_short_form(self):
         self.assertEqual(values_problems(ROOT), [])
         self.assertEqual(values_problems(self.copy), [])
         reader = ValuesReader()
         reader.feed(self.page())
-        # D-2026-11-23-values-and-principles: the story, "We value:", four values and the line that weighs them.
-        self.assertEqual([block[2] for block in reader.blocks][1:6], [
+        # D-2026-12-01-landing-page-concept: "We value:" and the four values, and nothing else in the section.
+        self.assertEqual([block[2] for block in reader.blocks], [
             "We value:", "Checks that catch mistakes over instructions that warn about them",
             "Written decisions over remembered conversations", "Shown results over reported success",
             "Independent review over self-review"])
-        self.assertTrue(reader.blocks[0][2].startswith("Agile was written for a team of people."))
+        # The story and the line that weighs the values stand in README.md and RATCHET.md, and not on the page.
+        values = self.values()
+        for name in ("README.md", "RATCHET.md"):
+            with open(os.path.join(self.copy, name), encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIn("Agile was written for a team of people", text)
+            self.assertIn("we value the items on the left more", text)
+        for words in (values["story"], values["balance"], html.escape(values["story"], quote=False), "Agile was written",
+                      "we value the items on the left more"):
+            self.assertNotIn(words, self.page())
+
+    def test_the_link_to_the_values_in_full_stands_right_after_them_and_leads_to_where_they_stand(self):
+        text = self.page()
+        self.assertIn(VALUES_CLOSE + "\n" + VALUES_FULL + "\n", text[text.index(VALUES_OPEN):])
+        self.assertEqual(link_problem(self.copy, "%s/blob/main/%s" % (REPO, VALUES_FULL_IN), {}), None)
+        with open(os.path.join(self.copy, VALUES_FULL_IN), encoding="utf-8") as handle:
+            full = handle.read()
+        values = self.values()
+        block = full[full.index(VALUES_BLOCK):full.index("<!-- /generated -->", full.index(VALUES_BLOCK))]
+        for words in ("Agile was written for a team of people", "we value the items on the left more",
+                      "**%s** over" % values["values"][0]["prefer"]):
+            self.assertIn(words, block)
+        for name, change, message in (
+                ("no link", lambda: self.change(VALUES_FULL + "\n", ""), "right after the values, the page must hold the line"),
+                ("a line between", lambda: self.change(VALUES_FULL, "<p>More.</p>\n" + VALUES_FULL), "right after the values, the page must hold the line"),
+                ("a link out of the repo", lambda: self.change(VALUES_FULL, VALUES_FULL.replace(REPO, "https://example.invalid")),
+                 "right after the values, the page must hold the line"),
+                ("another file", lambda: self.change(VALUES_FULL, VALUES_FULL.replace("RATCHET.md", "REGISTER.md")),
+                 "right after the values, the page must hold the line"),
+                ("a file that does not hold them", lambda: self.edit(VALUES_FULL_IN, VALUES_BLOCK, "<!-- generated:other -->"),
+                 "that file does not hold the line"),
+                ("no such file", lambda: os.remove(os.path.join(self.copy, VALUES_FULL_IN)), "that file does not hold the line")):
+            with self.subTest(name):
+                self.setUp()
+                change()
+                self.assert_values_fail(message)
 
     def test_a_value_changed_in_values_json_fails_until_generate_moves_the_page(self):
         before = self.page()
         self.edit("values.json", '"prefer": "Shown results"', '"prefer": "Shown runs"')
-        self.assert_values_fail("the story and the values on the page are")
+        self.assert_values_fail("the values on the page are")
         code, output = run("generate.py", "--check", root=self.copy)
         self.assertEqual(code, 1, output)
         for name in ("docs/index.html", "README.md", "RATCHET.md"):
@@ -2324,19 +2530,60 @@ class PageValues(RepoCopy, unittest.TestCase):
         self.assertEqual(values_problems(self.copy), [])
         self.assertEqual(page_problems(self.copy), [])
 
+    def test_the_story_or_the_line_that_weighs_the_values_changed_in_values_json_does_not_move_the_page(self):
+        # They stand in README.md and RATCHET.md, which follow, and the page stays as it is.
+        before = self.page()
+        self.edit("values.json", "Agile was written for a team of people.", "Agile was written for teams of people.")
+        self.edit("values.json", "The right is faster.", "The right is quicker.")
+        self.assertEqual(values_problems(self.copy), [])
+        code, output = run("generate.py", "--check", root=self.copy)
+        self.assertEqual(code, 1, output)
+        self.assertNotIn("docs/index.html", output)
+        code, output = run("generate.py", root=self.copy, cwd=self.copy)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("wrote docs/index.html", output)
+        self.assertEqual(self.page(), before)
+
     def test_a_line_edited_moved_or_left_out_on_the_page_fails(self):
+        shown, written = "<li><strong>Shown results</strong> over reported success</li>\n", "<li><strong>Written decisions</strong> over remembered conversations</li>\n"
         for old, new in (("<strong>Shown results</strong>", "<strong>Shown logs</strong>"),
-                         ("<li><strong>Shown results</strong> over reported success</li>\n", ""),
-                         ("</ul>\n<p class=\"balance\">", "</ul>\n<p class=\"balance\">x</p>\n<p class=\"balance\">"),
-                         ("<em>Agile was written", "<em>Scrum was written")):
+                         ("over reported success", "over claimed success"),
+                         (shown, ""),
+                         (written + shown, shown + written),
+                         (self.last, self.last + self.last),
+                         ("<strong>We value:</strong>", "<strong>We prefer:</strong>"),
+                         ('<p class="lead"><strong>We value:</strong></p>\n', "")):
             with self.subTest(new=new):
                 self.setUp()
                 self.change(old, new)
-                self.assert_values_fail("the story and the values on the page are")
+                self.assert_values_fail("the values on the page are")
                 self.assert_check_fails(self.stale)
+                code, output = run("generate.py", root=self.copy, cwd=self.copy)
+                self.assertEqual(code, 0, output)
+                self.assertEqual(values_problems(self.copy), [])
+
+    def test_the_story_or_the_line_that_weighs_the_values_put_back_fails_and_generate_writes_nothing(self):
+        # The forms the generator once wrote for them, with the texts of values.json, are no longer lines it writes.
+        values = self.values()
+        story = '<p class="story"><em>%s</em></p>\n' % html.escape(values["story"], quote=False)
+        balance = '<p class="balance">%s</p>\n' % html.escape(values["balance"], quote=False)
+        lead = '<p class="lead"><strong>We value:</strong></p>\n'
+        for name, old, new in (("the story", lead, story + lead), ("the line that weighs them", "</ul>\n" + VALUES_CLOSE + "\n" + VALUES_FULL,
+                                                                  "</ul>\n" + balance + VALUES_CLOSE + "\n" + VALUES_FULL),
+                               ("both", lead, story + balance + lead)):
+            with self.subTest(name):
+                self.setUp()
+                self.change(old, new)
+                before = self.page()
+                self.assert_values_fail("the values on the page are")
+                self.assert_check_fails(self.form)
+                code, output = run("generate.py", root=self.copy, cwd=self.copy)
+                self.assertEqual(code, 1, output)
+                self.assertNotIn("wrote docs/index.html", output)
+                self.assertEqual(self.page(), before)
 
     def test_a_section_of_another_form_fails_and_generate_writes_nothing(self):
-        start = '<section id="values" class="values">'
+        start = VALUES_OPEN
         for old, new in ((start, '<section id="other" class="values">'),
                          (start, '<section id="values" class="values wide">'),
                          (start, start + "\n" + start),
@@ -2344,20 +2591,21 @@ class PageValues(RepoCopy, unittest.TestCase):
                          ("<li><strong>Shown results</strong> over reported success</li>",
                           "<li><strong>Shown results</strong> over\nreported success</li>"),
                          ('<p class="lead">', '<p class="lead" id="values">'),
-                         # Markup the generator never writes, added inside a line it writes: a link in the line that
-                         # weighs the values, a second paragraph after the story on its line, an em in the lead. Each
+                         # Markup the generator never writes, added inside a line it writes: a link in the last value, a
+                         # second paragraph after the line that leads to the values on its line, an em in that line. Each
                          # fails, and write mode leaves it as it is (round 1 of #143).
-                         ("The left is for when it doesn't.</p>",
-                          "The left is for when it doesn't. <a href=\"https://github.com/fabian-von-tiedemann/ratchet\">More</a></p>"),
-                         ("with confidence.</em></p>", "with confidence.</em></p><p>KEEP THIS</p>"),
+                         ("over self-review</li>",
+                          "over self-review. <a href=\"https://github.com/fabian-von-tiedemann/ratchet\">More</a></li>"),
+                         ("<strong>We value:</strong></p>", "<strong>We value:</strong></p><p>KEEP THIS</p>"),
                          ("<strong>We value:</strong></p>", "<strong>We value:</strong> <em>all of it</em></p>"),
                          ("<li><strong>Written decisions</strong>", "<li><strong>Written</strong> <strong>decisions</strong>"),
-                         # A list item without " over ", which the generator never writes (round 2 of #143).
-                         ("</ul>", "<li><strong>Handwritten note</strong></li>\n</ul>"),
+                         # A list item without " over ", which the generator never writes (round 2 of #143). The list
+                         # of the values is named by its last value, since other lists stand before it on the page.
+                         (self.last, self.last + "<li><strong>Handwritten note</strong></li>\n"),
                          # A line of a form the generator writes, with a reference it never writes (round 3 of #143).
-                         ("</ul>", "</ul>\n<p class=\"balance\">Copyright &copy; contributors</p>"),
+                         (self.last, self.last + "<li><strong>Copyright &copy;</strong> over contributors</li>\n"),
                          # The same with a character values.json refuses, which the generator never writes (round 4).
-                         ("</ul>", "</ul>\n<p class=\"balance\">Copyright \u00a9 contributors</p>")):
+                         (self.last, self.last + "<li><strong>Copyright \u00a9</strong> over contributors</li>\n")):
             with self.subTest(new=new):
                 self.setUp()
                 before = self.page().replace(old, new, 1)
@@ -2368,17 +2616,24 @@ class PageValues(RepoCopy, unittest.TestCase):
                 self.assertNotIn("wrote docs/index.html", output)
                 self.assertEqual(self.page(), before)
         # Without the line that closes the section, the next </section> on the page is not its end: what stands before
-        # it is not a line the generator writes, and nothing is written over.
+        # it, the link to the values in full among it, is not a line the generator writes, and nothing is written over.
+        # The line is taken out where it stands, since other sections close before it on the page.
         self.setUp()
         text = self.page()
-        end = text.index("</section>", text.index(start))
-        self.change(text[end:end + len("</section>\n")], "")
+        end = text.index("</section>\n", text.index(start))
+        with open(os.path.join(self.copy, DOCS, PAGE), "w", encoding="utf-8", newline="") as handle:
+            handle.write(text[:end] + text[end + len("</section>\n"):])
+        self.assertEqual(self.page().count("</section>"), text.count("</section>") - 1)
+        before = self.page()
         self.assert_check_fails(self.form)
+        code, output = run("generate.py", root=self.copy, cwd=self.copy)
+        self.assertEqual(code, 1, output)
+        self.assertEqual(self.page(), before)
 
     def test_an_indented_section_passes(self):
         text = self.page()
-        start = text.index('<section id="values" class="values">')
-        end = text.index("</section>", start) + len("</section>")
+        start = text.index(VALUES_OPEN)
+        end = text.index(VALUES_FULL, start) + len(VALUES_FULL)
         self.change(text[start:end], "\n".join("  " + line for line in text[start:end].split("\n")))
         code, output = run("generate.py", "--check", root=self.copy)
         self.assertEqual(code, 0, output)
@@ -2386,10 +2641,15 @@ class PageValues(RepoCopy, unittest.TestCase):
 
     def test_a_value_is_written_as_text(self):
         # A value may hold "<" and "&", by the characters a value may hold. Each is written as a character reference.
+        # The story and the line that weighs the values are not written, whatever they hold.
         lines = generate.page_values({"story": "A & B", "lead": "<b>", "values": [{"prefer": "C < D", "over": "E & F"}], "balance": "G"})
-        self.assertEqual(lines, ['<p class="story"><em>A &amp; B</em></p>', '<p class="lead"><strong>&lt;b&gt;</strong></p>',
-                                 '<ul class="manifesto">', "<li><strong>C &lt; D</strong> over E &amp; F</li>", "</ul>",
-                                 '<p class="balance">G</p>'])
+        self.assertEqual(lines, ['<p class="lead"><strong>&lt;b&gt;</strong></p>', '<ul class="manifesto">',
+                                 "<li><strong>C &lt; D</strong> over E &amp; F</li>", "</ul>"])
+        for line in lines:
+            self.assertTrue(generate.page_value_line(line), line)
+        for line in ('<p class="story"><em>A</em></p>', '<p class="balance">G</p>', "<li><strong>C</strong></li>",
+                     "<li><strong>C &copy;</strong> over D</li>"):
+            self.assertFalse(generate.page_value_line(line), line)
 
 
 class PageMotion(RepoCopy, unittest.TestCase):

@@ -1,5 +1,9 @@
 # D-2026-11-25-prompt-per-tool: a picker by coding agent and one prompt to paste on the landing page
 
+<!-- generated:status -->
+Status: amended by D-2026-12-01-landing-page-concept (the word cap of the page is 700, not 1100)
+<!-- /generated:status -->
+
 - Date: 2026-11-25
 - Decided by: Ratchet's maintainer
 - Kind: decision (D)

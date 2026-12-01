@@ -5,7 +5,7 @@ Generated from `register.json` by Ratchet's `check_register.py`. Never edit this
 
 ### Rules from Ratchet
 
-Ratchet version: 0.18. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
+Ratchet version: 0.19. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
 
 | Key | Rule | Ratchet | Source |
 |---|---|---|---|
@@ -118,7 +118,7 @@ A release is a pull request of its own, merged only on the maintainer's word. It
 
 ## How to change the values
 
-The story, the four values and the lines around the principles stand in [values.json](values.json), and nowhere else. Edit it and run `python3 maintain/generate.py`, which writes them into [README.md](README.md), [RATCHET.md](RATCHET.md) and the landing page. They are text, not rules: no rule stands under a value, and a change to them is the maintainer's decision ([D-2026-11-23-values-and-principles](decisions/D-2026-11-23-values-and-principles.md)).
+The story, the four values and the lines around the principles stand in [values.json](values.json), and nowhere else. Edit it and run `python3 maintain/generate.py`, which writes them into [README.md](README.md) and [RATCHET.md](RATCHET.md), and the four values, in short form, into the landing page. They are text, not rules: no rule stands under a value, and a change to them is the maintainer's decision ([D-2026-11-23-values-and-principles](decisions/D-2026-11-23-values-and-principles.md)).
 
 ## How to move a source's pin
 

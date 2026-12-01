@@ -11,8 +11,8 @@ which a project runs (D-2026-11-27-maintain-apart).
 From ratchet.json: the text between "<!-- generated:NAME -->" and "<!-- /generated -->"
 in the markdown files, templates/register.json and the registers under
 checks/fixtures/register/. From sources.json: the table of sources in RATCHET.md. From
-values.json: the story and the values in README.md, RATCHET.md and the landing page, and the
-lines around the principles (D-2026-11-23-values-and-principles). From
+values.json: the story and the values in README.md and RATCHET.md, with the lines around the
+principles (D-2026-11-23-values-and-principles), and the values in short form on the landing page. From
 register.json: REGISTER.md, and the block of rules in the instruction file it names in
 "instructions", as check_register.py --print-instructions prints it. Which blocks each
 file must hold is listed in required_blocks().
@@ -35,12 +35,14 @@ the release run after the merge, so for the minutes that run takes the command n
 that does not exist yet. The daily release run is red if that lasts. The landing page,
 docs/index.html, holds the same command as one line of its own, and the generator writes the
 version in it, so the page fetches what README.md fetches. It writes five more parts of the page:
-from ratchet.json the line that counts the rules of the core, from values.json the story and
-the values, which stand on the page between two lines of their own, from sources.json the
-line that names the pinned sources, from ratchet.json and values.json the principles, each
-by its title, in order, between two lines of their own (D-2026-11-24-landing-page-pass), and
-the one prompt to paste into a coding agent, PROMPT, with the same command at the same
-version, between two lines of its own (D-2026-11-25-prompt-per-tool).
+from ratchet.json the line that counts the rules of the core, from values.json the values in
+short form, the line that leads to them and the values, which stand on the page between two
+lines of their own, from sources.json the line that names the pinned sources, from
+ratchet.json the one line that links to the principles and says how many there are, and the
+one prompt to paste into a coding agent, PROMPT, with the same command at the same version,
+between two lines of its own (D-2026-11-25-prompt-per-tool). The page lists no principles and
+does not hold the story or the line that weighs the values: they stand in README.md and
+RATCHET.md (D-2026-12-01-landing-page-concept).
 
 --check also fails, naming each rule, when an experimental rule has stood through three releases and 60 days with no
 decision, counted at the newest version with a date in CHANGELOG.md (registry.age_problems,
@@ -105,23 +107,25 @@ PAGE_SOURCES_LINE = ('<p id="sources" class="count"><strong>Kept current:</stron
 # Any number, either word, and a list that holds no "<" or ">", which page_sources_line then reads as text.
 PAGE_SOURCES = re.compile(re.escape(PAGE_SOURCES_LINE).replace("%d", "[0-9]+").replace("%s", "(?:sources|source)", 1)
                           .replace("%s", "([^<>]+)", 1) + r"\Z")
-# The page's story and values, from values.json: this line, the lines the generator writes, and the line that closes
-# them. Every line between the two is of one of the forms PAGE_VALUE_LINE, exactly as page_values writes them, with
-# text that holds no "<" or ">", since html.escape writes those as references. So the generator never writes over
-# anything else: a link or a second paragraph added to a line is not of these forms, and a value is written
-# with " over " between its two sides, so a list item without it is not either (round 2 of #143). A line added in one
-# of these exact forms is generated text and is written over, as the block's markers say.
+# The page's values in short form, from values.json: this line, the lines the generator writes, and the line that
+# closes them. The page shows the line that leads to the values and the values. The story and the line that weighs them
+# stand in README.md and RATCHET.md, and not on the page (D-2026-12-01-landing-page-concept). Every line between the two
+# is of one of the forms PAGE_VALUE_LINE, exactly as page_values writes them, with text that holds no "<" or ">", since
+# html.escape writes those as references. So the generator never writes over anything else: a link or a second
+# paragraph added to a line is not of these forms, nor is the story or the line that weighs the values, put back, and a
+# value is written with " over " between its two sides, so a list item without it is not either (round 2 of #143). A
+# line added in one of these exact forms is generated text and is written over, as the block's markers say.
 PAGE_VALUES, PAGE_VALUES_END = '<section id="values" class="values">', "</section>"
-PAGE_VALUE_LINE = re.compile(r'(?:<p class="story"><em>[^<>]*</em></p>|<p class="lead"><strong>[^<>]*</strong></p>'
-                             r'|<p class="balance">[^<>]*</p>|<ul class="manifesto">|</ul>|<li><strong>[^<>]+</strong> over [^<>]+</li>)\Z')
-# The page's principles, from ratchet.json: this line, the lines the generator writes, and the line that closes them.
-# Each principle is an item of a list, by its title, as text. The line from values.json that introduces the principles
-# for production stands before the first of them, whose list starts at its number, and the line on aims stands last.
-# As for the values, every line between the two is of one of the forms PAGE_PRINCIPLE_LINE, so the generator never
-# writes over anything else.
-PAGE_PRINCIPLES, PAGE_PRINCIPLES_END = '<section id="principles" class="principles">', "</section>"
-PAGE_PRINCIPLE_LINE = re.compile(r'(?:<ol>|<ol start="[1-9][0-9]*">|</ol>|<li>[^<>]+</li>'
-                                 r'|<p class="production"><strong>[^<>]+</strong></p>|<p class="aims"><em>[^<>]+</em></p>)\Z')
+PAGE_VALUE_LINE = re.compile(r'(?:<p class="lead"><strong>[^<>]*</strong></p>|<ul class="manifesto">|</ul>'
+                             r'|<li><strong>[^<>]+</strong> over [^<>]+</li>)\Z')
+# The page's one line on the principles, which the generator writes from ratchet.json: a link to where they stand,
+# RATCHET.md, with how many there are. The page lists no principles (D-2026-12-01-landing-page-concept): no line of it
+# may hold PAGE_PRINCIPLES_LISTED, the id of the list it once held, and no other line may link to the principles.
+PAGE_PRINCIPLES_LINK = "RATCHET.md#the-principles"
+PAGE_PRINCIPLES_LINE = ('<p class="teeth">One tooth for each of <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/'
+                        'RATCHET.md#the-principles">the %d %s</a>.</p>')
+PAGE_PRINCIPLES = re.compile(re.escape(PAGE_PRINCIPLES_LINE).replace("%d", "[0-9]+").replace("%s", "(?:principles|principle)") + r"\Z")
+PAGE_PRINCIPLES_LISTED = 'id="principles"'
 # The page's one prompt, which a visitor pastes into a coding agent: this line, the lines the generator writes, and the
 # line that closes them. It asks the agent for the three steps of "Start here", with the commands of README.md, to stop
 # and ask before it writes anything, then to follow STARTING.md, and not to commit, push or require a check without
@@ -1044,8 +1048,8 @@ def page_count(data):
 
 
 # Each form of PAGE_VALUE_LINE with its texts as groups, to check each text as values.json's texts are checked.
-PAGE_VALUE_TEXTS = (re.compile(r'<p class="story"><em>([^<>]*)</em></p>\Z'), re.compile(r'<p class="lead"><strong>([^<>]*)</strong></p>\Z'),
-                    re.compile(r'<p class="balance">([^<>]*)</p>\Z'), re.compile(r'<li><strong>([^<>]+)</strong> over ([^<>]+)</li>\Z'))
+PAGE_VALUE_TEXTS = (re.compile(r'<p class="lead"><strong>([^<>]*)</strong></p>\Z'),
+                    re.compile(r'<li><strong>([^<>]+)</strong> over ([^<>]+)</li>\Z'))
 
 
 def page_value_line(line):
@@ -1066,49 +1070,18 @@ def page_value_line(line):
 
 
 def page_values(values):
-    """The lines of the landing page between PAGE_VALUES and PAGE_VALUES_END: the story, the line that leads to the
-    values, each value, and the line that weighs them, each written as text."""
+    """The lines of the landing page between PAGE_VALUES and PAGE_VALUES_END, the values in short form: the line that
+    leads to the values and each value, each written as text. The story and the line that weighs them are not written."""
     text = lambda value: html.escape(value, quote=False)
-    lines = ['<p class="story"><em>%s</em></p>' % text(values["story"]), '<p class="lead"><strong>%s</strong></p>' % text(values["lead"]),
-             '<ul class="manifesto">']
+    lines = ['<p class="lead"><strong>%s</strong></p>' % text(values["lead"]), '<ul class="manifesto">']
     lines += ["<li><strong>%s</strong> over %s</li>" % (text(value["prefer"]), text(value["over"])) for value in values["values"]]
-    return lines + ["</ul>", '<p class="balance">%s</p>' % text(values["balance"])]
+    return lines + ["</ul>"]
 
 
-# Each form of PAGE_PRINCIPLE_LINE that holds a text, with the check of that text: a title as ratchet.json's texts
-# are checked, and a line from values.json as its texts are.
-PAGE_PRINCIPLE_TEXTS = ((re.compile(r"<li>([^<>]+)</li>\Z"), registry.text_problem),
-                        (re.compile(r'<p class="production"><strong>([^<>]+)</strong></p>\Z'), registry.values_text_problem),
-                        (re.compile(r'<p class="aims"><em>([^<>]+)</em></p>\Z'), registry.values_text_problem))
-
-
-def page_principle_line(line):
-    """Whether a line is one the generator can write between the markers of the principles: of one of the forms
-    PAGE_PRINCIPLE_LINE, with a text that html.escape writes as it stands and that its data file may hold."""
-    if not PAGE_PRINCIPLE_LINE.match(line):
-        return False
-    for form, problem in PAGE_PRINCIPLE_TEXTS:
-        found = form.match(line)
-        if found:
-            text = html.unescape(found.group(1))
-            if html.escape(text, quote=False) != found.group(1) or problem(text):
-                return False
-    return True
-
-
-def page_principles(data, values):
-    """The lines of the landing page between PAGE_PRINCIPLES and PAGE_PRINCIPLES_END: the principles in order, each
-    by its title, written as text, in a list. The line from values.json that introduces those for production stands
-    before the first of them, where a new list starts at that principle's number, and the line on aims stands last,
-    as in numbered()."""
-    text = lambda value: html.escape(value, quote=False)
-    product, lines, split = production(data), ["<ol>"], False
-    for number, principle in enumerate(data["principles"], 1):
-        if principle["key"] in product and not split:
-            split = True
-            lines += ["</ol>", '<p class="production"><strong>%s</strong></p>' % text(values["production"]), '<ol start="%d">' % number]
-        lines.append("<li>%s</li>" % text(principle["title"]))
-    return lines + ["</ol>", '<p class="aims"><em>%s</em></p>' % text(values["aims"])]
+def page_principles(data):
+    """The line of the landing page that links to the principles and says how many ratchet.json holds."""
+    count = len(data["principles"])
+    return PAGE_PRINCIPLES_LINE % (count, "principle" if count == 1 else "principles")
 
 
 def page_prompt(released):
@@ -1144,16 +1117,17 @@ def page_text(text, released, data, values, sources):
     the core, PAGE_COUNT_LINE, from ratchet.json. No other line of the page may hold "git clone", or 'id="count"', so
     the page shows no second command and no second count that is not written.
 
-    The third is the story and the values: the line PAGE_VALUES, once, and every line from it to the next line
-    PAGE_VALUES_END, which the generator writes from values.json. Every line between the two is of one of the forms
-    PAGE_VALUE_LINE, so the generator never writes over anything else, and no other line may hold 'id="values"'.
+    The third is the values in short form: the line PAGE_VALUES, once, and every line from it to the next line
+    PAGE_VALUES_END, which the generator writes from values.json, the line that leads to the values and the values.
+    Every line between the two is of one of the forms PAGE_VALUE_LINE, so the generator never writes over anything
+    else, and no other line may hold 'id="values"'.
 
     The fourth is one line, of the form PAGE_SOURCES, that names the pinned sources from sources.json, with their count
     and their licenses. No other line may hold 'id="sources"'. sources.json must hold a source, since the line names them.
 
-    The fifth is the principles: the line PAGE_PRINCIPLES, once, and every line from it to the next line
-    PAGE_PRINCIPLES_END, which the generator writes from ratchet.json and values.json. Every line between the two is of
-    one of the forms PAGE_PRINCIPLE_LINE, and no other line may hold 'id="principles"'.
+    The fifth is one line, of the form PAGE_PRINCIPLES, that links to the principles in RATCHET.md and says how many
+    ratchet.json holds. No other line may hold PAGE_PRINCIPLES_LINK, so the page links to them once, and no line at all
+    may hold PAGE_PRINCIPLES_LISTED, the id of the list of principles the page once held: the page lists none.
 
     The sixth is the prompt: the line PAGE_PROMPT, once and not indented, and every line from it to the next line
     PAGE_PROMPT_END, which the generator writes from PROMPT with the same command at the same version. Every line
@@ -1178,7 +1152,8 @@ def page_text(text, released, data, values, sources):
             (PAGE_FETCH.match, "git clone", fetch, "the command that fetches Ratchet", "with any version"),
             (PAGE_COUNT.match, 'id="count"', page_count(data), "the count of rules", "with any numbers"),
             (page_sources_line, 'id="sources"', page_sources(sources) if sources else "", "the pinned sources",
-             "with any number and any list of names as text")):
+             "with any number and any list of names as text"),
+            (PAGE_PRINCIPLES.match, PAGE_PRINCIPLES_LINK, page_principles(data), "the link to the principles", "with any number")):
         found = [number for number, each in enumerate(lines) if pattern(each.lstrip(" "))]
         others = sum(1 for number, each in enumerate(lines) if marker in each and number not in found
                      and not (marker == "git clone" and number in prompt_fetch))
@@ -1188,12 +1163,14 @@ def page_text(text, released, data, values, sources):
             continue
         at = found[0]
         lines[at] = lines[at][:len(lines[at]) - len(lines[at].lstrip(" "))] + line
+    listed = sum(1 for each in lines if PAGE_PRINCIPLES_LISTED in each)
+    if listed:
+        problems.append("%s: the page lists no principles, which stand in RATCHET.md, and links to them once. No line may hold "
+                        "%s, the id of the list it once held. Found %d lines that hold it" % (PAGE, PAGE_PRINCIPLES_LISTED, listed))
     # The lines of a <pre> are text, spaces and all, so the prompt is read and written with no indent.
     bare = lambda each, indented: each.lstrip(" ") if indented else each
     for what, marker, first, last, written, block, indented in (
-            ("the story and the values", 'id="values"', PAGE_VALUES, PAGE_VALUES_END, page_value_line, page_values(values), True),
-            ("the principles", 'id="principles"', PAGE_PRINCIPLES, PAGE_PRINCIPLES_END, page_principle_line,
-             page_principles(data, values), True),
+            ("the values", 'id="values"', PAGE_VALUES, PAGE_VALUES_END, page_value_line, page_values(values), True),
             ("the prompt", 'id="prompt"', PAGE_PROMPT, PAGE_PROMPT_END, PAGE_PROMPT_LINE.match, page_prompt(released), False)):
         found = [number for number, each in enumerate(lines) if bare(each, indented) == first]
         others = sum(1 for number, each in enumerate(lines) if marker in each and number not in found)
