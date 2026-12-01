@@ -1,7 +1,7 @@
 # D-2026-11-19-one-point-oh: what 1.0 promises, when it comes, and how experimental rules move in or out
 
 <!-- generated:status -->
-Status: amended by D-2026-11-22-second-redraw (choice 2 counts ten start rules); amended by D-2026-11-29-loosen-core-text (loosening a core rule's text joins what only a major version does)
+Status: amended by D-2026-11-22-second-redraw (choice 2 counts ten start rules); amended by D-2026-11-29-loosen-core-text (loosening a core rule's text joins what only a major version does); amended by D-2026-12-01-criterion-6-explained (criterion 6 counts a start rule built or adopted with a written reason)
 <!-- /generated:status -->
 
 - Date: 2026-11-19
