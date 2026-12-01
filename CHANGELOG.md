@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.18 (unreleased)
+## 0.18 (2026-12-01)
 
-In short: `ratchet.protected-main` now lets a sole owner bypass a red required check when merging a PR, and `ratchet.decision-as-file` forbids citing a replaced or ended decision, with a new check, `checks/check_decisions.py`. An adopter pastes both new texts, or rereads and pins them. No form changes. `checks/secret_scan.py` scans tracked files for keys and tokens.
+In short: core rule `ratchet.protected-main` loosens: a sole owner may bypass a red required check when merging a PR. Core rule `ratchet.decision-as-file` tightens: no citing a replaced or ended decision, checked by the new `checks/check_decisions.py`. A copied row pastes the new text; a row by reference rereads its wording and pins the new sha256. No form changes. New: `checks/secret_scan.py`.
 
 - New, for this repo: `generate.py` fails on a living file that cites a replaced or ended decision by its exact id; decisions, released entries, tests and fixtures stay history ([D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md), [#212](https://github.com/fabian-von-tiedemann/ratchet/pull/212)).
 - New, for this repo: `maintain/start_rules.py` says whether the register adopts every start rule and each one that names a check is built, the sixth criterion for 1.0 ([#214](https://github.com/fabian-von-tiedemann/ratchet/pull/214)).
