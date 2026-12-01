@@ -269,6 +269,47 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 
 **The cases.** Each is a test in [test_secret_scan.py](test_secret_scan.py), with every value built when the test runs and none written there as it would stand: each subtype at its shortest and longest length, one character too short and too long, a letter or digit right before or after, a character outside the alphabet as a boundary, each form of private key and its whole block, the allow list by file, kind and sha256, a stale entry, each way a list is malformed, an absent list, an untracked file, a binary file, a tracked link, a tracked file that is gone, not a work tree, a folder below the top, and the variables of a git hook. The dry runs of the job `base` are in [test_from_base.py](test_from_base.py).
 
+## check_decisions.py
+
+```sh
+python3 checks/check_decisions.py [ROOT] [--decisions DIR] [--exclude PATH]...
+```
+
+A check for `ratchet.decision-as-file`: no living text cites, by its exact id, a decision that a later one replaces or ends, so one agent does not follow the citation while another follows the later decision ([D-2026-11-27-stale-text](../decisions/D-2026-11-27-stale-text.md), point 5). It is the check that `maintain/decisions.py` makes of this repo, for a project's own decisions, and it reads citations with the same code: `maintain/decisions.py` imports it from here. No rule names it yet; the rule follows in its own pull request ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211)).
+
+**What it reads.** ROOT is the top of a git work tree, the current directory by default. DIR is the folder of decision files, `decisions` by default. DIR and each PATH are relative to ROOT, written with `/`, with no empty part, no `.` or `..` part, and not absolute.
+
+- *The decisions.* Each entry of DIR that is a plain file, not a link, named `D-YYYY-MM-DD-<slug>.md` with a date that exists. Any other entry, such as a README or a template, is named as not read and does not fail.
+- *The header.* A decision is read as bytes, strict UTF-8, with CRLF read as LF, in the one form that [templates/DECISION.md](../templates/DECISION.md) writes: line 1 starts with `# `, line 2 is empty, and the header runs from line 3, which is not empty, to the first empty line. Each header line is `- <name>: <value>`, with one space after the colon and no carriage return, and the name is one of `Date`, `Decided by`, `Kind`, `Replaces`, `Amends` and `Ends`, each once. The body is not read, so an example header quoted there passes.
+- *Replaces and Ends.* Only these two are read past their name. Each is `none`, or exact decision ids separated by `; `. A header with neither passes, as one written before 0.17. `Amends` is not read: an amended decision still stands.
+- *Retired.* A decision is retired when another one names it in `Replaces` or `Ends`.
+- *The living files.* Every file git tracks under ROOT, outside DIR and each PATH, that is strict UTF-8 text with no NUL byte. A tracked file that is not, a tracked link, which is not followed, and a submodule are counted or named as not read. This is the coverage, not every tracked file. A PATH matches a tracked path equal to it, or one that starts with it and then `/`, so `--exclude docs/old` still reads `docs/older`.
+- *A citation.* The exact id of a decision, not inside a longer word or a longer id: `D-2026-01-01-a-b` is not a citation of `D-2026-01-01-a`. A backslash before a hyphen, as a generated table escapes it, does not hide one.
+
+**What it claims.** It exits 1, naming each problem, on:
+
+- a header out of its form: line 1 or 2 out of form, a header line of another shape or with another name, a name twice, or a file that ends before the empty line;
+- a `Replaces` or `Ends` of another form, such as `none;`, a lowercase id, a trailing space or a comma, or one that names an id twice;
+- a name of a decision that has no file in DIR, of the decision itself, or of a decision dated after it, and names that form a cycle; two decisions of one day may name each other's way if they form no cycle;
+- each line of a living file that cites a retired decision, with the file, the line, the id and the decision that replaced or ended it.
+
+It exits 2 when it cannot run: ROOT is not the top of a git work tree, DIR or a PATH is out of its form, DIR or any part of the path to it is a link, a DIR given with `--decisions` is missing, a DIR is not a directory, a PATH matches no tracked file, so the list cannot rot, or a decision or a tracked file cannot be read, or a decision is not UTF-8. With no `--decisions` and no folder `decisions`, it says that there are no decision files to read and no citation is checked, and exits 0. It exits 0 otherwise, and its last line names the decisions read, the retired, the files read, the binary files not read and each PATH, after a line for each entry or file not read. It writes nothing.
+
+**Against which threat.** Mistakes and drift, within [the threat model](#the-threat-model): a decision is replaced or ended and a text that cites it is left behind, and a typo in `Replaces` or `Ends` that would retire nothing without a sound. Not someone who means to get past it.
+
+**What it does not claim.**
+
+- A citation in other words, such as "the standing approval", passes.
+- A decision replaced in part is not retired, since `Amends` is not read, so a citation of the part that no longer holds passes.
+- The log form of `ratchet.decision-as-file`, one file of records, is not read.
+- It lints no more of a decision's form than its header: the title, the `Date`, `## Question` and `## Answer` stay the project's own lint.
+- History is read like any other text: a released changelog entry, a test or a fixture that names a retired decision on purpose fails until the project leaves it out with `--exclude`, such as `--exclude CHANGELOG.md`.
+- It does not read a file git does not track, the inside of a submodule, or the history.
+
+**Where it runs in this repo.** [test_check_decisions.py](test_check_decisions.py) runs it on small repos of its own. This repo's own citations are checked by `generate.py --check`, through `maintain/decisions.py`. On this repo's tree, the decisions that carry the status block `generate.py` writes fail its header form, since that block is not in the template.
+
+**The cases.** Each is a test in [test_check_decisions.py](test_check_decisions.py): no folder of decisions; decisions with no fields; a citation of a replaced and of an ended decision, and of the later one; an amended decision cited; a citation in a link, a link definition, code and with escaped hyphens, and a longer id or a glued word that is none; each field of another form, a field twice, an id twice; a name of a decision with no file, of itself, of a later one, a cycle of two and of three, and a pair of one day named one way; entries of DIR that are not decisions; a citation inside DIR; `--exclude` by file and by folder, and `docs/older` beside `docs/old`; an untracked file, a binary file, a file not UTF-8, a file with a NUL byte, a tracked link and a submodule; another DIR; each path out of its form, a link on the path to DIR, a DIR missing or not a directory, an exclusion that matches nothing; a tracked file gone or unreadable, a decision not UTF-8 or unreadable; not a work tree, a folder below the top; each header problem, and an example header in the body with CRLF; that `maintain/decisions.py` reads citations with this code; that a run writes nothing, with bytecode allowed and under `python3 -I`; and each guard, turned off in a copy, turning its case red.
+
 ## No write through a link
 
 ```sh
