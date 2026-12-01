@@ -8,6 +8,7 @@ The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.
 | Rule | Reference check |
 |---|---|
 | ratchet.register-on-top | [checks/check_register.py](check_register.py) |
+| ratchet.decision-as-file | [checks/check_decisions.py](check_decisions.py) |
 | ratchet.irreversible-waits | [checks/tripwire.py](tripwire.py) |
 | ratchet.expected-tests-ran | [checks/expected_tests.py](expected_tests.py) |
 <!-- /generated -->
@@ -275,7 +276,7 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 python3 checks/check_decisions.py [ROOT] [--decisions DIR] [--exclude PATH]...
 ```
 
-A check for `ratchet.decision-as-file`: no living text cites, by its exact id, a decision that a later one replaces or ends, so one agent does not follow the citation while another follows the later decision ([D-2026-11-27-stale-text](../decisions/D-2026-11-27-stale-text.md), point 5). It is the check that `maintain/decisions.py` makes of this repo, for a project's own decisions, and it reads citations with the same code: `maintain/decisions.py` imports it from here. No rule names it yet; the rule follows in its own pull request ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211)).
+A check for `ratchet.decision-as-file`: no living text cites, by its exact id, a decision that a later one replaces or ends, so one agent does not follow the citation while another follows the later decision ([D-2026-11-27-stale-text](../decisions/D-2026-11-27-stale-text.md), point 5). It is the check that `maintain/decisions.py` makes of this repo, for a project's own decisions, and it reads citations with the same code: `maintain/decisions.py` imports it from here. `ratchet.decision-as-file` names it as its reference check ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211)).
 
 **What it reads.** ROOT is the top of a git work tree, the current directory by default. DIR is the folder of decision files, `decisions` by default. DIR and each PATH are relative to ROOT, written with `/`, with no empty part, no `.` or `..` part, and not absolute.
 

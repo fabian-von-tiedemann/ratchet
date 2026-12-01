@@ -1776,7 +1776,7 @@ class PageCount(RepoCopy, unittest.TestCase):
 
     def test_the_page_gives_the_count_of_ratchet_json(self):
         self.assertEqual(lines_that_hold(self.page(), 'id="count"'), [count_line(self.copy)])
-        self.assertIn("the core has 19 rules. 13 describe a check and 6 are text only. Ratchet ships a reference check for 1 "
+        self.assertIn("the core has 19 rules. 13 describe a check and 6 are text only. Ratchet ships a reference check for 2 "
                       "of the 13, and you build the others.", count_line(self.copy))
 
     def test_a_rule_that_gets_a_check_fails_until_generate_moves_the_page(self):
@@ -1793,7 +1793,7 @@ class PageCount(RepoCopy, unittest.TestCase):
         rewrite_ratchet(self.copy, give_a_check)
         new = count_line(self.copy)
         self.assertNotEqual(old, new)
-        self.assertIn("14 describe a check and 5 are text only. Ratchet ships a reference check for 1 of the 14,", new)
+        self.assertIn("14 describe a check and 5 are text only. Ratchet ships a reference check for 2 of the 14,", new)
         self.assert_check_fails("docs/index.html: generated text is out of date or was edited by hand")
         code, output = run("generate.py", root=self.copy, cwd=self.copy)
         self.assertEqual(code, 0, output)
