@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Ratchet is a set of rules for one person with a team of AI coding agents. A way to turn each mistake an agent makes into a check you build. Beta, MIT license.">
-<title>Ratchet: rules for one person with a team of AI coding agents</title>
+<meta name="description" content="Ratchet is a set of rules for one person with a team of AI coding agents. Every rule names the check that catches a breach, and a mistake becomes a check you build. Beta, MIT license.">
+<title>Ratchet: instructions warn, checks catch</title>
 <link rel="icon" href="ratchet-light.svg" type="image/svg+xml">
 <style>
 :root {
@@ -98,7 +98,8 @@ pre code {
   font-size: 1em;
 }
 
-/* The page is one column. The top is a band of its own, and each thing in it keeps to the column. */
+/* The page is one column on a narrow screen. On a wide one the top stands in two columns, and each section has its
+   heading to the left of what it holds. */
 header, main, footer {
   padding: 0 1.25rem;
 }
@@ -108,25 +109,39 @@ header > *, main, footer {
   margin-right: auto;
 }
 
-/* The top: who it is for, what you get, where it stands, and the one thing to do. Behind them, what the dry run prints. */
+/* The top answers three things: who it is for, what they get, and the one thing to do. Beside them, a taste of the
+   result: a register in three rows. */
 header {
-  padding-top: 2.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 3rem;
   border-bottom: 1px solid var(--edge);
   background: var(--box);
 }
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.6rem;
+}
+.top img {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+h1 {
+  font-size: 1.3rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 /* The way to the repo: the mark and the word, in a border of its own. It is a link, and the one button stays the button. */
 .repo {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.45rem 0.95rem;
+  margin-left: auto;
+  padding: 0.35rem 0.85rem;
   border: 2px solid var(--fg);
   border-radius: 2rem;
+  font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -136,32 +151,35 @@ header {
 .mark {
   fill: currentColor;
 }
-h1 {
-  margin-top: 1rem;
-  font-size: 2.75rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+.hero {
+  margin-top: 2.5rem;
 }
-.tagline {
-  margin-top: 0.75rem;
-  font-size: 1.35rem;
-  line-height: 1.35;
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
-.status {
-  margin-top: 0.75rem;
+/* The headline: two short lines, the first in the quieter color. */
+.claim {
+  margin-top: 0.5rem;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.weak {
   color: var(--muted);
 }
-.status strong {
-  color: var(--fg);
+.tagline {
+  margin-top: 1rem;
+  font-size: 1.15rem;
+  line-height: 1.45;
 }
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 1.5rem;
   margin-top: 1.5rem;
 }
-/* The one button is the one thing that is lifted, and the one block of the accent color. */
+/* The one button is the one block of the accent color. */
 .button {
   padding: 0.7rem 1.3rem;
   border-radius: 8px;
@@ -176,132 +194,130 @@ h1 {
   background: var(--fg);
   color: var(--bg);
 }
-.caption {
-  margin-top: 2.5rem;
+.meta {
+  margin-top: 1rem;
   color: var(--muted);
   font-size: 0.9rem;
 }
-/* What the dry run prints. It stands on the edge of the band, half in the next section. */
-.sample {
-  position: relative;
-  margin-top: 0.4rem;
-  margin-bottom: -3rem;
-  border: 1px solid var(--edge);
-  white-space: pre-wrap;
-  font-size: 0.8rem;
-  line-height: 1.55;
+/* The taste: the one example, an instruction beside the check that catches what it only warns about. The instruction
+   is drawn in a broken line, and the check as a solid card, lifted off the band. */
+.taste {
+  margin-top: 2.5rem;
 }
-main {
-  padding-top: 3rem;
-}
-
-/* The story and the values, as values.json holds them. */
-.values p + p, .values p + ul, .values ul + p {
-  margin-top: 0.75rem;
-}
-.story {
-  font-size: 1.35rem;
-  line-height: 1.4;
-}
-.manifesto {
+.example {
+  display: grid;
+  gap: 1rem;
   list-style: none;
-  font-size: 1.2rem;
 }
-.balance {
+.example li {
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px dashed var(--muted);
+  border-radius: 10px;
+}
+.example .caught {
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--fg);
+  background: var(--bg);
+  box-shadow: 0 26px 40px -30px var(--shadow), 0 3px 8px -4px var(--shadow);
+}
+.label {
+  display: block;
+  margin-bottom: 0.3rem;
   color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.example strong {
+  display: block;
+  margin-top: 0.5rem;
 }
 
 /* Each section: a heading, then a few lines. */
-section {
-  margin-top: 3.5rem;
+main > section {
+  margin-top: 4rem;
 }
 h2 {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
   font-size: 1.5rem;
   line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 section p + p {
   margin-top: 0.75rem;
 }
+.next {
+  margin-top: 1rem;
+}
 
-/* The one example: an instruction beside the check that catches what it only warns about. */
-.example {
+/* The problem, as three short lines, and the turn after them. */
+.pains {
   display: grid;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  gap: 1.1rem;
   list-style: none;
 }
-.example li {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--box);
+.pains li {
+  padding-top: 0.8rem;
+  border-top: 2px solid var(--fg);
 }
-.example .caught {
-  border-left: 4px solid var(--fg);
-}
-
-/* The one figure: the ratchet as a wheel with a tooth for each principle, which turns one tooth at a time, and a pawl beside it that
-   rides up each tooth, drops behind it and holds the wheel when it tries to roll back. It is a file of its own, with the colors of this page, --signal and --ink among them, and it stands still for a visitor who asked for less motion. */
-.notch {
+.pains strong {
   display: block;
-  width: 100%;
-  max-width: 22rem;
-  height: auto;
-  margin: 1.25rem 0;
+  font-size: 1.2rem;
+  line-height: 1.3;
 }
-.principles {
-  margin-top: 0;
-}
-.principles ol + p, .principles p + ol {
-  margin-top: 0.75rem;
-}
-.principles li + li {
-  margin-top: 0.35rem;
-}
-.production {
-  margin-top: 1rem;
-}
-.aims {
-  color: var(--muted);
+.turn {
+  margin-top: 1.75rem;
+  font-size: 1.3rem;
+  line-height: 1.4;
 }
 
-/* The numbered lists: the principles, the four steps of how it works, and the three commands. */
-ol {
-  padding-left: 1.75rem;
-}
-ol li {
-  padding-left: 0.25rem;
-}
-ol li::marker {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-weight: 700;
-}
+/* What you get: four cards, each with a link to where the repo shows it. */
 .flow {
-  margin-top: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  padding-left: 0;
+  list-style: none;
 }
-.flow li + li {
-  margin-top: 0.75rem;
+.flow li {
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--box);
+  box-shadow: 0 18px 26px -24px var(--shadow);
+}
+.flow strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.flow a {
+  display: table;
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
 }
 .count {
-  margin-top: 1rem;
+  margin-top: 1.25rem;
   color: var(--muted);
+  font-size: 0.92rem;
 }
-.steps li {
-  margin-top: 1rem;
+
+/* Where it fits: the line on skills. */
+.pair {
+  font-size: 1.3rem;
+  line-height: 1.35;
 }
 
 /* The picker: one radio for each coding agent, drawn as a row of names, over the one prompt. The radio that is checked
-   shows its line: where to paste, and the file that agent reads. With no CSS every line shows. It is a card: the names
-   and the line on top, the prompt below. */
+   shows its line: the file that agent reads. With no CSS every line shows. It is a card: the names and the line on top,
+   the prompt below. */
 .tools {
   min-width: 0;
   margin: 1.25rem 0 0;
   padding: 0.9rem 1rem 1rem;
   border: 1px solid var(--edge);
   border-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 10px 10px 0 0;
   background: var(--box);
 }
 .tools legend {
@@ -344,6 +360,7 @@ ol li::marker {
 .where {
   display: none;
   margin-top: 0.25rem;
+  font-size: 0.95rem;
 }
 #tool-claude-code:checked ~ .for-claude-code,
 #tool-codex:checked ~ .for-codex,
@@ -358,7 +375,8 @@ ol li::marker {
   margin-top: 0;
   padding: 1rem;
   border: 1px solid var(--edge);
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 18px 26px -24px var(--shadow);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 0.82rem;
@@ -371,25 +389,73 @@ ol li::marker {
   color: var(--muted);
   font-size: 0.9rem;
 }
+/* What the dry run prints, and the three commands for a visitor who types them. */
+.dry {
+  margin-top: 2.25rem;
+}
+.sample {
+  border: 1px solid var(--edge);
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
 .own {
   margin-top: 2.25rem;
 }
+ol {
+  padding-left: 1.75rem;
+}
+ol li {
+  padding-left: 0.25rem;
+}
+ol li::marker {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.steps li {
+  margin-top: 0.75rem;
+}
 
-/* What the last command writes, in a new repo and in one with an instruction file of its own. */
-.paths {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
+/* The story and the values, as values.json holds them. They stand under no heading. */
+.values p + p, .values p + ul, .values ul + p {
+  margin-top: 0.75rem;
+}
+.story {
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+.manifesto {
   list-style: none;
+  font-size: 1.15rem;
 }
-.paths li {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--box);
+.manifesto li + li {
+  margin-top: 0.2rem;
 }
-.next {
+.balance {
+  color: var(--muted);
+}
+
+/* The one figure: the ratchet as a wheel with a tooth for each principle, which turns one tooth at a time, and a pawl beside it that
+   rides up each tooth, drops behind it and holds the wheel when it tries to roll back. It is a file of its own, with the colors of this page, --signal and --ink among them, and it stands still for a visitor who asked for less motion. */
+.notch {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  height: auto;
+  margin: 1.25rem 0;
+}
+.principles ol + p, .principles p + ol {
+  margin-top: 0.75rem;
+}
+.principles li + li {
+  margin-top: 0.35rem;
+}
+.production {
   margin-top: 1rem;
+}
+.aims {
+  color: var(--muted);
 }
 
 /* Who stands behind it, and what is not there yet. */
@@ -406,22 +472,78 @@ footer {
   border-top: 1px solid var(--edge);
   color: var(--muted);
 }
-footer p + p {
-  margin-top: 0.5rem;
-}
 
+@media (min-width: 23rem) {
+  .claim {
+    font-size: 2.25rem;
+  }
+}
 @media (min-width: 40rem) {
   header {
-    padding-top: 4rem;
+    padding-top: 1.75rem;
+    padding-bottom: 4rem;
+  }
+  .hero {
+    margin-top: 3.5rem;
+  }
+  .claim {
+    font-size: 3.5rem;
+  }
+  .pains {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.5rem;
+  }
+  .flow, .example {
+    grid-template-columns: 1fr 1fr;
   }
   .sample {
     font-size: 0.88rem;
   }
-  h1 {
-    font-size: 3.5rem;
+}
+@media (min-width: 64rem) {
+  header > *, main, footer {
+    max-width: 62rem;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+    align-items: center;
+  }
+  .hero > * {
+    grid-column: 1;
+  }
+  .hero > .taste {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    margin-top: 0;
   }
   .example {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+  .claim {
+    font-size: 3.1rem;
+  }
+  main > section {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    column-gap: 4rem;
+    margin-top: 5.5rem;
+  }
+  main > section > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  main > section > h2 {
+    position: sticky;
+    top: 2rem;
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    align-self: start;
+    font-size: 1.25rem;
+  }
+  main > .problem > * {
+    grid-column: 1 / span 2;
   }
 }
 </style>
@@ -433,13 +555,88 @@ footer p + p {
 <source media="(prefers-color-scheme: dark)" srcset="ratchet-dark.svg">
 <img src="ratchet-light.svg" width="64" height="64" alt="Ratchet logo">
 </picture>
+<h1>Ratchet</h1>
 <a class="repo" href="https://github.com/fabian-von-tiedemann/ratchet"><svg class="mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg> GitHub</a>
 </nav>
-<h1>Ratchet</h1>
-<p class="tagline"><strong>Rules for one person with a team of AI coding agents.</strong> A way to turn each mistake an agent makes into a check you build, which goes red the next time.</p>
-<p class="status"><strong>Beta.</strong> Before 1.0, a new version may change the form of your register, and the <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/CHANGELOG.md">changelog</a> says what to do.</p>
-<p class="actions"><a class="button" href="#start-here">Try it on your repo</a> <a href="https://github.com/fabian-von-tiedemann/ratchet">Star or watch it on GitHub</a></p>
-<p class="caption">From an empty repo’s dry run, which writes nothing:</p>
+<section class="hero">
+<p class="eyebrow">For one person with a team of AI coding agents</p>
+<p class="claim"><span class="weak">Instructions warn.</span><br>Checks catch.</p>
+<p class="tagline">Ratchet is a set of rules for a repo that agents build. Each rule names the check that catches a breach, or says it is only text.</p>
+<p class="actions"><a class="button" href="#start-here">Try it on your repo</a></p>
+<p class="meta">Beta. MIT license. Needs Python 3.9 or later and git, nothing else.</p>
+<section class="taste">
+<ul class="example">
+<li><span class="label">An instruction</span> <code>AGENTS.md</code> says “Never commit secrets.” <strong>An agent commits a key anyway.</strong></li>
+<li class="caught"><span class="label">A check</span> Ratchet’s rule <code>ratchet.no-secrets</code> names a secret scan in every pull request. <strong>Made required, it blocks the merge when it flags the key.</strong></li>
+</ul>
+</section>
+</section>
+</header>
+<main>
+<section class="problem">
+<ul class="pains">
+<li><strong>The agent forgets.</strong> Every session starts from nothing.</li>
+<li><strong>The agent says “done”.</strong> With confidence, whether or not anything ran.</li>
+<li><strong>The instruction file grows.</strong> And the same mistake comes back.</li>
+</ul>
+<p class="turn"><strong>Instructions are not enough.</strong> A check is red when the rule is broken, whether or not anyone remembered it.</p>
+</section>
+<section>
+<h2 id="what-you-get">What you get</h2>
+<ol class="flow">
+<li><strong>One list of what governs your repo.</strong> The register: every rule in force, Ratchet’s and your own, in one file. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/REGISTER.md">Ratchet's own register</a></li>
+<li><strong>Rules you do not have to write.</strong> Each names the check that catches it, or says “text only” and why. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md">The rules</a></li>
+<li><strong>Scripts to start, map and upgrade.</strong> For a new repo, for rules you already have, and for each new version. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/checks/README.md">The scripts and reference checks</a></li>
+<li><strong>Mistakes that come back red.</strong> When something slips, you turn it into a check with a case it fails on. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SELF-IMPROVEMENT.md#the-loop">The loop</a></li>
+</ol>
+<p id="count" class="count"><strong>Ratchet today:</strong> the core has 19 rules. 13 describe a check and 6 are text only. Ratchet ships a reference check for 2 of the 13, and you build the others.</p>
+</section>
+<section>
+<h2 id="where-it-fits">Where it fits</h2>
+<p class="pair"><strong>Skills say how to do the work. Ratchet says what must hold, and names the check that sees it.</strong></p>
+<p>Keep the skills you use: Ratchet installs none.</p>
+<p id="sources" class="count"><strong>Kept current:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#sources">5 pinned sources</a>, google/elephant-goldfish-model (Apache-2.0), mattpocock/skills (MIT), pstack (MIT), obra/superpowers (MIT) and sprocketlab/slop-code-bench (MIT). Each pin is a commit. A daily watch opens an issue when one moves.</p>
+<p>Not a style guide, a skill pack, a spec workflow or an agent. Ratchet holds no opinion on how your code looks.</p>
+</section>
+<section>
+<h2 id="start-here">Start here</h2>
+<p><strong>Paste one prompt into your coding agent, in your git repo.</strong> It fetches Ratchet into <code>.ratchet</code>, shows you a dry run, and stops before anything else is written.</p>
+<fieldset class="tools">
+<legend>Your coding agent</legend>
+<input type="radio" name="tool" id="tool-claude-code" checked="checked">
+<label for="tool-claude-code">Claude Code</label>
+<input type="radio" name="tool" id="tool-codex">
+<label for="tool-codex">Codex</label>
+<input type="radio" name="tool" id="tool-gemini-cli">
+<label for="tool-gemini-cli">Gemini CLI</label>
+<input type="radio" name="tool" id="tool-cursor">
+<label for="tool-cursor">Cursor</label>
+<input type="radio" name="tool" id="tool-copilot">
+<label for="tool-copilot">GitHub Copilot</label>
+<input type="radio" name="tool" id="tool-other">
+<label for="tool-other">Other</label>
+<p class="where for-claude-code">Claude Code reads <code>CLAUDE.md</code>: <code>init.py</code> sees that file and never changes it. In a new repo, <code>init.py</code> writes one that points at <code>AGENTS.md</code>.</p>
+<p class="where for-codex">Codex reads <code>AGENTS.md</code>: <code>init.py</code> sees that file and never changes it.</p>
+<p class="where for-gemini-cli">Gemini CLI reads <code>GEMINI.md</code>: <code>init.py</code> sees that file and never changes it.</p>
+<p class="where for-cursor">Cursor reads <code>.cursor/rules</code>, which <code>init.py</code> does not see: if your rules stand there, <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">take inventory first</a>.</p>
+<p class="where for-copilot">Copilot reads <code>.github/copilot-instructions.md</code>: <code>init.py</code> sees that file and never changes it.</p>
+<p class="where for-other">Another agent that can run commands in your repo: the same prompt.</p>
+</fieldset>
+<pre id="prompt" class="prompt">
+Set up Ratchet in this git repo. Work in the repo's root.
+
+1. Fetch Ratchet at its released tag into .ratchet:
+   git clone --branch v0.17 https://github.com/fabian-von-tiedemann/ratchet .ratchet
+2. Run the dry run, which writes nothing, and show me all of its output:
+   python3 .ratchet/checks/init.py --check
+3. Stop there. Tell me which of the two paths init.py takes here: a new repo, or adopt mode, for a repo with an instruction file of its own. Ask me before you run anything that writes: init.py, or init.py with --adopt.
+4. When I have said yes, follow .ratchet/STARTING.md, one step at a time.
+5. If init.py wrote AGENTS.md and you do not read it, say how to make you.
+
+Do not commit, push, or make a check required without asking me first.
+</pre>
+<p class="hint">It has been tried in Claude Code and Codex, not in the others: <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">tell us how it went</a>.</p>
+<p class="dry">The dry run, in an empty repo:</p>
 <pre class="sample">$ python3 .ratchet/checks/init.py --check
 would write .github/workflows/ratchet.yml
 would write AGENTS.md
@@ -448,8 +645,16 @@ would write register.json
 would write REGISTER.md
 would write .gitignore
 init: --check. Nothing was written: 6 file(s) would be written, 0 files left as they are</pre>
-</header>
-<main>
+<p class="own">Or by hand, in your repo’s root:</p>
+<ol class="steps">
+<li>
+<pre><code>git clone --branch v0.17 https://github.com/fabian-von-tiedemann/ratchet .ratchet</code></pre>
+</li>
+<li><pre><code>python3 .ratchet/checks/init.py --check</code></pre></li>
+<li><pre><code>python3 .ratchet/checks/init.py</code></pre></li>
+</ol>
+<p class="next"><code>init.py</code> never overwrites a file. Rules and checks of your own already? <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">Map them first</a>. Then: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/STARTING.md">what to do next</a>.</p>
+</section>
 <section id="values" class="values">
 <p class="story"><em>Agile was written for a team of people. Ratchet is for one person with a team of agents, who work fast, forget everything between sessions and say "done" with confidence.</em></p>
 <p class="lead"><strong>We value:</strong></p>
@@ -484,84 +689,12 @@ init: --check. Nothing was written: 6 file(s) would be written, 0 files left as 
 </ol>
 <p class="aims"><em>These are aims. Ratchet's rules say which of them a check can see.</em></p>
 </section>
-<p class="next">Each comes with a question to ask when no rule fits: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#the-principles">the principles in full</a>.</p>
-</section>
-<section>
-<h2 id="how-it-works">How it works</h2>
-<p><strong>Instructions are not enough.</strong></p>
-<ul class="example">
-<li><strong>An instruction:</strong> <code>AGENTS.md</code> says “Never commit secrets.” An agent commits a key anyway.</li>
-<li class="caught"><strong>A check:</strong> <code>ratchet.no-secrets</code> names a secret scan in every pull request. Made required, it blocks the merge when it flags the key.</li>
-</ul>
-<p class="next">Ratchet ships no scanner: you build or adopt it.</p>
-<ol class="flow">
-<li><strong>A rule goes in your register,</strong> copied from Ratchet or your own. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/REGISTER.md">Ratchet's own register</a></li>
-<li><strong>It names what catches it:</strong> a check you build, or “text only” and why. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md">The rules</a></li>
-<li><strong>When something slips, a built check goes red on it,</strong> where it runs. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/checks/README.md">The reference checks</a></li>
-<li><strong>Each failure turns it one notch tighter:</strong> a new check or fixture. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SELF-IMPROVEMENT.md#the-loop">The loop</a></li>
-</ol>
-<p id="count" class="count"><strong>Ratchet today:</strong> the core has 19 rules. 13 describe a check and 6 are text only. Ratchet ships a reference check for 2 of the 13, and you build the others.</p>
-<p id="sources" class="count"><strong>Kept current:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#sources">5 pinned sources</a>, google/elephant-goldfish-model (Apache-2.0), mattpocock/skills (MIT), pstack (MIT), obra/superpowers (MIT) and sprocketlab/slop-code-bench (MIT). Each pin is a commit. A daily watch opens an issue when one moves.</p>
-</section>
-<section>
-<h2 id="start-here">Start here</h2>
-<p><strong>Paste one prompt into your coding agent, in your git repo.</strong> The agent fetches Ratchet into <code>.ratchet</code>, shows you the dry run, and stops before anything else is written.</p>
-<fieldset class="tools">
-<legend>Your coding agent</legend>
-<input type="radio" name="tool" id="tool-claude-code" checked="checked">
-<label for="tool-claude-code">Claude Code</label>
-<input type="radio" name="tool" id="tool-codex">
-<label for="tool-codex">Codex</label>
-<input type="radio" name="tool" id="tool-gemini-cli">
-<label for="tool-gemini-cli">Gemini CLI</label>
-<input type="radio" name="tool" id="tool-cursor">
-<label for="tool-cursor">Cursor</label>
-<input type="radio" name="tool" id="tool-copilot">
-<label for="tool-copilot">GitHub Copilot</label>
-<input type="radio" name="tool" id="tool-other">
-<label for="tool-other">Other</label>
-<p class="where for-claude-code">Paste it into Claude Code, started in your repo’s root. Claude Code reads <code>CLAUDE.md</code>: <code>init.py</code> sees that file and never changes it. In a new repo, <code>init.py</code> writes one that points at <code>AGENTS.md</code>.</p>
-<p class="where for-codex">Paste it into Codex, started in your repo’s root. Codex reads <code>AGENTS.md</code>: <code>init.py</code> sees that file and never changes it.</p>
-<p class="where for-gemini-cli">Paste it into Gemini CLI, started in your repo’s root. Gemini CLI reads <code>GEMINI.md</code>: <code>init.py</code> sees that file and never changes it.</p>
-<p class="where for-cursor">Paste it into Cursor’s agent, with your repo open. Cursor reads <code>.cursor/rules</code>, which <code>init.py</code> does not see: if your rules stand there, <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">take inventory first</a>.</p>
-<p class="where for-copilot">Paste it into Copilot’s agent mode, with your repo open. Copilot reads <code>.github/copilot-instructions.md</code>: <code>init.py</code> sees that file and never changes it.</p>
-<p class="where for-other">Another agent that can run commands in your repo: the same prompt.</p>
-</fieldset>
-<pre id="prompt" class="prompt">
-Set up Ratchet in this git repo. Work in the repo's root.
-
-1. Fetch Ratchet at its released tag into .ratchet:
-   git clone --branch v0.17 https://github.com/fabian-von-tiedemann/ratchet .ratchet
-2. Run the dry run, which writes nothing, and show me all of its output:
-   python3 .ratchet/checks/init.py --check
-3. Stop there. Tell me which of the two paths init.py takes here: a new repo, or adopt mode, for a repo with an instruction file of its own. Ask me before you run anything that writes: init.py, or init.py with --adopt.
-4. When I have said yes, follow .ratchet/STARTING.md, one step at a time.
-5. If init.py wrote AGENTS.md and you do not read it, say how to make you.
-
-Do not commit, push, or make a check required without asking me first.
-</pre>
-<p class="hint">One click selects the whole prompt. It has been tried in Claude Code and Codex, not in the others: <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">tell us how it went</a>.</p>
-<p class="own">Or type the three commands yourself, in your repo’s root:</p>
-<ol class="steps">
-<li>Fetch Ratchet.
-<pre><code>git clone --branch v0.17 https://github.com/fabian-von-tiedemann/ratchet .ratchet</code></pre>
-</li>
-<li>See what it writes. This writes nothing.
-<pre><code>python3 .ratchet/checks/init.py --check</code></pre>
-</li>
-<li>Write it.
-<pre><code>python3 .ratchet/checks/init.py</code></pre>
-</li>
-</ol>
-<ul class="paths">
-<li><strong>A new repo:</strong> <code>init.py</code> writes <code>AGENTS.md</code>, your register and a workflow that checks it on every pull request.</li>
-<li><strong>A repo with <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, <code>.github/copilot-instructions.md</code> or <code>.claude/CLAUDE.md</code>:</strong> with <code>--adopt</code>, <code>init.py</code> writes a register that points at your wording, and never changes that file. Rules in another form, such as <code>.cursor/rules</code>: <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/TRYING.md">take inventory first</a>.</li>
-</ul>
-<p class="next">Require the check with branch protection on your host. <code>init.py</code> never overwrites a file. <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/STARTING.md">What to do next</a></p>
+<p class="next"><a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#the-principles">The principles in full</a></p>
 </section>
 <section>
 <h2 id="behind-it">Who is behind it</h2>
 <ul class="facts">
+<li><strong>Beta.</strong> Before 1.0, a version may change the form of your register, and the <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/CHANGELOG.md">changelog</a> says what to do.</li>
 <li><strong>License:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/LICENSE">MIT</a>.</li>
 <li><strong>Maintainer:</strong> one person, <code>fabian-von-tiedemann</code> on GitHub, with a team of AI coding agents.</li>
 <li><strong>Questions and reports:</strong> <a href="https://github.com/fabian-von-tiedemann/ratchet/issues">an issue on GitHub</a>. A security fault goes in <a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/SECURITY.md">a private report</a>.</li>

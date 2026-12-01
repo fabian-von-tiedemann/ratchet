@@ -54,20 +54,20 @@ repo, not a reference check. The test reads the page strictly and fails on what 
 - the colors are a palette of custom properties, one for light and one for dark, and each pair of text and
   background in it has a contrast ratio of at least 4.5 (WCAG 2, level AA). No other hex color is written.
 - every command on the page, a line of a <pre><code> block, is a line of a code block marked sh in README.md
-- each step of how Ratchet works, an item of the one <ol class="flow">, links to where the repo shows it
+- each thing the page says you get, an item of the one <ol class="flow">, links to where the repo shows it
 - what the one example says of its rule is what ratchet.json holds: each key the page names in <code> is a rule, the
   rule of the example names a secret scan in every PR, and while the page says Ratchet ships no scanner, the rule has
   no reference check
 - the watch that the line of the sources calls daily is one schedule of one run a day in
   .github/workflows/watch-sources.yml, which runs maintain/watch_sources.py on sources.json
-- what the top of the page says of the project is what the repo holds: the sample of the dry run, the one
+- what the page says of the project is what the repo holds: the sample of the dry run, the one
   <pre class="sample">, is the command of README.md and lines that checks/init.py --check prints in an empty repo,
   at the tag the page's clone command fetches, or at the head in the release of that version (the test is in
   test_init.py); while the page says "Before 1.0", the version of ratchet.json is below 1.0; and
   while it says the license is MIT, LICENSE starts "MIT License"
 - the figure moves only as the page may: its animation stands in the query for no preference, so it is still for a
   visitor who asked for less motion, and the wheel turns one tooth for each principle, at the angle of one tooth
-- the page is short: under 1100 words outside the CSS, with one h1 and four h2, and one link of the class button
+- the page is short: under 1100 words outside the CSS, with one h1 and five h2, and one link of the class button
 - the principles, the one <section id="principles">, are the titles of the principles of ratchet.json, in order, in
   lists numbered from 1 on, with the two lines values.json gives around them, and the figure has one numbered tooth
   for each principle. The test reads the section and the figure itself, and does not ask generate.py
@@ -196,16 +196,17 @@ PAGE_KEY = re.compile(r"<code>(ratchet\.[a-z0-9-]+)</code>")
 WATCH = ".github/workflows/watch-sources.yml"
 WATCH_CRON = re.compile(r'    - cron: "(?:[0-9]|[1-5][0-9]) (?:[0-9]|1[0-9]|2[0-3]) \* \* \*"\Z')
 WATCH_RUN = "        run: python3 maintain/watch_sources.py --data sources.json"
-# The list whose items the test reads one by one: the steps of how Ratchet works.
+# The list whose items the test reads one by one: what the page says you get, four things.
 ITEM_LISTS = {"ol": "flow"}
 CONTRAST = 4.5
 # The page is short: fewer words than this outside the CSS, these headings, and one link of the class button, the one
 # thing to do (D-2026-11-24-landing-page-pass). The cap was 450, then 400, then 560 before the principles were listed,
-# then 780 before the picker and the prompt (D-2026-11-25-prompt-per-tool).
+# then 780 before the picker and the prompt (D-2026-11-25-prompt-per-tool). There were four h2 before the page was
+# built around what Ratchet is for (D-2026-12-01-landing-page-concept).
 WORDS = 1100
-HEADINGS = [1, 2, 2, 2, 2]
+HEADINGS = [1, 2, 2, 2, 2, 2]
 BUTTON = '<a class="button" href="#start-here">Try it on your repo</a>'
-# What the top of the page says of the project, each tied to what the repo holds.
+# What the page says of the project, each tied to what the repo holds.
 BEFORE_ONE = "Before 1.0"
 LICENSED = '<strong>License:</strong> <a href="%s/blob/main/LICENSE">MIT</a>.' % REPO
 SAMPLE = re.compile(r'<pre class="sample">([^<>]*)</pre>')
@@ -1080,7 +1081,7 @@ PAGE_CHANGES = (
     ("fragment on a file", 'href="#start-here"', 'href="ratchet-light.svg#logo"',
      ("the link 'ratchet-light.svg#logo'", "only a link to a page in docs/ may have a fragment")),
     # The second start-here is one a link names, so the link would lead to either.
-    ("id twice", '<h2 id="how-it-works">', '<h2 id="start-here">', "ids that stand more than once: start-here"),
+    ("id twice", '<h2 id="what-you-get">', '<h2 id="start-here">', "ids that stand more than once: start-here"),
     ("main left open", "</main>", "", "</body> does not close the element that is open, <main>"),
     ("closed out of order", "<h1>Ratchet</h1>", "<h1><em>Ratchet</h1></em>", "</h1> does not close the element that is open, <em>"),
     ("closed but not open", "<h1>Ratchet</h1>", "<h1>Ratchet</h1></p>", "</p> does not close"),
@@ -1241,14 +1242,14 @@ class Page(RepoCopy, unittest.TestCase):
         for words in (FETCH % released, "python3 .ratchet/checks/init.py --check", "python3 .ratchet/checks/init.py</code>",
                       REPO + "/releases/latest", REPO + "/blob/main/LICENSE", 'href="%s"' % REPO,
                       "<h2 id=\"start-here\">Start here</h2>", "prefers-color-scheme: dark", '<section id="values" class="values">',
-                      '<h2 id="how-it-works">How it works</h2>', REPO + "/blob/main/RATCHET.md#the-principles",
+                      '<h2 id="what-you-get">What you get</h2>', REPO + "/blob/main/RATCHET.md#the-principles",
                       REPO + "/blob/main/README.md", REPO + "/blob/main/STARTING.md", REPO + "/blob/main/TRYING.md",
                       '<a class="repo" href="%s"><svg class="mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true">' % REPO,
                       "</path></svg> GitHub</a>", '<h2 id="the-principles">The principles</h2>',
                       BUTTON, "<strong>Beta.</strong> " + BEFORE_ONE, REPO + "/blob/main/CHANGELOG.md", LICENSED,
                       'href="%s/issues"' % REPO, REPO + "/blob/main/SECURITY.md", "<strong>Planned:</strong>",
                       "<strong>Maintainer:</strong> one person, <code>fabian-von-tiedemann</code> on GitHub",
-                      "<code>ratchet.no-secrets</code> names a secret scan in every pull request", EXAMPLE_NOT_SHIPPED,
+                      "<code>ratchet.no-secrets</code> names a secret scan in every pull request",
                       'id="sources"', '<fieldset class="tools">', PROMPT_OPEN,
                       "Do not commit, push, or make a check required without asking me first.",
                       "It has been tried in Claude Code and Codex, not in the others"):
@@ -1261,7 +1262,8 @@ class Page(RepoCopy, unittest.TestCase):
         for old, new, message in (("<h1>Ratchet</h1>", "<h1>Ratchet</h1>" + "<p>%s</p>" % " ".join(["word"] * 30), "words outside its CSS"),
                                   ('<h2 id="behind-it">Who is behind it</h2>', "<p>Who is behind it</p>", "its headings are"),
                                   ("</main>", "<section><h2>One more</h2></section></main>", "its headings are"),
-                                  ('<a href="%s">Star' % REPO, '<a class="button" href="%s">Star' % REPO, "of the class button"),
+                                  ('<a href="%s/blob/main/LICENSE">' % REPO, '<a class="button" href="%s/blob/main/LICENSE">' % REPO,
+                                   "of the class button"),
                                   (BUTTON, '<a href="#start-here">Try it on your repo</a>', "of the class button")):
             with self.subTest(new=new):
                 self.setUp()
@@ -2017,6 +2019,12 @@ class PageExample(RepoCopy, unittest.TestCase):
                                 (shipped, 'says "Ratchet ships no scanner", and ratchet.no-secrets has a reference check')):
             with self.subTest(change=change.__name__):
                 self.setUp()
+                if change is shipped:
+                    # The page no longer says this, since checks/secret_scan.py is a scan. The guard stays for a page
+                    # that says it again, so the case writes the line first.
+                    self.assertNotIn(EXAMPLE_NOT_SHIPPED, self.page())
+                    self.change("</main>", "<p>%s.</p>\n</main>" % EXAMPLE_NOT_SHIPPED)
+                    self.assertEqual(page_problems(self.copy), [])
                 path = os.path.join(self.copy, "ratchet.json")
                 with open(path, encoding="utf-8") as handle:
                     data = json.load(handle)
@@ -2352,12 +2360,13 @@ class PageValues(RepoCopy, unittest.TestCase):
                          ("with confidence.</em></p>", "with confidence.</em></p><p>KEEP THIS</p>"),
                          ("<strong>We value:</strong></p>", "<strong>We value:</strong> <em>all of it</em></p>"),
                          ("<li><strong>Written decisions</strong>", "<li><strong>Written</strong> <strong>decisions</strong>"),
-                         # A list item without " over ", which the generator never writes (round 2 of #143).
-                         ("</ul>", "<li><strong>Handwritten note</strong></li>\n</ul>"),
+                         # A list item without " over ", which the generator never writes (round 2 of #143). The list
+                         # of the values is named by the line after it, since other lists stand before it on the page.
+                         ("</ul>\n<p class=\"balance\">", "<li><strong>Handwritten note</strong></li>\n</ul>\n<p class=\"balance\">"),
                          # A line of a form the generator writes, with a reference it never writes (round 3 of #143).
-                         ("</ul>", "</ul>\n<p class=\"balance\">Copyright &copy; contributors</p>"),
+                         ("</ul>\n<p class=\"balance\">", "</ul>\n<p class=\"balance\">Copyright &copy; contributors</p>\n<p class=\"balance\">"),
                          # The same with a character values.json refuses, which the generator never writes (round 4).
-                         ("</ul>", "</ul>\n<p class=\"balance\">Copyright \u00a9 contributors</p>")):
+                         ("</ul>\n<p class=\"balance\">", "</ul>\n<p class=\"balance\">Copyright \u00a9 contributors</p>\n<p class=\"balance\">")):
             with self.subTest(new=new):
                 self.setUp()
                 before = self.page().replace(old, new, 1)
@@ -2368,11 +2377,14 @@ class PageValues(RepoCopy, unittest.TestCase):
                 self.assertNotIn("wrote docs/index.html", output)
                 self.assertEqual(self.page(), before)
         # Without the line that closes the section, the next </section> on the page is not its end: what stands before
-        # it is not a line the generator writes, and nothing is written over.
+        # it is not a line the generator writes, and nothing is written over. The line is taken out where it stands,
+        # since other sections close before it on the page.
         self.setUp()
         text = self.page()
-        end = text.index("</section>", text.index(start))
-        self.change(text[end:end + len("</section>\n")], "")
+        end = text.index("</section>\n", text.index(start))
+        with open(os.path.join(self.copy, DOCS, PAGE), "w", encoding="utf-8", newline="") as handle:
+            handle.write(text[:end] + text[end + len("</section>\n"):])
+        self.assertEqual(self.page().count("</section>"), text.count("</section>") - 1)
         self.assert_check_fails(self.form)
 
     def test_an_indented_section_passes(self):
