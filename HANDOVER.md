@@ -32,11 +32,8 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 
 By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md) and [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md):
 
-1. The first pull request of the secret scan for `ratchet.no-secrets`.
-2. The friction of #221, before any new check: the version in TRYING.md, the false missing paths of `inventory.py`, then the map's status "in part" and a rule held outside the repo.
-3. Point 5 of [D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md): the check of citations to adopters, by #211.
-4. A tried recipe.
-5. Questions for the maintainer (Q): #170, and what counts as the first red check in the map-only mode.
-6. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
+1. A tried recipe.
+2. Questions for the maintainer (Q): #170, and what counts as the first red check in the map-only mode.
+3. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
 
-After that: the checks #73 and #74, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox trial in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md).
+After that: the second pull request of the secret scan, every night and over the history, the checks #73 and #74, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox trial in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md).
