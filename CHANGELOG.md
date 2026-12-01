@@ -2,7 +2,7 @@
 
 ## 0.18 (unreleased)
 
-In short: the core rule `ratchet.protected-main` now lets a sole owner bypass a red required check, only when merging a PR. An adopter pastes the new text or pins the new sha256. No form changes. A new check, `checks/secret_scan.py`, scans tracked files for keys and tokens. This repo's `generate.py`, and the new `checks/check_decisions.py`, fail on citing a replaced decision.
+In short: `ratchet.protected-main` now lets a sole owner bypass a red required check when merging a PR, and `ratchet.decision-as-file` forbids citing a replaced or ended decision, with a new check, `checks/check_decisions.py`. An adopter pastes both new texts, or rereads and pins them. No form changes. `checks/secret_scan.py` scans tracked files for keys and tokens.
 
 - New, for this repo: `generate.py` fails on a living file that cites a replaced or ended decision by its exact id; decisions, released entries, tests and fixtures stay history ([D-2026-11-27-stale-text](decisions/D-2026-11-27-stale-text.md), [#212](https://github.com/fabian-von-tiedemann/ratchet/pull/212)).
 - New, for this repo: `maintain/start_rules.py` says whether the register adopts every start rule and each one that names a check is built, the sixth criterion for 1.0 ([#214](https://github.com/fabian-von-tiedemann/ratchet/pull/214)).
@@ -14,10 +14,11 @@ In short: the core rule `ratchet.protected-main` now lets a sole owner bypass a 
 - `TRYING.md`'s example map says `"ratchet": "0.17"` again, the version that README's command fetches, not the unreleased 0.18; `generate.py --check` now holds it to that tag, so a release moves both ([#221](https://github.com/fabian-von-tiedemann/ratchet/issues/221), [#224](https://github.com/fabian-von-tiedemann/ratchet/pull/224)).
 - `checks/inventory.py` counts a prefix in a table written without outer pipes as a table name, and a placeholder name such as `decisions/NNNN-title.md` apart, not as missing ([#221](https://github.com/fabian-von-tiedemann/ratchet/issues/221), [#225](https://github.com/fabian-von-tiedemann/ratchet/pull/225)).
 - `map.py` takes a third status, `in part`, and an optional field `outside` that names what holds a rule outside the repo; a map that uses neither prints what it printed before ([#221](https://github.com/fabian-von-tiedemann/ratchet/issues/221), [#227](https://github.com/fabian-von-tiedemann/ratchet/pull/227)).
-- New: `checks/check_decisions.py` fails on a tracked text file that cites, by its exact id, a decision a later one replaces or ends, and `maintain/decisions.py` reads citations with its code; no rule names it yet ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211), [#229](https://github.com/fabian-von-tiedemann/ratchet/pull/229)).
+- New: `checks/check_decisions.py` fails on a tracked text file that cites, by its exact id, a decision a later one replaces or ends, and `maintain/decisions.py` reads citations with its code ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211), [#229](https://github.com/fabian-von-tiedemann/ratchet/pull/229)).
+- Core rule `ratchet.decision-as-file` tightens: text in force cites no replaced or ended decision, and `checks/check_decisions.py` checks it. Paste the new text, or reread your row's own wording, update it, then pin the new sha256 ([#211](https://github.com/fabian-von-tiedemann/ratchet/issues/211), [#230](https://github.com/fabian-von-tiedemann/ratchet/pull/230)).
 
 <!-- generated:count -->
-Ratchet 0.18, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 1 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
+Ratchet 0.18, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
 <!-- /generated -->
 
 ## 0.17 (2026-11-28)

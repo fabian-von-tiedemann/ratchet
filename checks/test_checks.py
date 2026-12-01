@@ -1638,6 +1638,12 @@ class GeneratedText(RepoCopy, unittest.TestCase):
         self.append("README.md", "\n[Missing source][missing]\n\n[missing]: checks/does-not-exist.py\n")
         self.assert_check_fails("the link to checks/does-not-exist.py leads nowhere")
 
+    def test_a_reference_check_that_is_not_there_fails(self):
+        # #211: a rule's ratchet names its reference check, and registry.validate fails when the file it names is missing.
+        self.edit("ratchet.json", '"reference_check": "checks/check_decisions.py"',
+                  '"reference_check": "checks/check_decisions_gone.py"')
+        self.assert_check_fails("the reference check checks/check_decisions_gone.py does not exist")
+
     def test_the_links_to_the_reference_checks_lead_somewhere(self):
         # The table stands in checks/README.md alone, which the README links to, so each link is relative to checks/.
         for name in (os.path.join("checks", "README.md"),):

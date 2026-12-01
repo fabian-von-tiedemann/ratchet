@@ -896,14 +896,24 @@ class Triage(RepoCopy, FixtureTest):
         # D-2026-11-22-second-redraw, L2: a decision may be a record in one log the project names. The id form, the
         # verbatim question and answer, and a strict lint of the form chosen all stay. This repo keeps one file each.
         rule = self.by_key["ratchet.decision-as-file"]
-        self.assertEqual((rule["status"], rule["enforcement"]), ("core", "enforced"))
-        # Word for word, the rule as step 8 wrote it under L2, and the ratchet naming what the lint reads of a log's record.
+        # #211: checks/check_decisions.py is its reference check, and registry.validate fails when that file is missing.
+        self.assertEqual((rule["status"], rule["enforcement"], rule["reference_check"]),
+                         ("core", "enforced", "checks/check_decisions.py"))
+        # Word for word, the rule as step 8 wrote it under L2, with the sentence of #211 on citing a retired decision, and
+        # the ratchet naming what the lint reads of a log's record, then what checks/check_decisions.py does and does not.
         self.assertEqual(rule["rule"],
                          "Each decision by the owner is written with the question and the answer verbatim and an id of the form "
-                         "`D-YYYY-MM-DD-<slug>`, as a file of its own or as a record in one log the project names.")
+                         "`D-YYYY-MM-DD-<slug>`, as a file of its own or as a record in one log the project names. A decision "
+                         "names each earlier one it replaces, amends or ends, and text in force does not cite one that a later "
+                         "decision replaces or ends.")
         self.assertEqual(rule["ratchet"],
                          "Check: a strict lint of the form chosen, each decision file's name and format or each record's id and "
-                         "format in the log")
+                         "format in the log. For decision files in the form of `templates/DECISION.md`, "
+                         "`checks/check_decisions.py` fails on a tracked file of strict UTF-8 text with no NUL byte, outside the "
+                         "decisions and the paths the project excludes, that cites by its exact id a decision that a later one "
+                         "names in `Replaces` or `Ends`. It skips tracked links and reads no submodule and no log, checks no citation "
+                         "when the folder of decisions is missing, and does not read `Amends`, so a citation of an amended part "
+                         "passes. It does not see a citation in other words, or a relation that nobody writes down")
         adopted = dict((item["key"], item) for item in self.register["adopted"])
         # D-2026-11-27-stale-text, point 2: the base's generate.py --check reads the names and the format of every
         # decision, from the pull request after the one that built it, and fails on the seeded folders of test_decisions.
@@ -918,6 +928,14 @@ class Triage(RepoCopy, FixtureTest):
                       "a status line that is missing, stale or edited by hand", "`checks/fixtures/decisions/`",
                       "It does not see a relation that nobody writes down"):
             self.assertIn(words, where)
+        # #211: this repo checks its own living files for a citation of a retired decision with generate.py --check, and
+        # does not run checks/check_decisions.py on itself, whose header form its status blocks do not follow.
+        self.assertIn("This repo checks its own living files, as `maintain/README.md` lists them, for a citation of a decision "
+                      "that a later one replaces or ends with the same `maintain/generate.py --check`, which `base` runs from the "
+                      "base branch and which reads citations with the code of `checks/check_decisions.py`, and it fails on the "
+                      "cases in `checks/test_citations.py`. This repo does not run `checks/check_decisions.py` on itself, because "
+                      "its decision files hold the status block that `generate.py` writes, which the form of "
+                      "`templates/DECISION.md` does not have.", where)
         # Every entry of decisions/, not only the .md files (the review at 18d1ce8), as the where says.
         self.assertTrue(os.listdir(os.path.join(ROOT, "decisions")))
         self.assertEqual(decision_name_problems(os.path.join(ROOT, "decisions")), [])
