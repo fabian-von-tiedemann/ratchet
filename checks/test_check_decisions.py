@@ -334,6 +334,25 @@ class Headers(Repo):
         self.assertHeader("# %s: x\n\n- Date: 2030-02-01\n- Ends: none\n" % NEW,
                           "decisions/%s.md: the file ends before the empty line that ends the header" % NEW)
 
+    def test_21_an_empty_line_3_fails(self):
+        # Review of #229: a second empty line after the title ended an empty header, and the Replaces below it was read
+        # as body, so the old decision was not retired and its citation passed.
+        self.decisions((OLD, {}))
+        self.write({"AGENTS.md": "See %s.\n" % OLD})
+        self.assertHeader("# %s: x\n\n\n- Date: 2030-02-01\n- Replaces: %s\n\n## Question\n" % (NEW, OLD),
+                          "decisions/%s.md: line 3 is empty, and the header starts on line 3" % NEW)
+
+    def test_21_a_carriage_return_alone_in_the_header_fails(self):
+        # Review of #229: a carriage return alone joined a Replaces to the line before it, which is not read.
+        self.decisions((OLD, {}))
+        self.write({"AGENTS.md": "See %s.\n" % OLD})
+        self.assertHeader("# %s: x\n\n- Date: 2030-02-01\r- Replaces: %s\n\n## Question\n" % (NEW, OLD),
+                          'decisions/%s.md: line 3: each line of the header is "- <name>: <value>"' % NEW)
+
+    def test_21_both_fields_out_of_form_are_each_named(self):
+        self.decisions((OLD, {}), (NEW, {"Replaces": "x", "Ends": "y"}))
+        self.assertCheck(1, "decisions/%s.md: Replaces is" % NEW, "decisions/%s.md: Ends is" % NEW)
+
     def test_21_first_two_lines_out_of_form_fail(self):
         for text in ("%s: x\n\n- Ends: none\n\n" % NEW, "# x\n- Ends: none\n\n", "# x", "", "#x\n\n- Ends: none\n\n"):
             with self.subTest(text=text):
@@ -464,7 +483,9 @@ MUTANTS = (
     ("the retired set", "parts.setdefault(other, []).append(", "(lambda *_: None)(", "Citations.test_03_a_citation_of_a_replaced_decision_fails_and_of_the_later_one_passes"),
     ("the first two lines", 'not lines[0].startswith("# ") or lines[1] != ""', "False", "Headers.test_21_first_two_lines_out_of_form_fail"),
     ("the end of the header", 'return {}, ["%s: the file ends before', 'break\n            return {}, ["%s: the file ends before', "Headers.test_21_a_file_that_ends_before_the_empty_line_fails"),
-    ("the shape of a header line", "        if not match:\n            problems.append(", "        if False:\n            problems.append(", "Headers.test_21_a_header_line_with_no_space_after_the_colon_fails"),
+    ("the shape of a header line", "        if not match:\n            problems.append(", "        if not match:\n            continue\n            problems.append(", "Headers.test_21_a_header_line_with_no_space_after_the_colon_fails"),
+    ("an empty line 3", "            if number == 3:", "            if False:", "Headers.test_21_an_empty_line_3_fails"),
+    ("a carriage return in a header line", '"- ([^:\\r]*): ([^\\r]*)\\Z"', '"- ([^:]*): (.*)\\Z"', "Headers.test_21_a_carriage_return_alone_in_the_header_fails"),
     ("the names of the header", "elif match.group(1) not in NAMES:", "elif False:", "Headers.test_21_a_header_line_with_another_name_fails"),
     ("a name twice", "elif match.group(1) in fields:", "elif False:", "Headers.test_21_a_name_twice_fails"),
     ("the form of an id", "if registry.decision_date(ident) is None:\n            return None", "if False:\n            return None", "Citations.test_07_a_field_of_another_form_fails"),

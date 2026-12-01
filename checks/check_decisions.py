@@ -65,7 +65,7 @@ FOLDER = "decisions"
 NAMES = ("Date", "Decided by", "Kind", "Replaces", "Amends", "Ends")
 RETIRING = ("Replaces", "Ends")
 WORDS = {"Replaces": "replaced by", "Ends": "ended by"}
-HEADER_LINE = re.compile(r"- ([^:]*): (.*)\Z")
+HEADER_LINE = re.compile(r"- ([^:\r]*): ([^\r]*)\Z")
 # A citation: the exact form of a decision's id, not inside a longer word or a longer id. A backslash before a hyphen, as
 # the generated tables escape it, does not hide one. maintain/decisions.py reads Ratchet's own citations with these.
 CITATION = re.compile(r"(?<![A-Za-z0-9_-])D-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*(?![A-Za-z0-9_]|-[a-z0-9])")
@@ -148,6 +148,10 @@ def header(shown, text):
         line = lines[number]
         number += 1
         if line == "":
+            if number == 3:
+                # An empty line 3 would end an empty header, and a Replaces or Ends below it would be read as body
+                # and retire nothing (review of #229).
+                problems.append("%s: line 3 is empty, and the header starts on line 3" % shown)
             break
         match = HEADER_LINE.match(line)
         if not match:
@@ -213,17 +217,20 @@ def read_decisions(top, folder, dir_name):
         problems += found
         if found:
             continue
-        relations[ident] = {}
+        named_by, whole = {}, True
         for field in RETIRING:
             if field not in fields:
-                relations[ident][field] = []
+                named_by[field] = []
                 continue
             idents, problem = named(shown, field, fields[field])
             if problem:
+                # Each field is judged, so a bad Replaces does not hide a bad Ends (review of #229).
                 problems.append(problem)
-                del relations[ident]
-                break
-            relations[ident][field] = idents
+                whole = False
+                continue
+            named_by[field] = idents
+        if whole:
+            relations[ident] = named_by
     edges = {}
     for ident in sorted(relations):
         shown = "%s/%s.md" % (dir_name, ident)
