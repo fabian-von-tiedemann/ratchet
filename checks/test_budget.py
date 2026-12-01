@@ -911,7 +911,7 @@ class Triage(RepoCopy, FixtureTest):
                          "format in the log. For decision files in the form of `templates/DECISION.md`, "
                          "`checks/check_decisions.py` fails on a tracked file of strict UTF-8 text with no NUL byte, outside the "
                          "decisions and the paths the project excludes, that cites by its exact id a decision that a later one "
-                         "names in `Replaces` or `Ends`. It follows no link and reads no submodule and no log, checks no citation "
+                         "names in `Replaces` or `Ends`. It skips tracked links and reads no submodule and no log, checks no citation "
                          "when the folder of decisions is missing, and does not read `Amends`, so a citation of an amended part "
                          "passes. It does not see a citation in other words, or a relation that nobody writes down")
         adopted = dict((item["key"], item) for item in self.register["adopted"])
