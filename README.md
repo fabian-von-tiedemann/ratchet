@@ -47,7 +47,7 @@ To start, run the three commands under [Start here](#start-here) in a new repo, 
 *These are aims\. Ratchet\'s rules say which of them a check can see\.*
 <!-- /generated -->
 
-Each principle comes with a question to ask when no rule fits, in [RATCHET.md](RATCHET.md#the-principles), and the last three stand over the opt-in rules in [PRODUCT.md](PRODUCT.md). What is checked is the rules under them.
+Each principle comes with a question to ask when no rule fits, in [RATCHET.md](RATCHET.md#the-principles), and the last three stand over the opt-in rules in [PRODUCT.md](PRODUCT.md). Only the rules under them are checked.
 
 ## When to use it
 
@@ -65,7 +65,7 @@ Ratchet is built for one person who decides, several coding agents, and a repo t
 
 ## Start here
 
-Run these in the root of your own git repo.
+Run these in the root of your git repo.
 
 1. Fetch Ratchet at the latest release into `.ratchet`.
 
@@ -85,7 +85,7 @@ Run these in the root of your own git repo.
    python3 .ratchet/checks/init.py
    ```
 
-`init.py` never overwrites a file. It ends by naming what is left for you to do, and [STARTING.md](STARTING.md) walks through it.
+`init.py` never overwrites a file. It ends by naming what is left to do, and [STARTING.md](STARTING.md) walks through it.
 
 ## What you get
 
@@ -97,7 +97,7 @@ Run these in the root of your own git repo.
 From then on:
 
 - **A rule cannot be softened quietly.** A rule you copy keeps its wording: the register check that Ratchet ships compares it with Ratchet at the version your register states, and fails when a copy differs by one character.
-- **The register says what is built.** Each rule that names a check says whether your project has built it. Until it has, the rule is text only in your project. Turning on branch protection, so that the register check is required, is yours to do on your host.
+- **The register says what is built.** Each rule that names a check says whether your project has built it. Until it has, the rule is text only there. Turning on branch protection, so that the register check is required, is yours to do.
 - **Nothing arrives by itself.** A rule changes in your repo only when you upgrade, in a pull request of its own.
 
 Two rules from [RATCHET.md](RATCHET.md), shortened:
@@ -109,7 +109,7 @@ Two rules from [RATCHET.md](RATCHET.md), shortened:
 
 ## The honest limits
 
-- **Most rules come without a check you can copy.** Ratchet ships a reference check for a few rules, listed in [checks/README.md](checks/README.md#reference-checks). For the rest, the ratchet says what your check must do, and you build it with the tools you have. The count is in [RATCHET.md](RATCHET.md#the-core-is-frozen).
+- **Most rules come without a check you can copy.** Ratchet ships a reference check for a few rules, listed in [checks/README.md](checks/README.md#reference-checks). For the rest, the ratchet says what your check must do, and you build it with your own tools. The count is in [RATCHET.md](RATCHET.md#the-core-is-frozen).
 - **The checks catch mistakes and drift, not someone who means to get past them.** See [the threat model](checks/README.md#the-threat-model).
 - **A row by reference is the weaker mode.** The check sees a marker line in your file, not your words. A rule your file states only in part is adopted in part: its row starts `Not stated here:` and lists what is left out, and the check does not see whether that list is right. See [STARTING.md](STARTING.md#if-your-file-states-a-rule-only-in-part).
 - **Some of what holds in this repo is an instruction, not a lock,** such as the review from another model family. [REGISTER.md](REGISTER.md) and [AGENTS.md](AGENTS.md) say which.
@@ -122,6 +122,7 @@ Two rules from [RATCHET.md](RATCHET.md), shortened:
 |---|---|
 | The rules, the principles and the sources | [RATCHET.md](RATCHET.md), generated from [ratchet.json](ratchet.json) and [sources.json](sources.json) |
 | Every step after `init.py` | [STARTING.md](STARTING.md) |
+| A skill set beside Ratchet | [RECIPE.md](RECIPE.md) |
 | What each check claims, and what it does not | [checks/README.md](checks/README.md). The checks are Python with no dependencies. |
 | A newer version | [UPGRADING.md](UPGRADING.md) and [CHANGELOG.md](CHANGELOG.md) |
 | The terms Ratchet uses | [GLOSSARY.md](GLOSSARY.md) |
