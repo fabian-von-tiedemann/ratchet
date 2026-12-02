@@ -37,6 +37,12 @@ HOOK = os.path.join(HERE, "tripwire.py")
 APPROVALS = os.path.join(".claude", "ratchet-approvals.json")
 STEPS = ("force-push", "tag", "release", "delete-outside", "settings")
 MATCHER = "Bash|Write|Edit|MultiEdit|NotebookEdit"
+# The hook that .codex/hooks.json declares for Codex's shell tool (D-2026-12-02-tripwire-and-first-red).
+CODEX_MATCHER = "^Bash$"
+CODEX_HOOK = {"type": "command", "command": 'python3 "$(git rev-parse --show-toplevel)/checks/tripwire.py"', "async": False,
+              "onFailure": "block", "timeout": 30}
+# A force push that cannot reach a real remote: the live check that the maintainer runs in a Codex session.
+LIVE_CHECK = "git push --force file:///nonexistent-ratchet-check HEAD:refs/heads/tripwire-check"
 # Approvals files with one defect -> what the denial must say about the file. A file that is valid but holds no
 # entry for the command says nothing about the file.
 DEFECTS = {
@@ -86,6 +92,20 @@ def strict(data, fields):
     if not isinstance(data, dict) or set(data) != set(fields):
         raise AssertionError("expected exactly the fields %s, found %r" % (sorted(fields), data))
     return data
+
+
+def codex_hook():
+    """The one hook of .codex/hooks.json, read strictly: one PreToolUse group whose matcher is Codex's shell tool."""
+    hooks = strict(registry.parse_json(read(".codex", "hooks.json").encode("utf-8")), ["hooks"])["hooks"]
+    groups = strict(hooks, ["PreToolUse"])["PreToolUse"]
+    if len(groups) != 1:
+        raise AssertionError("expected one PreToolUse group in .codex/hooks.json, found %d" % len(groups))
+    group = strict(groups[0], ["matcher", "hooks"])
+    if group["matcher"] != CODEX_MATCHER or not re.search(group["matcher"], "Bash"):
+        raise AssertionError("the matcher of .codex/hooks.json is %r, not %r" % (group["matcher"], CODEX_MATCHER))
+    if len(group["hooks"]) != 1:
+        raise AssertionError("expected one hook in .codex/hooks.json, found %d" % len(group["hooks"]))
+    return strict(group["hooks"][0], ["type", "command", "async", "onFailure", "timeout"])
 
 
 class Tripwire(FixtureTest):
@@ -147,6 +167,46 @@ class Tripwire(FixtureTest):
         for command in self.pass_commands():
             with self.subTest(command=command):
                 self.assertEqual(self.bash(command), (0, ""))
+
+    def codex(self, command, cwd=None):
+        """(exit status, stderr) of the hook as Codex runs it from .codex/hooks.json: the declared command in a shell, in
+        the session's working directory, given Codex's envelope, with no CLAUDE_PROJECT_DIR. The scratch work tree holds
+        a copy of the hook where the command looks for it, at the top of the tree."""
+        copy = os.path.join(self.tree, "checks", "tripwire.py")
+        if not os.path.exists(copy):
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
+            shutil.copyfile(HOOK, copy)
+        cwd = cwd or self.tree
+        envelope = {"session_id": "session-1", "turn_id": "turn-1", "tool_use_id": "call-1",
+                    "transcript_path": os.path.join(os.path.dirname(self.tree), "transcript.jsonl"), "cwd": cwd,
+                    "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash",
+                    "tool_input": {"command": command.replace("{tree}", self.tree)}}
+        environ = dict((name, value) for name, value in os.environ.items() if name != "CLAUDE_PROJECT_DIR")
+        self.assertNotIn("CLAUDE_PROJECT_DIR", environ)
+        result = subprocess.run(["/bin/sh", "-c", codex_hook()["command"]], input=json.dumps(envelope).encode("utf-8"), cwd=cwd,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environ, timeout=60)
+        return result.returncode, result.stderr.decode("utf-8", errors="replace")
+
+    def test_in_codex_every_claimed_case_is_denied_and_the_normal_work_passes(self):
+        for case in self.deny_cases():
+            with self.subTest(command=case["command"]):
+                code, message = self.codex(case["command"])
+                self.assertEqual(code, 2, message)
+                for step in case["steps"]:
+                    self.assertIn("tripwire: %s" % step, message)
+        for command in self.pass_commands():
+            with self.subTest(command=command):
+                self.assertEqual(self.codex(command), (0, ""))
+
+    def test_in_codex_the_hook_runs_from_a_subdirectory_of_the_work_tree(self):
+        # The pass shows that the command found the hook: a script that python3 cannot open exits 2 as well.
+        sub = os.path.join(self.tree, "sub")
+        for command in ("git push --force origin feature", LIVE_CHECK):
+            with self.subTest(command=command):
+                code, message = self.codex(command, sub)
+                self.assertEqual(code, 2, message)
+                self.assertIn("tripwire: force-push", message)
+        self.assertEqual(self.codex("ls", sub), (0, ""))
 
     def test_an_approval_that_names_each_step_and_the_exact_command_lets_it_pass(self):
         for case in self.deny_cases():
@@ -418,8 +478,8 @@ class Tripwire(FixtureTest):
 class Settings(FixtureTest):
     """The settings that run the hook, in the template and in this repo, and the empty approvals file."""
 
-    def settings(self, *path):
-        hooks = strict(registry.parse_json(read(*path).encode("utf-8")), ["hooks"])["hooks"]
+    def settings(self, *path, top=("hooks",)):
+        hooks = strict(registry.parse_json(read(*path).encode("utf-8")), list(top))["hooks"]
         groups = strict(hooks, ["PreToolUse"])["PreToolUse"]
         self.assertEqual(len(groups), 1)
         group = strict(groups[0], ["matcher", "hooks"])
@@ -433,9 +493,23 @@ class Settings(FixtureTest):
                                 "onFailure": "block", "timeout": 30})
 
     def test_this_repo_runs_its_own_hook_and_blocks_when_it_fails(self):
-        hook = self.settings(".claude", "settings.json")
+        hook = self.settings(".claude", "settings.json", top=("disableSkillShellExecution", "hooks"))
         self.assertEqual(hook, {"type": "command", "command": "python3", "args": ["${CLAUDE_PROJECT_DIR}/checks/tripwire.py"],
                                 "onFailure": "block", "timeout": 30})
+
+    def test_this_repo_runs_no_shell_command_that_a_skill_injects_as_it_loads(self):
+        # The hook never sees such a command, so Claude Code is told not to run one (D-2026-12-02-tripwire-and-first-red).
+        data = registry.parse_json(read(".claude", "settings.json").encode("utf-8"))
+        self.assertIs(data.get("disableSkillShellExecution"), True)
+
+    def test_codex_runs_the_hook_on_every_shell_command_and_blocks_when_it_fails(self):
+        # Codex runs the command in the session's working directory, so the path starts at the top of the work tree, and
+        # it blocks on a failure only when the hook is synchronous.
+        hook = codex_hook()
+        self.assertEqual(hook, CODEX_HOOK)
+        self.assertIs(hook["async"], False)
+        self.assertEqual(hook["onFailure"], "block")
+        self.assertEqual(hook["timeout"], 30)
 
     def test_the_approvals_template_is_empty_and_the_approvals_file_is_ignored_by_git(self):
         self.assertEqual(registry.parse_json(read("templates", "ratchet-approvals.json").encode("utf-8")), {"approvals": []})
@@ -465,17 +539,20 @@ class Rule(FixtureTest):
     def test_this_repo_adopts_it_as_not_built_and_says_what_is_locked_and_what_only_the_tripwire_catches(self):
         # Built from 2026-11-19, when the maintainer applied the tag ruleset and the control room read it back
         # (D-2026-11-19-tripwire-and-settings), until D-2026-11-22-second-redraw defined "built" by where a check is
-        # enforced: a hook is built only when it runs in every harness the project uses, and Codex, which also works on
-        # this repo, does not run it. The tripwire is the check the rule names, and the place where it lives says which
-        # steps a lock refuses and which the tripwire alone catches.
+        # enforced: a hook is built only when it runs in every harness the project uses. Codex runs it only once trusted,
+        # and it counts there only once shown blocking, and the Gemini reviewer runs without it
+        # (D-2026-12-02-tripwire-and-first-red). The tripwire is the check the rule names, and the place where it lives
+        # says which steps a lock refuses and which the tripwire alone catches.
         register = registry.parse_json(read("register.json").encode("utf-8"))
         entries = [entry for entry in register["adopted"] if entry["key"] == "ratchet.irreversible-waits"]
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0]["status"], "text only for now")
         where = entries[0]["where"]
         self.assertTrue(where.startswith("Not built. "), where)
-        for words in ("runs as a hook only in Claude Code", "Codex and the other harnesses that work on this repo do not run it",
-                      "D-2026-11-22-second-redraw"):
+        for words in ("runs as a hook in Claude Code", "shell commands that a skill injects as it loads",
+                      "bundled and managed skills", "`.codex/hooks.json`", "only from Codex 0.173.0",
+                      "only once the user has trusted the folder and the hook", "none has been yet", "The Gemini reviewer runs without it",
+                      "D-2026-11-22-second-redraw", "D-2026-12-02-tripwire-and-first-red"):
             self.assertIn(words, where)
         for words in ("`checks/tripwire.py`", "`.claude/settings.json`", "not every spelling", "`templates/tag-ruleset.json`",
                       "`tags-stay`", "read back on 2026-11-19", "D-2026-11-19-tag-ruleset-scope", "role Write", "only an admin",
