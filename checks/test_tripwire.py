@@ -551,7 +551,7 @@ class Rule(FixtureTest):
         self.assertTrue(where.startswith("Not built. "), where)
         for words in ("runs as a hook in Claude Code", "shell commands that a skill injects as it loads",
                       "bundled and managed skills", "`.codex/hooks.json`", "only from Codex 0.173.0",
-                      "only once the user has trusted it", "none has been yet", "The Gemini reviewer runs without it",
+                      "only once the user has trusted the folder and the hook", "none has been yet", "The Gemini reviewer runs without it",
                       "D-2026-11-22-second-redraw", "D-2026-12-02-tripwire-and-first-red"):
             self.assertIn(words, where)
         for words in ("`checks/tripwire.py`", "`.claude/settings.json`", "not every spelling", "`templates/tag-ruleset.json`",
