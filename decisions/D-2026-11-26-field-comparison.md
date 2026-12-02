@@ -1,7 +1,7 @@
 # D-2026-11-26-field-comparison: what Ratchet takes from the field of skill sets and spec frameworks, and what it leaves
 
 <!-- generated:status -->
-Status: amended by D-2026-11-26-skills-eval (the recipe also counts how often a skill runs)
+Status: amended by D-2026-11-26-skills-eval (the recipe also counts how often a skill runs); amended by D-2026-12-02-tripwire-and-first-red (the first red check of the map-only mode is a ready check gone red)
 <!-- /generated:status -->
 
 - Date: 2026-11-26
