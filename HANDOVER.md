@@ -30,9 +30,10 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 
 ## The order of the work toward 1.0
 
-By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md), [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md) and [D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md):
+By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md), [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md), [D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md) and [D-2026-12-02-tripwire-and-first-red](decisions/D-2026-12-02-tripwire-and-first-red.md):
 
-1. Questions for the maintainer (Q): #170 together with #241, the tripwire as a hook in Codex, and what counts as the first red check in the map-only mode.
-2. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
+1. One plan for #170 and #241: skills run no shell commands as they load, and the tripwire runs as a hook in Codex too.
+2. One plan for the first red check of the map-only mode: a ready check run in the adopter's repo, shown as a fifth step in TRYING.md.
+3. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
 
 After that: the second pull request of the secret scan, every night and over the history, the checks #73 and #74, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox trial in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md).
