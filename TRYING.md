@@ -2,7 +2,7 @@
 
 Ratchet gives a repo built by AI agents one list of rules, each naming the check that enforces it or saying why no check can. Trying it costs a clone into a folder you can delete. It holds no opinion on how your code looks: your own rules go in your register beside Ratchet's, and each names its check the same way.
 
-You need this page, and the rules in [RATCHET.md](RATCHET.md). You do not need the rest of this repo: `checks/`, its tests and fixtures, and `decisions/` are for the people who maintain Ratchet.
+You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md). Ratchet's tests, fixtures and `decisions/` are for its maintainers.
 
 ## Which path is yours
 
@@ -13,7 +13,7 @@ You need this page, and the rules in [RATCHET.md](RATCHET.md). You do not need t
 
 ## Map a repo that has rules of its own
 
-1. **Fetch Ratchet**, as in step 1 of [Start here](README.md#start-here). It goes into `.ratchet`, a folder you can delete.
+1. **Fetch Ratchet** into `.ratchet`, as in step 1 of [Start here](README.md#start-here).
 2. **Take inventory:** `python3 .ratchet/checks/inventory.py`. It lists your agent layer, the files each harness loads, and writes nothing. Add `--exclude <folder>` for a folder of test fixtures; it is named as not read.
 3. **Have your agent write the map**, `ratchet-map.json` at the root of your repo. It reads the rules in `.ratchet/RATCHET.md` against your repo and gives every rule a status:
 
@@ -36,7 +36,15 @@ You need this page, and the rules in [RATCHET.md](RATCHET.md). You do not need t
    There is no "not wanted". Whether you want a rule is your decision, not the agent's.
 
    From Ratchet 0.18, a status may also be `in part`, and an entry may name in `outside` what holds the rule outside your repo, such as a host setting.
-4. **Check the map:** `python3 .ratchet/checks/map.py`. It checks the map's form and that each file it cites exists, prints every rule with the gaps first, and writes nothing. Each row is the agent's proposal. You judge whether a file really covers its rule. From Ratchet 0.17, `map.py` also names the skill or work a rule draws on, so a gap shows what may help, and `map.py --partial` checks the rules mapped so far while the map is written; run it without `--partial` when the map is done.
+4. **Check the map:** `python3 .ratchet/checks/map.py`. It checks the map's form and that each cited file exists, prints every rule with the gaps first, and writes nothing. Each row is the agent's proposal. You judge whether a file really covers its rule. From Ratchet 0.17, it also names the skill or work a rule draws on, so a gap shows what may help. `--partial` checks the rules mapped so far; drop it when the map is done.
+5. **See a check go red.** `secret_scan.py` is a ready check you may keep ([what it claims](checks/README.md#secret_scanpy)). Seed a fake key in a new file, see the scan exit 1, and remove the seed:
+
+   ```sh
+   python3 -c "print('AKIA' + 'A' * 16)" > ratchet-seed.txt
+   git add ratchet-seed.txt
+   python3 .ratchet/checks/secret_scan.py
+   git rm -f ratchet-seed.txt
+   ```
 
 `map.py` is in Ratchet 0.16 and later. To remove it all, delete `.ratchet` and `ratchet-map.json`.
 
