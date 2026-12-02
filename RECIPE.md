@@ -43,4 +43,6 @@ On 2026-12-02, 20 sessions of Claude Code were each asked to fix one seeded defe
 
 A skill counts as loaded when the session's record holds a call that loads it, not a mention. All 20 sessions fixed the seeded defect: the seeded tests, unchanged, pass with each session's fix. Two sessions of arm A loaded another skill, `systematic-debugging`.
 
+So here the skill loaded only when the task named it: name the skill you want.
+
 **Limits:** one model (`claude-opus-5-5`), one small task and one date. It counts loading, not quality, and says nothing about whether the skill helps.
