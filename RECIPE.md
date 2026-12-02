@@ -34,7 +34,7 @@ Nothing is installed through a marketplace or into `~/.claude`. In a session, a 
 
 ## What the experiment showed
 
-On 2026-12-02, 20 sessions of Claude Code were each asked to fix one seeded defect in a fresh copy of a repo that had adopted Ratchet 0.18, with superpowers loaded as above. Each started from an empty home directory, with Claude Code's sandbox on and the network limited to the model API. Arm A gave the task alone. Arm B gave the task and named `superpowers:verification-before-completion`.
+On 2026-12-02, 20 sessions of Claude Code were each asked to fix one seeded defect in a fresh copy of a repo that had adopted Ratchet 0.18, with superpowers loaded as above. Each started from a fresh copy of a home directory that held only the plugin and Claude Code's settings, with Claude Code's sandbox on and the network limited to the model API. Arm A gave the task alone. Arm B gave the task and named `superpowers:verification-before-completion`.
 
 | Arm | Sessions | `verification-before-completion` loaded |
 |---|---|---|
