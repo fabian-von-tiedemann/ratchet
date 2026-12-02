@@ -37,13 +37,14 @@ You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md
 
    From Ratchet 0.18, a status may also be `in part`, and an entry may name in `outside` what holds the rule outside your repo, such as a host setting.
 4. **Check the map:** `python3 .ratchet/checks/map.py`. It checks the map's form and that each cited file exists, prints every rule with the gaps first, and writes nothing. Each row is the agent's proposal. You judge whether a file really covers its rule. From Ratchet 0.17, it also names the skill or work a rule draws on, so a gap shows what may help. `--partial` checks the rules mapped so far; drop it when the map is done.
-5. **See a check go red.** `secret_scan.py` is a ready check you may keep ([what it claims](checks/README.md#secret_scanpy)). Seed a fake key in a new file, see the scan exit 1, and remove the seed:
+5. **See a check go red.** `secret_scan.py` is a ready check to keep ([what it claims](checks/README.md#secret_scanpy)). Seed a fake key in a new file, see the scan exit 1, then remove it:
 
    ```sh
-   python3 -c "print('AKIA' + 'A' * 16)" > ratchet-seed.txt
-   git add ratchet-seed.txt
+   f=$(mktemp ratchet-seed.XXXXXX)
+   python3 -c "print('AKIA' + 'A' * 16)" > "$f"
+   git add "$f"
    python3 .ratchet/checks/secret_scan.py
-   git rm -f ratchet-seed.txt
+   git rm -f "$f"
    ```
 
 `map.py` is in Ratchet 0.16 and later. To remove it all, delete `.ratchet` and `ratchet-map.json`.
