@@ -6,7 +6,7 @@ In short: the landing page is short: what Ratchet is for, the four values and a 
 
 - New, for this repo: `maintain/start_rules.py` counts a start rule that is built, text only, or explained, a check "text only for now" whose `where` is not empty, and names the three groups apart ([D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md), [#236](https://github.com/fabian-von-tiedemann/ratchet/pull/236)).
 - New: `RECIPE.md` loads obra/superpowers beside Ratchet in Claude Code and names the two skills a rule cites; in 20 sessions, the cited skill `verification-before-completion` loaded only when the task named it ([#243](https://github.com/fabian-von-tiedemann/ratchet/pull/243)).
-- `TRYING.md` gets a fifth step on the map-only path: seed a fake key in a new file, see `checks/secret_scan.py` exit 1 in your own repo, and remove the seed; the next release times it from the clone ([#PR](https://github.com/fabian-von-tiedemann/ratchet/pull/PR)).
+- `TRYING.md` gets a fifth step on the map-only path: seed a fake key in a new file, see `checks/secret_scan.py` exit 1 in your own repo, and remove the seed; the next release times it from the clone ([#246](https://github.com/fabian-von-tiedemann/ratchet/pull/246)).
 - The landing page says what Ratchet is for in under 700 words: the values stand in short form, and the principles are one link to `RATCHET.md` ([D-2026-12-01-landing-page-concept](decisions/D-2026-12-01-landing-page-concept.md), [#233](https://github.com/fabian-von-tiedemann/ratchet/pull/233)).
 
 <!-- generated:count -->
