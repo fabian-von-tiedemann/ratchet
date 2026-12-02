@@ -33,7 +33,7 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md), [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md) and [D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md):
 
 1. A tried recipe.
-2. Questions for the maintainer (Q): #170, and what counts as the first red check in the map-only mode.
+2. Questions for the maintainer (Q): #170 together with #241, the tripwire as a hook in Codex, and what counts as the first red check in the map-only mode.
 3. Follow-ups, when the code they name is touched again: #162, #33, #35 and #21.
 
 After that: the second pull request of the secret scan, every night and over the history, the checks #73 and #74, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox trial in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md).
