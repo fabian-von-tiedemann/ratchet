@@ -19,7 +19,7 @@ You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md
 
    ```json
    {
-     "ratchet": "0.18",
+     "ratchet": "0.19",
      "rules": {
        "ratchet.protected-main": {"status": "covered", "by": [".github/workflows/ci.yml"], "note": "CI is required on main."},
        "ratchet.no-secrets": {"status": "gap", "by": [], "note": "No secret scan runs."}
