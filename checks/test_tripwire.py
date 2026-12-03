@@ -540,7 +540,7 @@ class Rule(FixtureTest):
         # Built from 2026-11-19, when the maintainer applied the tag ruleset and the control room read it back
         # (D-2026-11-19-tripwire-and-settings), until D-2026-11-22-second-redraw defined "built" by where a check is
         # enforced: a hook is built only when it runs in every harness the project uses. Codex runs it only once trusted,
-        # and it counts there only once shown blocking, and the Gemini reviewer runs without it
+        # and was shown blocking there on 2026-12-03, but the Gemini reviewer runs without it
         # (D-2026-12-02-tripwire-and-first-red). The tripwire is the check the rule names, and the place where it lives
         # says which steps a lock refuses and which the tripwire alone catches.
         register = registry.parse_json(read("register.json").encode("utf-8"))
@@ -550,8 +550,9 @@ class Rule(FixtureTest):
         where = entries[0]["where"]
         self.assertTrue(where.startswith("Not built. "), where)
         for words in ("runs as a hook in Claude Code", "shell commands that a skill injects as it loads",
-                      "bundled and managed skills", "`.codex/hooks.json`", "only from Codex 0.173.0",
-                      "only once the user has trusted the folder and the hook", "none has been yet", "The Gemini reviewer runs without it",
+                      "bundled and managed skills", "`.codex/hooks.json`", "blocks when the hook itself fails only from Codex 0.173.0",
+                      "only once the user has trusted the folder and the hook",
+                      "On 2026-12-03 it denied a seeded force push in the maintainer's session of Codex 0.173.0", "The Gemini reviewer runs without it",
                       "D-2026-11-22-second-redraw", "D-2026-12-02-tripwire-and-first-red"):
             self.assertIn(words, where)
         for words in ("`checks/tripwire.py`", "`.claude/settings.json`", "not every spelling", "`templates/tag-ruleset.json`",
