@@ -474,14 +474,14 @@ class Triage(RepoCopy, FixtureTest):
 
     def test_the_tripwire_is_not_built_since_a_harness_runs_without_it(self):
         # A hook is built only when it runs in every harness the project uses. The tripwire of ratchet.irreversible-waits
-        # runs as a hook in Claude Code, is configured for Codex but not yet shown blocking there, and the Gemini reviewer
+        # runs as a hook in Claude Code, was shown blocking in Codex on 2026-12-03, and the Gemini reviewer
         # runs without it (D-2026-12-02-tripwire-and-first-red).
         register = json.loads(read("register.json"))
         waits = {entry["key"]: entry for entry in register["adopted"]}["ratchet.irreversible-waits"]
         self.assertEqual(waits["status"], "text only for now")
         self.assertTrue(waits["where"].startswith("Not built. "), waits["where"])
         for words in ("runs as a hook in Claude Code", "`.claude/settings.json`", "`.codex/hooks.json`",
-                      "none has been yet", "The Gemini reviewer runs without it",
+                      "On 2026-12-03 it denied a seeded force push", "The Gemini reviewer runs without it",
                       "the hook does not run in every harness this repo uses"):
             self.assertIn(words, waits["where"])
 
