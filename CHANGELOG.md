@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.19 (unreleased)
+## 0.19 (2026-12-03)
 
-In short: the landing page is short: what Ratchet is for, the four values and a link to the principles. This repo's start-rule report counts an explained rule apart. New: `RECIPE.md` loads a skill set beside Ratchet, and `TRYING.md` shows a ready check go red. Nothing a project runs changes, and no form changes. A project need do nothing.
+In short: no rule is new, changed or removed, no form changes, and no check a project runs changes. An upgrade only sets `ratchet_version` to 0.19. New: `RECIPE.md` loads a skill set beside Ratchet, and `TRYING.md` shows a ready check go red. The landing page is short. This repo's tripwire also runs in Codex.
 
 - New, for this repo: `maintain/start_rules.py` counts a start rule that is built, text only, or explained, a check "text only for now" whose `where` is not empty, and names the three groups apart ([D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md), [#236](https://github.com/fabian-von-tiedemann/ratchet/pull/236)).
 - New: `RECIPE.md` loads obra/superpowers beside Ratchet in Claude Code and names the two skills a rule cites; in 20 sessions, the cited skill `verification-before-completion` loaded only when the task named it ([#243](https://github.com/fabian-von-tiedemann/ratchet/pull/243)).
 - `TRYING.md` gets a fifth step on the map-only path: seed a fake key in a new file, see `checks/secret_scan.py` exit 1 in your own repo, and remove the seed; the next release times it from the clone ([#246](https://github.com/fabian-von-tiedemann/ratchet/pull/246)).
 - The landing page says what Ratchet is for in under 700 words: the values stand in short form, and the principles are one link to `RATCHET.md` ([D-2026-12-01-landing-page-concept](decisions/D-2026-12-01-landing-page-concept.md), [#233](https://github.com/fabian-von-tiedemann/ratchet/pull/233)).
+- This repo's register adopts `ratchet.fresh-context` and `ratchet.lesson-names-check`, and each start rule whose check is not built says why in its `where` ([D-2026-12-01-start-rules-adopted](decisions/D-2026-12-01-start-rules-adopted.md), [#235](https://github.com/fabian-von-tiedemann/ratchet/pull/235)).
+- New, for this repo: `.codex/hooks.json` runs `checks/tripwire.py` before Codex's shell commands, and `.claude/settings.json` turns off shell commands that skills inject; `checks/README.md` says what each covers ([D-2026-12-02-tripwire-and-first-red](decisions/D-2026-12-02-tripwire-and-first-red.md), [#247](https://github.com/fabian-von-tiedemann/ratchet/pull/247), [#248](https://github.com/fabian-von-tiedemann/ratchet/pull/248)).
 
 <!-- generated:count -->
 Ratchet 0.19, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
