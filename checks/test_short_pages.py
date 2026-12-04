@@ -239,6 +239,14 @@ class AcrossPullRequests(unittest.TestCase):
         self.assertIn("HANDOVER.md: %d words, over its cap of %d (repo.short-pages)" % (cap + 50, cap), "".join(outputs))
 
 
+def release_date(root):
+    """A date for the release that a test gives the first entry: the date of the newest dated entry in the changelog at
+    root, since the dates of the entries must not go back as the versions rise. A fixed date falls behind once a
+    release is dated after it (#162)."""
+    with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as handle:
+        return max(re.findall(r"(?m)^## [0-9]+\.[0-9]+ \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$", handle.read()))
+
+
 class TryingVersion(RepoCopy, unittest.TestCase):
     """generate.py --check holds TRYING.md's example map to the version that README.md fetches, the newest version with a
     date in the changelog. Not to ratchet.json, which between releases is the version not yet released (#221). A release
@@ -313,7 +321,7 @@ class TryingVersion(RepoCopy, unittest.TestCase):
         # Case 6: the pull request of a release dates the first entry and moves README.md's command, and generate.py
         # --check fails until the example moves with it.
         version, fetched = first_entry(self.copy)
-        self.edit("CHANGELOG.md", "## %s (unreleased)\n" % version, "## %s (2026-12-01)\n" % version)
+        self.edit("CHANGELOG.md", "## %s (unreleased)\n" % version, "## %s (%s)\n" % (version, release_date(self.copy)))
         self.edit("README.md", "--branch v%s " % fetched, "--branch v%s " % version)
         code, output = run("generate.py", root=self.copy, cwd=self.copy)
         self.assertEqual(code, 1, output)

@@ -1521,6 +1521,14 @@ class Figure(RepoCopy, unittest.TestCase):
         self.assert_fails("docs/ratchet-notch.svg: the figure names --accent, which stands only on what is clicked")
 
 
+def release_date(root):
+    """A date for the release that a test gives the first entry: the date of the newest dated entry in the changelog at
+    root, since the dates of the entries must not go back as the versions rise. A fixed date falls behind once a
+    release is dated after it (#162)."""
+    with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as handle:
+        return max(re.findall(r"(?m)^## [0-9]+\.[0-9]+ \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$", handle.read()))
+
+
 class PageFetchLine(RepoCopy, unittest.TestCase):
     """generate.py writes the line on the page that fetches Ratchet, and --check fails when it is not current."""
 
@@ -1547,10 +1555,11 @@ class PageFetchLine(RepoCopy, unittest.TestCase):
         # The release gives the entry its date and moves the README and TRYING.md's example, as AGENTS.md says. Then the
         # page is stale.
         path = os.path.join(self.copy, "CHANGELOG.md")
+        date = release_date(self.copy)
         with open(path, encoding="utf-8", newline="") as handle:
             changelog = handle.read()
         with open(path, "w", encoding="utf-8", newline="") as handle:
-            handle.write(changelog.replace("## %s (unreleased)" % version, "## %s (2026-12-01)" % version, 1))
+            handle.write(changelog.replace("## %s (unreleased)" % version, "## %s (%s)" % (version, date), 1))
         path = os.path.join(self.copy, "README.md")
         with open(path, encoding="utf-8", newline="") as handle:
             readme = handle.read()

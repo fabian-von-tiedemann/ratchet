@@ -759,9 +759,15 @@ def marker_problems(name, data, keys):
     return problems
 
 
-def reference_files(register_path, register):
+def reference_files(register_path, register, planned=None):
     """(every problem with the files that the rows by reference of a register that passes check() name, the paths
-    read). Each file is checked on its path as the instruction file is, and read without following a link."""
+    read). Each file is checked on its path as the instruction file is, and read without following a link.
+
+    planned is as generated_problems takes it, its paths normalized: the bytes of a file that a run would write and that
+    is not there yet are checked in place of the disk, before the file is called missing, so that init.py --check says
+    what the check at the end of a real run says (#162). The name must match the planned path exactly: on a file system
+    that ignores case, a name in another case is still called missing here and found by a real run."""
+    planned = planned or {}
     files = {}
     for entry in references(register):
         files.setdefault(entry[STANDS_IN], []).append(entry["key"])
@@ -770,6 +776,12 @@ def reference_files(register_path, register):
         path, found = file_place(register_path, value, STANDS_IN)
         if found:
             problems += found
+            continue
+        if os.path.normpath(path) in planned:
+            found = marker_problems(path, planned[os.path.normpath(path)], keys)
+            problems += found
+            if not found:
+                read.append((path, keys))
             continue
         if not os.path.isfile(path):
             problems.append("%s: the file is missing. register.json names it in stands_in for %s" % (path, ", ".join(keys)))
@@ -853,7 +865,7 @@ def instruction_text(path, register):
     try:
         data = registry.read_plain(path) or b""
     except OSError as error:
-        return None, ["%s: the file is not printed: %s" % (path, error.strerror or error)]
+        return None, ["%s: the file is not printed: it cannot be read: %s" % (path, error.strerror or error)]
     try:
         text = data.decode("utf-8", errors="strict")
     except UnicodeDecodeError as error:
@@ -873,7 +885,7 @@ def generated_problems(register_path, register, markdown=None, planned=None):
     check at the end of a real run (review of d86ff3e). Every other file is read from the disk.
     """
     planned = {os.path.normpath(path): data for path, data in (planned or {}).items()}
-    problems = reference_files(register_path, register)[0]
+    problems = reference_files(register_path, register, planned)[0]
     if markdown:
         try:
             if os.path.normpath(markdown) in planned:

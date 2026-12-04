@@ -316,12 +316,16 @@ def read(path):
     One policy for line endings, everywhere: CRLF is read as LF, and generated files
     are written with LF. A carriage return alone is kept and so counts as a difference.
     The file is read as strict UTF-8. Bytes that are not UTF-8 are an error, with the
-    file named: they are never read as some other character.
+    file named: they are never read as some other character. A file that is there and cannot be read is an error with
+    the file named too, never a traceback (#162).
     """
     if not os.path.isfile(path):
         return None
-    with open(path, "rb") as handle:
-        data = handle.read()
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        raise RegistryError("%s: cannot be read: %s" % (path, error.strerror or error))
     try:
         return data.decode("utf-8", errors="strict").replace("\r\n", "\n")
     except UnicodeDecodeError as error:
