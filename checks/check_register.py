@@ -765,7 +765,8 @@ def reference_files(register_path, register, planned=None):
 
     planned is as generated_problems takes it, its paths normalized: the bytes of a file that a run would write and that
     is not there yet are checked in place of the disk, before the file is called missing, so that init.py --check says
-    what the check at the end of a real run says (#162)."""
+    what the check at the end of a real run says (#162). The name must match the planned path exactly: on a file system
+    that ignores case, a name in another case is still called missing here and found by a real run."""
     planned = planned or {}
     files = {}
     for entry in references(register):

@@ -2,9 +2,9 @@
 
 ## 0.20 (unreleased)
 
-In short: `init.py` and `check_register.py` name a file they cannot read instead of stopping with a traceback, and `init.py --check` now says what a real run says about a file a row names in `stands_in`. No rule or form changes. A project need do nothing.
+In short: `init.py` and `check_register.py` name a file they cannot read instead of stopping with a traceback, and `init.py --check` now says what a real run says about a file a row names in `stands_in` exactly as a start writes it. No rule or form changes. A project need do nothing.
 
-- `init.py` and `check_register.py` name a file they cannot read, with exit 1 for a project file and 2 for Ratchet's own or `.git`; `init.py --check` checks a file it would write that `stands_in` names ([#162](https://github.com/fabian-von-tiedemann/ratchet/issues/162)).
+- `init.py` and `check_register.py` name a file they cannot read, with exit 1 for a project file and 2 for Ratchet's own or `.git`; `init.py --check` checks a file it would write that `stands_in` names as it writes it ([#162](https://github.com/fabian-von-tiedemann/ratchet/issues/162)).
 
 <!-- generated:count -->
 Ratchet 0.20, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
