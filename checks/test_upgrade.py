@@ -958,8 +958,37 @@ class OneCommand(FixtureTest):
                               "back: git -C .ratchet checkout --detach %s" % (asked, later, asked, later), output)
                 self.assertEqual(output.count(MARKER), 1 if asked == "9.10" else 0, output)
 
+    def test_a_shallow_clone_after_the_release_is_not_moved_back(self):
+        # Issue #209, Codex's review of e31891b: in a shallow clone the history below HEAD is cut, so a HEAD after the
+        # release looked like one on another line of history and was moved back. Without --to it is not moved, and the
+        # command says why; with --to it is moved as asked, and says that it cannot tell whether it was a later commit.
+        source = self.project(register="register-current.json", at="v9.10", version="9.10")
+        later = self.ahead(source)
+        for args in ((), ("--to", "9.10")):
+            with self.subTest(args=args):
+                project = self.scratch()
+                shutil.copyfile(os.path.join(source, "register.json"), os.path.join(project, "register.json"))
+                git(project, "clone", "-q", "--depth", "1", "file://" + os.path.join(source, ".ratchet"), ".ratchet")
+                self.assertEqual(git(os.path.join(project, ".ratchet"), "rev-parse", "--is-shallow-repository"), "true")
+                self.assertEqual(self.head(project), later)
+                code, output = self.upgrade(project, *args)
+                if not args:
+                    self.assertEqual(code, 2, output)
+                    self.assertEqual(self.head(project), later, ".ratchet is not moved back")
+                    self.assertIn("upgrade: cannot run: .ratchet is a shallow clone at %s, so it cannot tell whether that "
+                                  "stands after v9.10, and it is not moved. Fetch its history with git -C .ratchet fetch "
+                                  "--unshallow origin, or move it to v9.10 with git -C .ratchet checkout --detach v9.10, and "
+                                  "run again." % later, output)
+                    self.assertNotIn("Moved", output)
+                else:
+                    self.assertEqual(code, 0, output)
+                    self.assertEqual(self.head(project), self.tag("v9.10"))
+                    self.assertIn("Moved .ratchet to v9.10, as --to asked. It was at %s, in a shallow clone, so whether that "
+                                  "was a later commit is not known." % later, output)
+
     def test_a_clone_on_another_line_of_history_is_moved_as_before(self):
-        # A commit after v9.9 that v9.10 does not hold is not after the release, so .ratchet is moved to it as before.
+        # Issue #209: a commit after v9.9 that v9.10 does not hold is not after the release, so .ratchet is moved to v9.10
+        # as before.
         project = self.project(at="v9.9")
         clone = os.path.join(project, ".ratchet")
         for name, value in (("user.name", "Test"), ("user.email", "test@example.invalid")):

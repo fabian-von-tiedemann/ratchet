@@ -23,7 +23,9 @@ clone with changes to files git tracks in it, or one on a branch, and it says ho
 move back a clone whose HEAD stands after the release, as on main before a release is tagged, unless --to names the
 release (#209): when the register states the release, it says so, that the clone was not moved, and exits 0; when the
 register is behind, it prints the command that moves the clone to the release, and to run again, and exits 2. With
---to, it moves the clone back as asked, and says that it moved it back from a later commit. A version
+--to, it moves the clone back as asked, and says that it moved it back from a later commit. A shallow clone, which
+may not hold the history to tell, is moved without --to only when its HEAD is known to come before the release, and
+otherwise exits 2 with the commands to fetch its history or to move it. A version
 with no tag, a shallow clone that lacks the tag, a tag asked for that does not exist
 and a fetch that fails each stop it, with what to do. A register before 0.12 is told the
 commands of the first leg instead: move the clone to v0.11, whose upgrade.py takes it
@@ -88,7 +90,8 @@ steps would not give a register that passes against it. 2: the script could not
 run: a file is missing or is not a valid data file, or, in the one command, .ratchet
 is not a git clone or cannot be moved, a tag is missing, or the fetch failed, and a
 register before 0.12, which is told the commands of the first leg, and a register behind
-the release with .ratchet after it, which is told the command that moves it there.
+the release with .ratchet after it, which is told the command that moves it there, and a shallow
+.ratchet that cannot tell whether it stands after the release.
 Standard library only. CI runs it on Python 3.9 and the newest Python 3.
 """
 
@@ -771,6 +774,20 @@ def one_command(args, out):
         if code not in (0, 1):
             raise UpgradeError("git merge-base could not tell whether %s stands after %s: %s." % (shown, known[target], said(stderr)))
         later = code == 0
+        # A shallow clone may hold no history below HEAD, so that a HEAD after the release looks like one that is not.
+        # There it moves only when HEAD is known to come before the release, and is not moved otherwise unless --to
+        # asks for it (Codex's review of e31891b).
+        unknown = False
+        if not later and git_text(root, "rev-parse", "--is-shallow-repository") == "true":
+            code, _, stderr = git(root, "merge-base", "--is-ancestor", head, commit)
+            if code not in (0, 1):
+                raise UpgradeError("git merge-base could not tell whether %s stands before %s: %s." % (shown, known[target], said(stderr)))
+            unknown = code == 1
+        if unknown and args.to is None:
+            raise UpgradeError("%s is a shallow clone at %s, so it cannot tell whether that stands after %s, and it is not "
+                               "moved. Fetch its history with git -C %s fetch --unshallow origin, or move it to %s with "
+                               "git -C %s checkout --detach %s, and run again." % (
+                                   shown, head, known[target], quoted, known[target], quoted, known[target]))
         if later and args.to is None:
             # It returns here, and does not read the ratchet.json at HEAD, which may already state the next version.
             if stated == target:
@@ -784,7 +801,11 @@ def one_command(args, out):
         code, _, stderr = git(root, "checkout", "--quiet", "--detach", commit)
         if code != 0 or git_text(root, "rev-parse", "--verify", "HEAD") != commit:
             raise UpgradeError("%s could not be moved to %s: %s." % (shown, known[target], said(stderr)))
-        if later:
+        if unknown:
+            print("Moved %s to %s, as --to asked. It was at %s, in a shallow clone, so whether that was a later commit is "
+                  "not known. To move it back: git -C %s checkout --detach %s" % (shown, known[target], head, quoted, head),
+                  file=out)
+        elif later:
             print("Moved %s back to %s, as --to asked. It was at %s, a later commit than %s. To move it back: git -C %s "
                   "checkout --detach %s" % (shown, known[target], head, known[target], quoted, head), file=out)
         else:
