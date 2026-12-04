@@ -94,9 +94,10 @@ adopt mode with no register.json and no --adopt, there is no register to check y
 register does not pass, or with --check would not, and in adopt mode the register.json --adopt names is then not
 written: register.json does not pass check_register.py, REGISTER.md is not
 a plain file or not what register.json generates, or the instruction file that register.json names in instructions
-is not a plain file holding the block it generates. --check reaches that verdict with check_register.generated_problems,
-the function of the check at the end of a real run, given the bytes it would write (review of d86ff3e). 2: it could not run, and wrote nothing, or it stopped at a file it could not write or at a .gitignore that
-changed, and says how many files it wrote before.
+is not a plain file holding the block it generates, or a file it judges cannot be read (#162). --check reaches that verdict with check_register.generated_problems,
+the function of the check at the end of a real run, given the bytes it would write (review of d86ff3e). 2: it could not run, and wrote nothing, a file it needs to run, the .git file, ratchet.json or a template, among
+them, or it stopped at a file it could not write or at a .gitignore that changed, and says how many files it wrote
+before. A file it cannot read is named, never a traceback, and a git config it cannot read leaves the remote unknown.
 Standard library only. CI runs it on Python 3.9 and the newest Python 3.
 """
 
@@ -132,6 +133,9 @@ NAME = re.compile(r"^[A-Za-z0-9]+(?:[-._ ][A-Za-z0-9]+)*\Z")
 NAME_LENGTH = 100
 COMMIT = re.compile(r"^[0-9a-f]{40}\Z")
 TEAM = ("<!-- team -->\n", "<!-- /team -->\n")
+# What the plan says of a file it judges and cannot read. Such a file fails the run, with exit 1, as a register that does
+# not pass does, in --check and in a real run alike (#162).
+UNREADABLE = "%s cannot be read"
 # The line of templates/CLAUDE.md that makes Claude Code load AGENTS.md: its import of a file, on a line of its own.
 CLAUDE_IMPORT = "@AGENTS.md"
 JOBS = ("ratchet", "project-checks")
@@ -194,8 +198,11 @@ def git_root_problem(root):
         return ".git is a directory without HEAD and objects/"
     if not os.path.isfile(dot_git):
         return "there is no .git"
-    with open(dot_git, "rb") as handle:
-        data = handle.read(4097)
+    try:
+        with open(dot_git, "rb") as handle:
+            data = handle.read(4097)
+    except OSError as error:
+        return "the file .git cannot be read: %s" % (error.strerror or error)
     match = re.match(rb"gitdir: ([^\r\n]+)\r?\n?\Z", data)
     if len(data) > 4096 or not match:
         return 'the file .git is not one line "gitdir: <path>"'
@@ -221,7 +228,8 @@ def git_directory(root):
 
 def git_config(root):
     """The bytes of the repo's git config, in its common directory, which a worktree names in commondir, or b"". The file
-    is read, git is not run, and an include in it is not followed."""
+    is read, git is not run, and an include in it is not followed. A file on the way that cannot be read raises OSError
+    with its name: the callers then say the remote is unknown and go on (#162)."""
     directory = git_directory(root)
     common = os.path.join(directory, "commondir")
     if os.path.isfile(common):
@@ -267,16 +275,22 @@ def remote_repo(root):
     return None
 
 
+def unknown_remote(error):
+    """What to say when a file read to find the repo's remote cannot be read: which file, and that the remote is unknown."""
+    name = typed(os.path.normpath(error.filename)) if isinstance(error.filename, str) else "the repo's git config"
+    return "%s cannot be read (%s), so the repo's remote is unknown" % (name, error.strerror or error)
+
+
 def project_name(root, given):
     """(the project's name, where it comes from): given with --name; else the repo's name in the url of its git remote,
     when that is a name; else the folder's name."""
     if given is not None:
         return given, "given with --name"
+    folder = os.path.basename(root)
     try:
         found = remote_repo(root)
-    except OSError:
-        found = None
-    folder = os.path.basename(root)
+    except OSError as error:
+        return folder, "the folder's name, since %s" % unknown_remote(error)
     if found and not name_problem(found[1]):
         return found[1], "the repo's name in the url of the git remote %s" % found[0]
     if found:
@@ -502,13 +516,17 @@ def workflow_text(commit):
 
 
 def existing(path):
-    """(the state of path, its text with CRLF read as LF or None): missing, a plain file, or something else."""
+    """(the state of path, its text with CRLF read as LF or None): missing, a plain file, a plain file that cannot be read,
+    "unreadable", or something else."""
     if not os.path.lexists(path):
         return "missing", None
     if os.path.islink(path) or not os.path.isfile(path):
         return "other", None
-    with open(path, "rb") as handle:
-        data = handle.read()
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return "unreadable", None
     try:
         return "file", data.decode("utf-8", errors="strict").replace("\r\n", "\n")
     except UnicodeDecodeError:
@@ -517,6 +535,8 @@ def existing(path):
 
 def register_md_text(register_state, register_text_now, ratchet):
     """REGISTER.md as the register.json that stands after the run generates it, or (None, the reason)."""
+    if register_state == "unreadable":
+        return None, "register.json: it cannot be read"
     if register_state == "other" or register_text_now is None:
         return None, "register.json is not a plain file in UTF-8"
     try:
@@ -542,13 +562,18 @@ def ignores_ratchet(data):
 
 def gitignore_plan(path):
     """(action, what to write or None, what to say) for the line /.ratchet/ in .gitignore. What to write is the
-    bytes of a new file, or, for "add", (the bytes read now, the bytes to put in their place)."""
+    bytes of a new file, or, for "add", (the bytes read now, the bytes to put in their place). A .gitignore that cannot
+    be read is "unreadable": it may hold the line already, so the advice is to check, not to add (#162)."""
     if not os.path.lexists(path):
         return "write", (IGNORE + "\n").encode("ascii"), ""
     if os.path.islink(path) or not os.path.isfile(path):
         return "skip", None, "it exists and is not a plain file. Add the line %s to it by hand" % IGNORE
-    with open(path, "rb") as handle:
-        data = handle.read()
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        return "unreadable", None, UNREADABLE % "it" + (" (%s). Check that it has the line %s" % (error.strerror or error,
+                                                                                                IGNORE))
     if ignores_ratchet(data):
         return "unchanged", None, ""
     newline = b"\r\n" if b"\r\n" in data else b"\n"
@@ -716,6 +741,8 @@ def main(argv=None, out=None):
         states[file] = (state, current, text)
         if state == "missing":
             plan.append(("write", file, text.encode("utf-8"), ""))
+        elif state == "unreadable":
+            plan.append(("unreadable", file, None, UNREADABLE % "it" + ". It was left as it is"))
         elif current == text:
             plan.append(("unchanged", file, None, ""))
         elif state == "other":
@@ -738,6 +765,8 @@ def main(argv=None, out=None):
                                                            "states: see below"))
         elif state == "other":
             plan.append(("skip", "register.json", None, "it exists and is not a plain file. It was left as it is"))
+        elif state == "unreadable":
+            plan.append(("unreadable", "register.json", None, UNREADABLE % "it" + ". It was left as it is"))
         else:
             plan.append(("skip", "register.json", None, "it is the project's own. It was left as it is, and is checked "
                                                         "as it stands"))
@@ -750,6 +779,8 @@ def main(argv=None, out=None):
     markdown_state, current = ("not read", None) if adopting else existing(os.path.join(root, "REGISTER.md"))
     if adopting:
         pass
+    elif markdown_state == "unreadable":
+        plan.append(("unreadable", "REGISTER.md", None, UNREADABLE % "it" + ". It was left as it is"))
     elif markdown is None:
         plan.append(("skip", "REGISTER.md", None, "it cannot be generated: %s" % reason))
     elif markdown_state == "missing":
@@ -764,6 +795,10 @@ def main(argv=None, out=None):
     if not adopting:
         action, data, note = gitignore_plan(os.path.join(root, ".gitignore"))
         plan.append((action, ".gitignore", data, note))
+        ignore = None
+    else:
+        # Adopt mode adds no line, and only says whether .gitignore ignores .ratchet: one it cannot read fails the run too.
+        ignore = gitignore_plan(os.path.join(root, ".gitignore"))
 
     # Every file it would write or change, checked for a link on its path while it plans, as a real run checks it when it
     # writes: so --check never says "would write" for a file a real run refuses, and a real run never writes some files
@@ -822,7 +857,7 @@ def main(argv=None, out=None):
         if action in ("write", "add"):
             written += 1
             changed.append(file.replace(os.sep, "/"))
-        elif action == "skip":
+        elif action in ("skip", "unreadable"):
             skipped += 1
     left = "1 file left as it is" if skipped == 1 else "%d files left as they are" % skipped
     say()
@@ -835,11 +870,20 @@ def main(argv=None, out=None):
 
     # A file skipped is reported, not a failure: only the register decides (step 5 of D-2026-11-22-second-redraw).
     result = 0
-    lines = (adopt_notes(root, adopting, standing, ratchet, commit, register_state == "missing", runner) if adopting
-             else notes(root, states, standing, args.check))
+    lines = (adopt_notes(root, adopting, standing, ratchet, commit, register_state == "missing", runner, ignore)
+             if adopting else notes(root, states, standing, args.check))
     for line in lines + waiting(root, standing):
         say(line)
     say()
+    # A file the run judges and cannot read fails it, in --check and in a real run alike: init.py cannot tell whether it
+    # is what it would write (#162).
+    unreadable = [file.replace(os.sep, "/") for action, file, data, note in plan if action == "unreadable"]
+    if ignore is not None and ignore[0] == "unreadable":
+        unreadable.append(".gitignore")
+    if unreadable:
+        say("init: %s cannot be read, so init.py cannot judge %s. Check %s permissions" % (
+            and_list(unreadable), *(("them", "their") if len(unreadable) > 1 else ("it", "its"))))
+        result = 1
     if refused:
         say("init: register.json %s not written: the register would not pass check_register.py:"
             % ("would be" if args.check else "was"))
@@ -849,7 +893,7 @@ def main(argv=None, out=None):
     if adopting and standing is None and register_state == "missing":
         say("init: there is no register.json yet, so there is no register to check. Name the rules your file states "
             "with --adopt, as above")
-        return 0
+        return result
     markdown_path = None if adopting else "REGISTER.md"
     if args.check:
         problems = verdict(plan, markdown, reason, markdown_state, standing, markdown_path)
@@ -873,6 +917,9 @@ def main(argv=None, out=None):
     if check.returncode != 0:
         say("init: the register check failed, with exit code %d" % check.returncode)
         return 1
+    if result:
+        say("init: the register check passed, and the run fails on the file(s) above that cannot be read")
+        return result
     say("init: done. %s" % closing(0 if adopting else skipped, changed))
     return 0
 
@@ -933,14 +980,18 @@ def adopted_keys(standing):
 
 
 def waiting(root, standing):
-    """The adopted rules that wait for a remote, when the repo's git config names none."""
-    try:
-        remote = names_remote(root)
-    except OSError:
-        return []
+    """The adopted rules that wait for a remote, when the repo's git config names none, or, when it cannot be read, the
+    rules that wait if it names none. The config is read only when such a rule is adopted."""
     adopted = adopted_keys(standing) or []
     keys = [key for key in WAIT_FOR_REMOTE if key in adopted]
-    if remote or not keys:
+    if not keys:
+        return []
+    try:
+        remote = names_remote(root)
+    except OSError as error:
+        return (["", "init: %s. These adopted rules wait for one, if it has none:" % unknown_remote(error)]
+                + ["  %s: %s" % (key, WAIT_FOR_REMOTE[key]) for key in keys])
+    if remote:
         return []
     return (["", "init: the repo's git config names no remote, so these adopted rules wait for one:"]
             + ["  %s: %s" % (key, WAIT_FOR_REMOTE[key]) for key in keys])
@@ -965,7 +1016,7 @@ def runner_blob(commit):
                         % (run_pinned.SELF, commit, typed(RATCHET), error))
 
 
-def adopt_notes(root, files, standing, ratchet, commit, missing, runner):
+def adopt_notes(root, files, standing, ratchet, commit, missing, runner, ignore=None):
     """What adopt mode prints for the project to do: for each rule to start with that the register does not adopt yet,
     its marker line and its row by reference, pointing at the first instruction file; when register.json is missing, how
     --adopt writes it; how to record a rule as built; the copy of checks/run_pinned.py, which keeps the copy only when it
@@ -1046,8 +1097,10 @@ def adopt_notes(root, files, standing, ratchet, commit, missing, runner):
     if os.path.lexists(os.path.join(root, "REGISTER.md")):
         lines += ["", "init: REGISTER.md is left as it is and not checked in adopt mode: the check the step runs, "
                       "check_register.py register.json, does not read it"]
-    action = gitignore_plan(os.path.join(root, ".gitignore"))[0]
-    if action != "unchanged":
+    action, data, note = ignore or gitignore_plan(os.path.join(root, ".gitignore"))
+    if action == "unreadable":
+        lines += ["", "init: .gitignore: %s, so the clone is not committed" % note]
+    elif action != "unchanged":
         lines += ["", "init: .gitignore does not ignore .ratchet. Add the line %s to it, so the clone is not committed" % IGNORE]
     return lines
 
