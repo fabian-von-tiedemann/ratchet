@@ -585,7 +585,7 @@ class Records(FixtureTest):
         # Issue #33: U+2028, U+2029 and U+0085 passed as "a name of one line". The characters are every one that
         # str.splitlines() splits on, read from Python itself, so the class and not only the three cases is closed.
         splitting = [c for c in map(chr, range(0x110000)) if len(("a" + c + "b").splitlines()) != 1]
-        self.assertTrue(set("\n\r\x0b\x0c\x1c\x1d\x1e\x85  ") <= set(splitting), splitting)
+        self.assertTrue(set("\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029") <= set(splitting), splitting)
         base = self.lines()
         for character in splitting:
             with self.subTest(character="U+%04X" % ord(character)):
