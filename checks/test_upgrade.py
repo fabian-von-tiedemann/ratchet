@@ -534,7 +534,9 @@ class OneCommand(FixtureTest):
                 handle.write(self.fixture_bytes("upgrade/" + fixture))
         code, output = in_project(project, ".ratchet/checks/upgrade.py", "register.json", "--from", "old.json", "--source", "new.json")
         self.assertEqual(code, 0, output)
-        return output
+        # The printed commands read the --source given (#35). The one command gives none, and reads the release's own.
+        self.assertIn(" --source=new.json ", output)
+        return output.replace(" --source=new.json ", " ")
 
     def test_new_rules_full_goes_on_to_the_upgrade_py_of_the_release(self):
         # Case 9: the one command moves .ratchet to v9.10 and runs the upgrade.py there, which gets --new-rules full.
@@ -882,6 +884,98 @@ class OneCommand(FixtureTest):
                 self.assertEqual(self.head(project), self.tag(release))
                 self.assertEqual(git(os.path.join(project, ".ratchet"), "rev-parse", "--verify", "refs/heads/work"),
                                  self.tag("v9.9" if release == "v9.10" else "v9.8"), "the branch stays where it was")
+
+    def ahead(self, project):
+        """Move the project's .ratchet, detached, to a commit after v9.10 that no release tag names, as on main before a
+        release is tagged: its ratchet.json already states 9.11, with a rule changed, and its upgrade.py is this repo's.
+        Returns the commit."""
+        data = self.fixture_bytes("upgrade/new/ratchet.json").replace(b'"version": "9.9"', b'"version": "9.11"', 1)
+        changed = data.replace(b'"Every change has a test."', b'"Every change has a test that runs."', 1)
+        self.assertNotEqual(changed, data)
+        base = self.scratch()
+        later = os.path.join(base, "later")
+        git(base, "clone", "-q", "--branch", "v9.10", self.origin, later)
+        for name, value in (("user.name", "Test"), ("user.email", "test@example.invalid")):
+            git(later, "config", name, value)
+        with open(os.path.join(later, "ratchet.json"), "wb") as handle:
+            handle.write(changed)
+        shutil.copyfile(os.path.join(ROOT, "checks", "upgrade.py"), os.path.join(later, "checks", "upgrade.py"))
+        git(later, "commit", "-q", "-a", "-m", "After 9.10")
+        commit = git(later, "rev-parse", "HEAD")
+        clone = os.path.join(project, ".ratchet")
+        git(clone, "fetch", "-q", later, commit)
+        git(clone, "checkout", "-q", "--detach", commit)
+        self.assertEqual(self.head(project), commit)
+        return commit
+
+    def test_a_clone_after_the_release_is_not_moved_back_when_the_register_is_not_behind(self):
+        # Issue #209: .ratchet at a commit after the latest release was moved back to that release, while the command said
+        # the register is not behind. It stays, and the command says so, without reading the ratchet.json there, which
+        # may already state the next version.
+        for args in ((), ("--no-fetch",)):
+            with self.subTest(args=args):
+                project = self.project(register="register-current.json", at="v9.10", version="9.10")
+                later = self.ahead(project)
+                code, output = self.upgrade(project, *args)
+                self.assertEqual(code, 0, output)
+                self.assertEqual(self.head(project), later, ".ratchet is not moved back")
+                self.assertIn("register.json states Ratchet 9.10, the latest release. It is not behind.", output)
+                self.assertIn(".ratchet stands at %s, after v9.10, and was not moved: an upgrade does not move it back "
+                              "unless --to asks for it." % later, output)
+                self.assertNotIn("Moved", output)
+                self.assertNotIn(MARKER, output)
+
+    def test_a_clone_after_the_release_is_not_moved_back_when_the_register_is_behind(self):
+        # Issue #209: a register behind the release, with .ratchet after it, is told the command that moves .ratchet to
+        # the release, and to run again. Run as printed, the same command then goes on as before.
+        project = self.project()
+        later = self.ahead(project)
+        code, output = self.upgrade(project, "--no-fetch")
+        self.assertEqual(code, 2, output)
+        self.assertEqual(self.head(project), later, ".ratchet is not moved back")
+        self.assertIn("upgrade: cannot run: register.json states Ratchet 9.8, and .ratchet stands at %s, after v9.10, the "
+                      "latest release, so it is not moved back. Move it to v9.10 with git -C .ratchet checkout --detach "
+                      "v9.10, and run again." % later, output)
+        self.assertEqual(self.run_printed(project, output), "git -C .ratchet checkout --detach v9.10")
+        code, output = self.upgrade(project, "--no-fetch")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.head(project), self.tag("v9.10"))
+        self.assertIn("register.json states Ratchet 9.8. The latest release is 9.10, 2 releases after it: 9.9 and 9.10.", output)
+        self.assertIn("Then pin .github/workflows/ratchet.yml to the commit of v9.10: %s." % self.tag("v9.10"), output)
+
+    def test_a_clone_after_the_release_asked_for_is_moved_back_and_told_so(self):
+        # Issue #209: --to names the release on purpose, so .ratchet is moved back to it, and the command says that it
+        # moved it back from a later commit, and how to move it there again.
+        for register, version, asked in (("register.json", None, "9.10"), ("register-current.json", "9.10", "9.10"),
+                                         ("register.json", None, "9.9")):
+            with self.subTest(version=version, asked=asked):
+                project = self.project(register=register, at="v9.10", version=version)
+                later = self.ahead(project)
+                code, output = self.upgrade(project, "--no-fetch", "--to", asked)
+                self.assertEqual(code, 0, output)
+                self.assertEqual(self.head(project), self.tag("v" + asked))
+                self.assertIn("Moved .ratchet back to v%s, as --to asked. It was at %s, a later commit than v%s. To move it "
+                              "back: git -C .ratchet checkout --detach %s" % (asked, later, asked, later), output)
+                self.assertEqual(output.count(MARKER), 1 if asked == "9.10" else 0, output)
+
+    def test_a_clone_on_another_line_of_history_is_moved_as_before(self):
+        # A commit after v9.9 that v9.10 does not hold is not after the release, so .ratchet is moved to it as before.
+        project = self.project(at="v9.9")
+        clone = os.path.join(project, ".ratchet")
+        for name, value in (("user.name", "Test"), ("user.email", "test@example.invalid")):
+            git(clone, "config", name, value)
+        with open(os.path.join(clone, "SIDE.md"), "w", encoding="utf-8") as handle:
+            handle.write("A line of history of its own.\n")
+        git(clone, "add", "SIDE.md")
+        git(clone, "commit", "-q", "-m", "Beside 9.10")
+        git(clone, "checkout", "-q", "--detach", "HEAD")
+        side = self.head(project)
+        code, output = self.upgrade(project, "--no-fetch")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.head(project), self.tag("v9.10"))
+        self.assertIn("Moved .ratchet to v9.10. It was at %s. To move it back: git -C .ratchet checkout --detach %s" % (side, side),
+                      output)
+        self.assertNotIn("back to", output)
 
     def test_a_register_whose_path_starts_with_a_dash_is_read_as_a_path(self):
         # The command runs the upgrade.py of the release with the register's path after --, so that a path that starts
@@ -1233,6 +1327,9 @@ class UpgradingSteps(FixtureTest):
         self.assertEqual(result.returncode, 0, result.stdout)
         commands = re.findall(r"(?m)^    ((?:rm -f |python3 )\S.*)$", result.stdout)
         self.assertEqual(len(commands), 3, result.stdout)
+        # No --source was given, so the commands name none, and check against the ratchet.json next to the check (#35).
+        for command in commands:
+            self.assertNotIn("--source", command)
         # The steps, done in register.json.
         new = registry.load(os.path.join(ROOT, "ratchet.json"))
         _, after = upgrade.plan(register, upgrade.load_older(os.path.join(project, ".ratchet", "from.json")), new)
@@ -1270,6 +1367,61 @@ class UpgradingSteps(FixtureTest):
         with open(os.path.join(project, "REGISTER.md"), encoding="utf-8", newline="") as handle:
             self.assertEqual(handle.read(), check_register.render(after))
 
+
+class PrintedSource(FixtureTest):
+    """Issue #35: with --from and --source, the commands that upgrade.py prints check against the --source given, not the
+    ratchet.json next to check_register.py. The case of the issue, upgrade/removed/ from 9.8 to 9.9, with this repo's
+    checks, whose ratchet.json is neither."""
+
+    def project(self, source, instructions):
+        """A project with the register of upgrade/removed/, its old.json as old.json and its new.json under the name source.
+        With instructions, the register names CLAUDE.md, whose block it generated. Returns (project, register)."""
+        project = self.scratch()
+        register = registry.parse_json(self.fixture_bytes("upgrade/removed/register.json"))
+        if instructions:
+            register["instructions"] = "CLAUDE.md"
+            with open(os.path.join(project, "CLAUDE.md"), "w", encoding="utf-8", newline="") as handle:
+                handle.write(check_register.render_block(register) + "\n# The project's own text\n")
+        with open(os.path.join(project, "register.json"), "w", encoding="utf-8", newline="") as handle:
+            handle.write(json.dumps(register, indent=2, ensure_ascii=False) + "\n")
+        for name, fixture in (("old.json", "old.json"), (source, "new.json")):
+            with open(os.path.join(project, name), "wb") as handle:
+                handle.write(self.fixture_bytes("upgrade/removed/" + fixture))
+        return project, register
+
+    def printed(self, project, *args):
+        """The commands that upgrade.py prints for register.json, run with args from the root of the project."""
+        code, output = in_project(project, os.path.join(ROOT, "checks", "upgrade.py"), "register.json", *args)
+        self.assertEqual(code, 0, output)
+        return re.findall(r"(?m)^    ((?:rm -f |python3 )\S.*)$", output)
+
+    def test_the_printed_commands_check_against_the_source_given(self):
+        # The issue's case: the printed entries done, each printed command, run as printed, exits 0. Without --source in
+        # them, check_register.py read the ratchet.json next to it and said the register follows 9.9, not this version.
+        # A name with a space or a leading - stands in the value form of --source, quoted, so it is read as the path.
+        for source in ("new.json", "-new ratchet.json"):
+            for instructions in (False, True):
+                with self.subTest(source=source, instructions=instructions):
+                    project, register = self.project(source, instructions)
+                    commands = self.printed(project, "--from", "old.json", "--source=" + source)
+                    self.assertEqual(len(commands), 3 if instructions else 2, commands)
+                    new = registry.load(os.path.join(project, source))
+                    _, after = upgrade.plan(register, upgrade.load_older(os.path.join(project, "old.json")), new)
+                    with open(os.path.join(project, "register.json"), "w", encoding="utf-8", newline="") as handle:
+                        handle.write(json.dumps(after, indent=2, ensure_ascii=False) + "\n")
+                    for command in commands:
+                        ran = subprocess.run(["/bin/sh", "-c", command.replace("python3 ", shlex.quote(sys.executable) + " -B ")],
+                                             cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                             universal_newlines=True)
+                        self.assertEqual(ran.returncode, 0, command + "\n" + ran.stdout)
+                    self.assertIn("register.json: ", ran.stdout)
+                    for command in commands:
+                        self.assertIn(" %s " % shlex.quote("--source=" + source), command)
+                    with open(os.path.join(project, "REGISTER.md"), encoding="utf-8", newline="") as handle:
+                        self.assertEqual(handle.read(), check_register.render(after))
+                    if instructions:
+                        with open(os.path.join(project, "CLAUDE.md"), encoding="utf-8", newline="") as handle:
+                            self.assertEqual(handle.read(), check_register.render_block(after) + "\n# The project's own text\n")
 
 
 def release_data(version):

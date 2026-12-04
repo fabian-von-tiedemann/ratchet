@@ -19,7 +19,11 @@ the commit to pin the workflow to. A register with rows by reference in a projec
 with no .github/workflows/ratchet.yml, which adopt mode never writes, is told instead
 how to copy checks/run_pinned.py again from the new commit, with the line for a
 local check script and for the CI step, as init.py prints them. It does not move a
-clone with changes to files git tracks in it, or one on a branch, and it says how to move the clone back. A version
+clone with changes to files git tracks in it, or one on a branch, and it says how to move the clone back. Nor does it
+move back a clone whose HEAD stands after the release, as on main before a release is tagged, unless --to names the
+release (#209): when the register states the release, it says so, that the clone was not moved, and exits 0; when the
+register is behind, it prints the command that moves the clone to the release, and to run again, and exits 2. With
+--to, it moves the clone back as asked, and says that it moved it back from a later commit. A version
 with no tag, a shallow clone that lacks the tag, a tag asked for that does not exist
 and a fetch that fails each stop it, with what to do. A register before 0.12 is told the
 commands of the first leg instead: move the clone to v0.11, whose upgrade.py takes it
@@ -65,7 +69,8 @@ Either way the script compares the two versions, rule by rule, and prints:
 - the commands that print REGISTER.md and the instruction file again and check them,
   with the options first and the register's path after "--". A register with rows by
   reference after the steps and no REGISTER.md beside it is not told to print one, and
-  its check command has no --markdown REGISTER.md.
+  its check command has no --markdown REGISTER.md. With --source, each of them reads
+  that ratchet.json, given as --source=PATH, and not the one next to check_register.py.
 
 It writes no file of the project. Only the one command changes anything: the tags
 and the checkout of .ratchet, through git. Before it prints a
@@ -82,7 +87,8 @@ does not pass against the version it states, the newer Ratchet is older, or the
 steps would not give a register that passes against it. 2: the script could not
 run: a file is missing or is not a valid data file, or, in the one command, .ratchet
 is not a git clone or cannot be moved, a tag is missing, or the fetch failed, and a
-register before 0.12, which is told the commands of the first leg.
+register before 0.12, which is told the commands of the first leg, and a register behind
+the release with .ratchet after it, which is told the command that moves it there.
 Standard library only. CI runs it on Python 3.9 and the newest Python 3.
 """
 
@@ -408,11 +414,12 @@ def new_rules_by_part(new_rules, new, out):
             print("", file=out)
 
 
-def report(path, register, old, new, out, script, new_rules_form="line"):
+def report(path, register, old, new, out, script, new_rules_form="line", source=None):
     """Print the steps for one register. Returns the exit code.
 
     new_rules_form is "line", the key of each new rule under the title of its part, or "full", each with its entry. A
-    register that must adopt a rule gets the entries either way."""
+    register that must adopt a rule gets the entries either way. source is the path given with --source, or None: each
+    printed command of check_register.py then reads that ratchet.json, and not the one next to it (#35)."""
     name = os.path.basename(path)
     if not passes(name, register, old, out):
         return 1
@@ -522,17 +529,19 @@ def report(path, register, old, new, out, script, new_rules_form="line"):
     else:
         print("Then check it:", file=out)
     print("", file=out)
+    # The --source given, in the value form, so that a path that starts with - is not read as an option (#35).
+    against = "" if source is None else " " + shlex.quote("--source=" + source)
     # The check writes nothing (round 3 of #100). Each file is printed to a new file in the directory the commands run in,
     # and moved into place. rm -f removes a link that stands at either name, never what it points at, so neither the
     # redirection nor mv follows one, and mv does not move the file into a directory that a link leads to.
     if markdown:
-        print("    %s" % put_in_place(script, path, "--print-markdown", "REGISTER.md"), file=out)
+        print("    %s" % put_in_place(script, path, "--print-markdown" + against, "REGISTER.md"), file=out)
     if instructions is not None:
-        print("    %s" % put_in_place(script, path, "--print-instructions", instructions), file=out)
+        print("    %s" % put_in_place(script, path, "--print-instructions" + against, instructions), file=out)
     # The check reads REGISTER.md only where the register has it or must have it: an adoption report on 0.12 found a
     # --markdown REGISTER.md printed for a file that was not there.
-    print("    python3 %s%s -- %s" % (shlex.quote(script), " --markdown REGISTER.md" if markdown else "", shlex.quote(path)),
-          file=out)
+    print("    python3 %s%s%s -- %s" % (shlex.quote(script), against, " --markdown REGISTER.md" if markdown else "",
+                                       shlex.quote(path)), file=out)
     print("", file=out)
     if not must_adopt:
         adopting = "no new rule adopted"
@@ -756,11 +765,31 @@ def one_command(args, out):
                                "git -C %s checkout --detach %s, and run again. The branch stays where it is: git -C %s "
                                "checkout %s goes back to it." % (shown, branch, known[target], quoted, known[target], quoted,
                                                                  shlex.quote(branch)))
+        # A HEAD after the release, as on main before a release is tagged, is not moved back unless --to asks for it
+        # (#209). git exits 0 when the release's commit is an ancestor of HEAD, and 1 when it is not.
+        code, _, stderr = git(root, "merge-base", "--is-ancestor", commit, head)
+        if code not in (0, 1):
+            raise UpgradeError("git merge-base could not tell whether %s stands after %s: %s." % (shown, known[target], said(stderr)))
+        later = code == 0
+        if later and args.to is None:
+            # It returns here, and does not read the ratchet.json at HEAD, which may already state the next version.
+            if stated == target:
+                print("%s states Ratchet %s, %s. It is not behind." % (name, stated, which), file=out)
+                print("%s stands at %s, after %s, and was not moved: an upgrade does not move it back unless --to asks for "
+                      "it." % (shown, head, known[target]), file=out)
+                return 0
+            raise UpgradeError("%s states Ratchet %s, and %s stands at %s, after %s, %s, so it is not moved back. Move it to "
+                               "%s with git -C %s checkout --detach %s, and run again." % (
+                                   name, stated, shown, head, known[target], which, known[target], quoted, known[target]))
         code, _, stderr = git(root, "checkout", "--quiet", "--detach", commit)
         if code != 0 or git_text(root, "rev-parse", "--verify", "HEAD") != commit:
             raise UpgradeError("%s could not be moved to %s: %s." % (shown, known[target], said(stderr)))
-        print("Moved %s to %s. It was at %s. To move it back: git -C %s checkout --detach %s" % (
-            shown, known[target], head, quoted, head), file=out)
+        if later:
+            print("Moved %s back to %s, as --to asked. It was at %s, a later commit than %s. To move it back: git -C %s "
+                  "checkout --detach %s" % (shown, known[target], head, known[target], quoted, head), file=out)
+        else:
+            print("Moved %s to %s. It was at %s. To move it back: git -C %s checkout --detach %s" % (
+                shown, known[target], head, quoted, head), file=out)
         # The steps are printed by the upgrade.py of the version moved to, which knows its own forms.
         # The register's path comes after --, so that one that starts with - is not read as an option there.
         # --new-rules goes on only to a version that knows it. One before it prints the entries in full.
@@ -882,7 +911,7 @@ def main(argv=None, out=None):
             print("%s: %s" % (args.register, error), file=out)
             print("FAIL: the register cannot be read", file=out)
             return 1
-        return report(args.register, register, old, new, out, script, args.new_rules or "line")
+        return report(args.register, register, old, new, out, script, args.new_rules or "line", args.source)
     except (registry.RegistryError, UpgradeError) as error:
         print("upgrade: cannot run: %s" % error, file=sys.stderr)
         return 2
