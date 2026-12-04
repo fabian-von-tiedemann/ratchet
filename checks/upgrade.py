@@ -23,9 +23,9 @@ clone with changes to files git tracks in it, or one on a branch, and it says ho
 move back a clone whose HEAD stands after the release, as on main before a release is tagged, unless --to names the
 release (#209): when the register states the release, it says so, that the clone was not moved, and exits 0; when the
 register is behind, it prints the command that moves the clone to the release, and to run again, and exits 2. With
---to, it moves the clone back as asked, and says that it moved it back from a later commit. A shallow clone, which
-may not hold the history to tell, is moved without --to only when its HEAD is known to come before the release, and
-otherwise exits 2 with the commands to fetch its history or to move it. A version
+--to, it moves the clone back as asked, and says that it moved it back from a later commit. A shallow clone may not
+hold the history to tell: when it must move without --to and cannot tell whether HEAD comes before the release, it is
+not moved, and it exits 2 with the commands to fetch its history or to move it. A version
 with no tag, a shallow clone that lacks the tag, a tag asked for that does not exist
 and a fetch that fails each stop it, with what to do. A register before 0.12 is told the
 commands of the first leg instead: move the clone to v0.11, whose upgrade.py takes it
@@ -901,6 +901,10 @@ def main(argv=None, out=None):
                         help="only say how many releases come after the version the register states: exit 0 when none, 1 when "
                              "some, 2 when it cannot tell")
     args = parser.parse_args(argv)
+    # An empty path is refused, never read as no path: it would check against the ratchet.json next to this script,
+    # while the commands it prints name --source= with nothing after it (Gemini's review of #257).
+    if args.source == "":
+        parser.error("--source is empty: give a path, or leave the argument out")
     # None when --new-rules is not given, so that an explicit --new-rules line is refused with --behind too (round 1 of
     # #183). It means "line".
     if args.behind and (args.older is not None or args.to is not None or args.new_rules is not None):

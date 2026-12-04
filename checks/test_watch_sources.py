@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 import urllib.request
 
 import registry
@@ -147,7 +148,11 @@ class FakeGitHub:
         path = url[len(API):]
         issues = "/repos/%s/issues" % self.target
         if method == "GET" and path.startswith(issues + "?"):
-            return 200, json.dumps([i for i in self.issues if i["state"] == "open"]).encode("utf-8")
+            # The open issues in pages, by the page size and the page asked for, as GitHub gives them (#21).
+            query = urllib.parse.parse_qs(path.split("?", 1)[1], strict_parsing=True)
+            size, page = int(query.get("per_page", ["30"])[0]), int(query.get("page", ["1"])[0])
+            found = [i for i in self.issues if i["state"] == "open"]
+            return 200, json.dumps(found[(page - 1) * size:page * size]).encode("utf-8")
         if method == "POST" and path == issues:
             payload = json.loads(body.decode("utf-8"))
             issue = {"number": self.first_number + len(self.issues), "title": payload["title"], "body": payload["body"],
@@ -385,6 +390,30 @@ class Watch(Base):
         self.assertIn("\n- Commits ahead of the pin: 3\n", issue["body"])
         self.assertIn("/compare/%s...%s\n" % (PIN, NEWER), issue["body"])
         self.assertIn("updated issue 100: Source moved: example/plain", out)
+        self.assert_no_unknown_calls()
+
+    def test_a_second_run_updates_its_issue_on_the_second_page(self):
+        # Issue #21: a page of other open issues comes first, so the watch's own issue is on page two. A search that
+        # stops after page one opens a second issue for the same source.
+        per_page = watch_sources.ISSUES_PER_PAGE
+        for n in range(per_page):
+            self.github.add_issue("Another issue %d" % n, "Not from the watch.", login="someone")
+        self.github.upstream(PLAIN, HEAD, two_commits())
+        self.assertEqual(self.watch([PLAIN])[0], 0)
+        number = self.github.first_number + per_page
+        self.assertEqual(self.github.issues[-1]["number"], number)
+
+        moved_on = comparison("ahead", [commit(HEAD, "Fix a typo"), commit(NEWER, "A third change")], [changed("README.md")], ahead=3)
+        self.github.upstream(PLAIN, NEWER, moved_on)
+        code, out, err = self.watch([PLAIN])
+        self.assertEqual(code, 0, err)
+        self.assertEqual([call[0] for call in self.github.writes()], ["POST", "PATCH"])
+        page_two = "/repos/%s/issues?state=open&per_page=%d&page=2" % (TARGET, per_page)
+        self.assertEqual(self.github.gets().count(page_two), 2, self.github.gets())
+        self.assertTrue(self.github.writes()[-1][1].endswith("/repos/%s/issues/%d" % (TARGET, number)))
+        self.assertIn("\n- Commits ahead of the pin: 3\n", self.github.issues[-1]["body"])
+        self.assertIn("updated issue %d: Source moved: example/plain" % number, out)
+        self.assertEqual(len([i for i in self.github.issues if i["user"]["login"] == BOT]), 1)
         self.assert_no_unknown_calls()
 
     def test_the_sources_in_sources_json_have_the_form(self):

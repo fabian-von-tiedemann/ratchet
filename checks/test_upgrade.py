@@ -465,6 +465,18 @@ class Upgrade(FixtureTest):
         self.assertEqual(code, 2, output)
         self.assertIn("--source is the newer file of --from", output)
 
+    def test_an_empty_source_is_refused(self):
+        # Gemini's review of #257: an empty --source fell back to the ratchet.json next to the script, while the commands
+        # it printed named --source= with no path. It is refused, as check_register.py refuses it, and prints no step.
+        register = self.fixture_file("upgrade/register.json")
+        old = self.fixture_file("upgrade/old/ratchet.json")
+        for source in (["--source", ""], ["--source="]):
+            with self.subTest(source=source):
+                code, output = run("upgrade.py", register, "--from", old, *source)
+                self.assertEqual(code, 2, output)
+                self.assertTrue(output.startswith("usage: "), output)
+                self.assertTrue(output.endswith("error: --source is empty: give a path, or leave the argument out\n"), output)
+
 
 # What the upgrade.py of v9.10 in the origin of OneCommand prints first, and no other release's does: a test that moves
 # the clone to v9.10 sees it only when the upgrade.py there runs.
@@ -1428,7 +1440,9 @@ class PrintedSource(FixtureTest):
         # The issue's case: the printed entries done, each printed command, run as printed, exits 0. Without --source in
         # them, check_register.py read the ratchet.json next to it and said the register follows 9.9, not this version.
         # A name with a space or a leading - stands in the value form of --source, quoted, so it is read as the path.
-        for source in ("new.json", "-new ratchet.json"):
+        # -new.json, with no space, is read as an option when the value form is lost, so the run fails and not only the
+        # string check below (Gemini's review of #257).
+        for source in ("new.json", "-new ratchet.json", "-new.json"):
             for instructions in (False, True):
                 with self.subTest(source=source, instructions=instructions):
                     project, register = self.project(source, instructions)
