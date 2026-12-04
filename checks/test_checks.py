@@ -1708,12 +1708,13 @@ class GeneratedText(RepoCopy, unittest.TestCase):
 
     def test_the_entry_given_its_date_is_the_release_and_the_readme_fetches_it(self):
         version, fetched = first_entry(self.copy)
-        self.edit("CHANGELOG.md", "## %s (unreleased)" % version, "## %s (2026-12-01)" % version)
+        date = release_date(self.copy)
+        self.edit("CHANGELOG.md", "## %s (unreleased)" % version, "## %s (%s)" % (version, date))
         self.assert_check_fails(fetch_problem(version, 0, 1))
         self.assert_check_fails("RATCHET.md: generated text is out of date or was edited by hand")
-        self.assertEqual(first_entry(self.copy, "2026-12-01"), (version, version))
+        self.assertEqual(first_entry(self.copy, date), (version, version))
         with open(os.path.join(self.copy, "RATCHET.md"), encoding="utf-8") as handle:
-            self.assertIn("Version %s, 2026-12-01. See [CHANGELOG.md](CHANGELOG.md)." % version, handle.read())
+            self.assertIn("Version %s, %s. See [CHANGELOG.md](CHANGELOG.md)." % (version, date), handle.read())
         code, output = run("generate.py", "--check", root=self.copy)
         self.assertEqual(code, 0, output)
 
@@ -1797,6 +1798,14 @@ def fetch_problem(released, found, others):
     return ('README.md: the command that fetches Ratchet must be the line "%s", once, in a code block marked sh, and no other '
             "line may run git clone. v%s is the newest version with a date in CHANGELOG.md. Found that line %d times in such a "
             "block, and %d other lines that run git clone" % (FETCH % released, released, found, others))
+
+
+def release_date(root):
+    """A date for the release that a test gives the first entry: the date of the newest dated entry in the changelog at
+    root, since the dates of the entries must not go back as the versions rise. A fixed date falls behind once a
+    release is dated after it (#162)."""
+    with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as handle:
+        return max(re.findall(r"(?m)^## [0-9]+\.[0-9]+ \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$", handle.read()))
 
 
 def first_entry(copy, date=None):
