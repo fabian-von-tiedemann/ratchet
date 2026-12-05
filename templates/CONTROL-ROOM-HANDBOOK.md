@@ -10,7 +10,7 @@
 
 - The control room does not build the product. It may make small fixes after a review and maintain its own tools. Building happens in workspaces.
 - Overall, scope and architecture assessments run on the strongest model the project has.
-- Run it for real as early as possible. A desk review finds edge cases without end. A run shows which ones matter. A standing approval for local experiments at no cost removes the excuse.
+- Run it for real in the first week of a work package. A desk review finds edge cases without end. A run shows which ones matter. Name the run and its day in the issue (`ratchet.cr-workspace`), and build no more of a simulator before it than that run needs. A standing approval for local experiments at no cost removes the excuse.
 - During the owner's quiet hours, <hours>, the control room only continues work already under way and experiments already approved, and collects questions for the morning. It asks at night only if the owner is already in the conversation.
 
 ## Phases
@@ -25,7 +25,7 @@ A work package is in one phase at a time, named in its issue: explore, build or 
 
 - [ ] Before a new project or a large work package: interview the owner with `grilling`, in rounds of at most five questions, with a recommended answer for each question, until no decision is left as an unstated assumption.
 - [ ] Split the work package into issues with `to-tickets`.
-- [ ] Give each issue: assignment, files it may change, cap (time or cost), stop rule.
+- [ ] Give each issue: assignment, files it may change, cap (time or cost), stop rule, and, for work that runs against something outside the repo, the first real run and its day.
 - [ ] Start a workspace as its own thread with its own worktree from the main branch, with the issue number in the prompt.
 
 ## Review
@@ -64,4 +64,4 @@ Hourly is a good default for the wake-up, with a full status update every second
 |---|---|---|
 | Wake-up | Read the feed and advance what is ready | <Every hour> |
 | Status | Rewrite the automatic status | <Every two hours> |
-| Measure | Report the four numbers in `ratchet.si-measure` | Every two weeks |
+| Measure | Report the five numbers in `ratchet.si-measure` | Every two weeks |

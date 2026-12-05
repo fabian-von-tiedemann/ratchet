@@ -1,7 +1,7 @@
 # D-2026-11-19-review-by-risk: review by risk, a word that covers a review still to come, and no new round for a finding that does not block
 
 <!-- generated:status -->
-Status: amended by D-2026-11-22-standing-approval (a standing approval for the migration); amended by D-2026-11-23-two-reviewers-for-check-code (two reviewers for a change to a check's code)
+Status: amended by D-2026-11-22-standing-approval (a standing approval for the migration); amended by D-2026-11-23-two-reviewers-for-check-code (two reviewers for a change to a check's code); amended by D-2026-12-05-proposals-from-real-use (choice 3: listed kinds of finding block, and others become issues for later PRs)
 <!-- /generated:status -->
 
 - Date: 2026-11-19

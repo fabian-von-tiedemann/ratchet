@@ -1,5 +1,5 @@
 {
-  "version": "0.20",
+  "version": "0.21",
   "experimental_cap": 17,
   "start": [
     "ratchet.register-on-top",
@@ -338,8 +338,8 @@
       "status": "experimental",
       "since": "0.2",
       "enforcement": "text-only",
-      "rule": "A work package gets its own issue (assignment, files it may change, cap in time or cost, stop rule), its own branch and its own worktree from the main branch. Building starts only on a work package the owner approved, and changes only the files it names. The workspace reports back with the PR link and the head.",
-      "ratchet": "Text only until the project has an issue template with these fields as required. A check cannot see whether the owner approved the work package",
+      "rule": "A work package gets its own issue (assignment, files it may change, cap in time or cost, stop rule), its own branch and its own worktree from the main branch. Building starts only on a work package the owner approved, and changes only the files it names. The workspace reports back with the PR link and the head. A work package whose result will run against something outside the repo, such as a provider's API or a production system, also names in its issue the first run against that real target and the day it is due, at most a week into building. A run against a simulator or a mock does not count. Until that run, the stand-in is built no further than the run needs; after it, the stand-in is compared with what the real target answered, and corrected, before more tests are built on it. The run waits for the owner's approval like any experiment that costs money (`ratchet.ask-the-owner`).",
+      "ratchet": "Text only until the project has an issue template with these fields as required. A check cannot see whether the owner approved the work package. The first real run and its day are two more of those fields. A scheduled job could read the day and be red when it has passed with no run recorded in the issue, as in `ratchet.silence-is-red`. It does not see whether the run met the real target",
       "source": ""
     },
     {
@@ -349,8 +349,8 @@
       "status": "experimental",
       "since": "0.10",
       "enforcement": "text-only",
-      "rule": "The depth of a review follows the risk of what the PR changes, read from the paths it changes. The project lists the paths of its light class and its full class in a file the owner owns. A test is in the full class even when it is only added to, because a test runs with the others and can weaken what they cover. A PR whose paths are all light gets a light review, from the same reviewer from another model family at a lower effort. A PR with any path in the full class gets the full review. A PR that changes a check's code, in the paths the project lists as its checks, is reviewed by two reviewers from two model families other than the author's, each at the same head, and it merges only when both have passed that head. Overall, scope and architecture assessments run in a fresh context. If the model a review or an assessment is to run on is unavailable, the task stops and is reported. There is no silent switch to another model. A finding that the reviewer marks as not blocking the merge starts no new round: the control room fixes it in its next PR and says so on the PR that was reviewed.",
-      "ratchet": "Text only: the effort of a review and the model it runs on are set where the reviewer runs, and a check in the repo cannot see them. Nor can it see who reviewed a head, or from which model family. The class could be read from the paths, but that alone guards nothing",
+      "rule": "The depth of a review follows the risk of what the PR changes, read from the paths it changes. The project lists the paths of its light class and its full class in a file the owner owns. A test is in the full class even when it is only added to, because a test runs with the others and can weaken what they cover. A PR whose paths are all light gets a light review, from the same reviewer from another model family at a lower effort. A PR with any path in the full class gets the full review. A PR that changes a check's code, in the paths the project lists as its checks, is reviewed by two reviewers from two model families other than the author's, each at the same head, and it merges only when both have passed that head. Overall, scope and architecture assessments run in a fresh context. If the model a review or an assessment is to run on is unavailable, the task stops and is reported. There is no silent switch to another model. The reviewer tests the PR against what its issue says it must do, not against any fault at all. The project lists the kinds of finding that block a merge in the same file the owner owns. The reviewer marks each finding with a listed kind or as other. Only a finding of a listed kind blocks. A finding marked other starts no new round and gets no new test in that PR: it becomes an issue, taken in a later PR, and the PR that was reviewed says so.",
+      "ratchet": "Text only: the effort of a review and the model it runs on are set where the reviewer runs, and a check in the repo cannot see them. Nor can it see who reviewed a head, or from which model family. The class could be read from the paths, but that alone guards nothing. A review script could see that each finding carries a kind, but not whether the kind is right",
       "source": ""
     },
     {
@@ -383,8 +383,8 @@
       "status": "experimental",
       "since": "0.2",
       "enforcement": "enforced",
-      "rule": "A rule whose ratchet is \"text only\" is turned into a check as soon as a check can see it. A check counts as built only after it has failed at least once on a real or seeded violation, and only where it can refuse: a merge check is required for the merge and reads its rules from the base branch, a hook runs in every harness the project uses, a scheduled check posts its result and is red when the post is late, and no deploy can run without a deploy check. When a failure class comes back after a lesson, the lesson's ratchet was too weak. Strengthen the ratchet. Rewording the rule does not count. A review finding that recurs is a failure class: it becomes a check, for code usually a rule of the project's linter in the required job, with a fixture it fails on.",
-      "ratchet": "Check: the periodic count of rules by kind of ratchet, and of repeated failure classes. It does not see where a check runs or whether it has failed, so what makes a check built is a convention, and the register says where each check is enforced",
+      "rule": "A rule whose ratchet is \"text only\" is turned into a check as soon as a check can see it. A check counts as built only after it has failed at least once on a real or seeded violation, and only where it can refuse: a merge check is required for the merge and reads its rules from the base branch, a hook runs in every harness the project uses, a scheduled check posts its result and is red when the post is late, and no deploy can run without a deploy check. When a failure class comes back after a lesson, the lesson's ratchet was too weak. Strengthen the ratchet. Rewording the rule does not count. A review finding that recurs is a failure class: it becomes a check, for code usually a rule of the project's linter in the required job, with a fixture it fails on. Before a check is added, the proposal says what can be removed instead: the part itself, a right the step does not need, or own code where the operating system or a standard tool already does the job. A right that is gone needs no check.",
+      "ratchet": "Check: the periodic count of rules by kind of ratchet, and of repeated failure classes. It does not see where a check runs or whether it has failed, so what makes a check built is a convention, and the register says where each check is enforced. It does not see whether removing was tried first",
       "source": "pstack `principle-encode-lessons-in-structure`; sprocketlab/slop-code-bench, which measures how agent-written code erodes across iterations"
     },
     {
@@ -405,8 +405,8 @@
       "status": "experimental",
       "since": "0.2",
       "enforcement": "enforced",
-      "rule": "Every two weeks, the project reports four numbers: review rounds before approval, the steps and minutes its last upgrade of Ratchet took, repeated failure classes, and the share of rules enforced by a check. The trend goes in the status issue. With each release of Ratchet, the steps and minutes to adopt it in an empty repo and to upgrade it by one version are recorded in its changelog.",
-      "ratchet": "Check: the report is a scheduled job, and the status issue shows the date of the last one. No check sees the record with a release",
+      "rule": "Every two weeks, the project reports five numbers: review rounds before approval, faults found after a review had passed the change, the steps and minutes its last upgrade of Ratchet took, repeated failure classes, and the share of rules enforced by a check. The trend goes in the status issue. With each release of Ratchet, the steps and minutes to adopt it in an empty repo and to upgrade it by one version are recorded in its changelog.",
+      "ratchet": "Check: the report is a scheduled job, and the status issue shows the date of the last one. No check sees the record with a release. The faults are counted as the issues labeled as a defect that name a merged PR. It does not see a fault that nobody wrote down",
       "source": ""
     },
     {
