@@ -510,18 +510,24 @@ class Triage(RepoCopy, FixtureTest):
                       "and open question (Q).", handbook)
         # R1: the number of ratchet.grill-first leaves ratchet.si-measure, and the overhead takes its place (M4). Word for
         # word, the rule and its ratchet, as for ratchet.owner-paths, ratchet.ask-the-owner and ratchet.decision-as-file
-        # (the review at 18d1ce8).
+        # (the review at 18d1ce8). D-2026-12-05-proposals-from-real-use adds a fifth number, the faults found after a
+        # review had passed the change, and how they are counted.
         self.assertEqual(self.by_key["ratchet.si-measure"]["rule"],
-                         "Every two weeks, the project reports four numbers: review rounds before approval, the steps and "
-                         "minutes its last upgrade of Ratchet took, repeated failure classes, and the share of rules enforced by "
-                         "a check. The trend goes in the status issue. With each release of Ratchet, the steps and minutes to "
-                         "adopt it in an empty repo and to upgrade it by one version are recorded in its changelog.")
+                         "Every two weeks, the project reports five numbers: review rounds before approval, faults found after "
+                         "a review had passed the change, the steps and minutes its last upgrade of Ratchet took, repeated "
+                         "failure classes, and the share of rules enforced by a check. The trend goes in the status issue. With "
+                         "each release of Ratchet, the steps and minutes to adopt it in an empty repo and to upgrade it by one "
+                         "version are recorded in its changelog.")
         self.assertEqual(self.by_key["ratchet.si-measure"]["ratchet"],
                          "Check: the report is a scheduled job, and the status issue shows the date of the last one. No check "
-                         "sees the record with a release")
+                         "sees the record with a release. The faults are counted as the issues labeled as a defect that name a "
+                         "merged PR. It does not see a fault that nobody wrote down")
         measure = self.by_key["ratchet.si-measure"]["rule"]
         self.assertNotIn("decisions that came up after work started", measure)
-        self.assertIn("four numbers", measure)
+        self.assertIn("five numbers", measure)
+        self.assertNotIn("four numbers", measure)
+        self.assertIn("| Measure | Report the five numbers in `ratchet.si-measure` | Every two weeks |", handbook)
+        self.assertIn("- fewer faults are found after a review has passed them\n", read("SELF-IMPROVEMENT.md"))
         self.assertIn("the steps and minutes its last upgrade of Ratchet took", measure)
         self.assertNotIn("decisions come up after work has started", read("SELF-IMPROVEMENT.md"))
         # M4, "stays as decided" (the review of step 8): D-2026-11-21-inventory-and-easy-upgrade records the steps and
@@ -558,9 +564,17 @@ class Triage(RepoCopy, FixtureTest):
                     self.assertNotIn(key, read(name), name)
         old = registry.rules_by_key(registry.parse_json(self.released("0.9")))
         handbook = read(os.path.join("templates", "CONTROL-ROOM-HANDBOOK.md"))
-        # R3: the rule of ratchet.run-early, whole, and from its ratchet the standing approval for local experiments.
-        self.assertIn("- %s A standing approval for local experiments at no cost removes the excuse.\n"
-                      % old["ratchet.run-early"]["rule"], handbook)
+        # R3: the rule of ratchet.run-early, and from its ratchet the standing approval for local experiments.
+        # D-2026-12-05-proposals-from-real-use moves "as early as possible" to the first week of a work package, and names
+        # the run and its day in the issue: the line is locked whole, and it keeps the rest of the rule of 0.9 word for word.
+        self.assertEqual(old["ratchet.run-early"]["rule"], "Run it for real as early as possible. A desk review finds edge "
+                                                          "cases without end. A run shows which ones matter.")
+        self.assertIn("- Run it for real in the first week of a work package. A desk review finds edge cases without end. A run "
+                      "shows which ones matter. Name the run and its day in the issue (`ratchet.cr-workspace`), and build no "
+                      "more of a simulator before it than that run needs. A standing approval for local experiments at no cost "
+                      "removes the excuse.\n", handbook)
+        self.assertIn("- [ ] Give each issue: assignment, files it may change, cap (time or cost), stop rule, and, for work that "
+                      "runs against something outside the repo, the first real run and its day.\n", handbook)
         self.assertIn("A standing approval for local experiments at no cost removes the excuse", old["ratchet.run-early"]["ratchet"])
         # The review script leans on two rules of the core now, not three.
         for name in ("RATCHET.md", "CONTROL-ROOM.md"):

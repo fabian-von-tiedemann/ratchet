@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.21 (unreleased)
+
+In short: four experimental rules change, from proposals made in real use: `ratchet.si-harden`, `ratchet.si-measure`, `ratchet.review-by-risk` and `ratchet.cr-workspace`. No form changes. A project that adopts one of them pastes its new entry, as `upgrade.py` prints it, and one that adopts `ratchet.review-by-risk` lists the kinds of finding that block a merge.
+
+- `ratchet.si-harden`: before a check is added, the proposal says what can be removed instead, since a right that is gone needs no check ([#263](https://github.com/fabian-von-tiedemann/ratchet/issues/263), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+- `ratchet.si-measure` reports five numbers: the new one is faults found after a review had passed the change, counted as the issues labeled as a defect that name a merged PR ([#264](https://github.com/fabian-von-tiedemann/ratchet/issues/264), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+- `ratchet.review-by-risk` is loosened: the reviewer tests the PR against its issue, only a finding of a kind the project lists blocks, and any other becomes an issue for a later PR ([D-2026-12-05-proposals-from-real-use](decisions/D-2026-12-05-proposals-from-real-use.md), [#265](https://github.com/fabian-von-tiedemann/ratchet/issues/265), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+- `CONTROL-ROOM.md` gives six kinds of finding that block, as a list to start from, among them a text that claims more than its code does ([#265](https://github.com/fabian-von-tiedemann/ratchet/issues/265), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+- `ratchet.cr-workspace`: a work package that will run against something outside the repo names its first run against the real target, and its day, at most a week into building; the handbook template says so too ([#262](https://github.com/fabian-von-tiedemann/ratchet/issues/262), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+- For this repo: the register adopts the new entries of `ratchet.si-harden` and `ratchet.review-by-risk`, and `repo.review-classes` lists the six kinds that block here ([#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
+
+<!-- generated:count -->
+Ratchet 0.21, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
+<!-- /generated -->
+
 ## 0.20 (2026-12-05)
 
 In short: no rule is new, changed or removed, no form changes, and an upgrade only sets `ratchet_version` to 0.20. `init.py` and `check_register.py` name a file they cannot read instead of stopping with a traceback, and `upgrade.py` no longer moves `.ratchet` back from a commit after the newest tag unless `--to` asks.

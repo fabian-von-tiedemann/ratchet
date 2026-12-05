@@ -1,6 +1,6 @@
 {
   "project": "the :example: project",
-  "ratchet_version": "0.20",
+  "ratchet_version": "0.21",
   "adopted": [
     {
       "key": "ratchet.register-on-top",
