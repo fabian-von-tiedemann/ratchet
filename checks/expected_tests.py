@@ -141,7 +141,10 @@ def form_problem(record):
         return "instance must be a whole number from 1" + (", or null for a load outside any test" if kind == "loaded" else "")
     if "test" in fields:
         test = record["test"]
-        if not isinstance(test, str) or not test or any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in test):
+        # An ASCII control character, or one of the three others that str.splitlines() splits on, U+0085, U+2028 and U+2029,
+        # would make it more than one line (#33).
+        if not isinstance(test, str) or not test or any(ord(c) < 32 or ord(c) == 127 or c in "\x85\u2028\u2029"
+                                                        or 0xD800 <= ord(c) <= 0xDFFF for c in test):
             return "test must be a name of one line"
     if kind == "outcome":
         outcomes = record["outcomes"]

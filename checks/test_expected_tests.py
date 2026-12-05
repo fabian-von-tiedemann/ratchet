@@ -581,6 +581,20 @@ class Records(FixtureTest):
             with self.subTest(case=case):
                 self.assert_problem("line 3: not a record the check knows: " + problem, base[:2] + [line] + base[2:])
 
+    def test_a_test_name_with_a_character_that_splits_a_line_fails(self):
+        # Issue #33: U+2028, U+2029 and U+0085 passed as "a name of one line". The characters are every one that
+        # str.splitlines() splits on, read from Python itself, so the class and not only the three cases is closed.
+        splitting = [c for c in map(chr, range(0x110000)) if len(("a" + c + "b").splitlines()) != 1]
+        self.assertTrue(set("\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029") <= set(splitting), splitting)
+        base = self.lines()
+        for character in splitting:
+            with self.subTest(character="U+%04X" % ord(character)):
+                line = dict(base[0], test="test_inner.Loads.test_" + character + "both")
+                self.assert_problem("line 3: not a record the check knows: test must be a name of one line", base[:2] + [line] + base[2:])
+        # A name with none of them is read as today.
+        plain = [dict(line, test="test_inner.Loads.test_both_é") if "test" in line else line for line in base]
+        self.assertEqual(self.problems(plain), [])
+
     def test_a_line_that_is_not_json_fails(self):
         raw = b'{"record": "start", "instance": 1,\n'
         self.assert_problem("line 1: not a record the check knows: not one JSON object", raw=raw)

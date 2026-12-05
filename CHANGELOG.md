@@ -6,6 +6,9 @@ In short: `init.py` and `check_register.py` name a file they cannot read instead
 
 - `init.py` and `check_register.py` name a file they cannot read, with exit 1 for a project file and 2 for Ratchet's own or `.git`; `init.py --check` checks a file it would write that `stands_in` names as it writes it ([#162](https://github.com/fabian-von-tiedemann/ratchet/issues/162)).
 - `upgrade.py` no longer moves `.ratchet` back from a commit after the release unless `--to` asks, and says so; with `--from` and `--source`, the commands it prints read that `--source` ([#35](https://github.com/fabian-von-tiedemann/ratchet/issues/35), [#209](https://github.com/fabian-von-tiedemann/ratchet/issues/209)).
+- `expected_tests.py` refuses a test name that holds U+0085, U+2028 or U+2029, the characters besides the ASCII controls that `str.splitlines()` splits on, so a name is one line ([#33](https://github.com/fabian-von-tiedemann/ratchet/issues/33)).
+- `upgrade.py` refuses an empty `--source` with exit 2, as `check_register.py` does, instead of reading the `ratchet.json` beside it.
+- For this repo: the test of the source watch reads open issues in pages, and a second run updates the watch's own issue on page two ([#21](https://github.com/fabian-von-tiedemann/ratchet/issues/21)).
 
 <!-- generated:count -->
 Ratchet 0.20, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
