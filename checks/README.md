@@ -237,7 +237,7 @@ A first slice of `ratchet.test-can-fail`, which this repo does not adopt yet: a 
 - `find` does not occur exactly once in `file`, counting occurrences that overlap, or `replace` equals `find`;
 - a `.py` file no longer compiles after the mutation, so a syntax error never counts as a kill;
 - a named test is not collected by `unittest discover -s checks` in the copy, or is collected twice, or the run of the named tests did not finish;
-- in either run, a collected test did not start, named or not, or a test was collected after the run started, as `expected_tests.py` holds every collected test. The child collects only the named tests, before the run, so it writes neither today.
+- in either run, a collected test did not start, named or not, or a test was collected after the run started, as `expected_tests.py` holds every collected test.
 
 It prints each mutation's `id` and `why`, the tests that killed it, or each problem with what the run printed, and the time it took. It exits 0 when every mutation was killed and 1 otherwise.
 
