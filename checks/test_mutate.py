@@ -282,15 +282,20 @@ class Built(Seeded):
             testing.git(root, "rm", "-q", "--cached", "register.json", env=ENV, options=OPTIONS)
             testing.git(root, "commit", "-q", "-m", "untrack the register", env=ENV, options=OPTIONS)
         def link_after(root):
+            # What the link leads to is not data, so a check that read it would name that, and not the link
+            # (review of a7cc666).
             outside = os.path.join(self.scratch(), "outside.json")
             with open(outside, "w", encoding="utf-8") as handle:
-                handle.write('{"adopted": [], "own": []}')
+                handle.write("not json")
             os.remove(os.path.join(root, "register.json"))
             os.symlink(outside, os.path.join(root, "register.json"))
-        out = self.assertFails("killed", "- register.json: the file is missing, or git does not track it",
-                               "no mutation was run", after=untracked)
-        self.assertFails("killed", "register.json: it is a symbolic link in the work tree", "no mutation was run",
-                         after=link_after)
+        with self.subTest(register="untracked"):
+            self.assertFails("killed", "- register.json: the file is missing, or git does not track it",
+                             "no mutation was run", after=untracked)
+        with self.subTest(register="a link"):
+            out = self.assertFails("killed", "register.json: it is a symbolic link in the work tree",
+                                   "no mutation was run", after=link_after)
+            self.assertNotIn("not a valid data file", out)
 
     def test_a_register_out_of_the_form_it_reads_fails(self):
         row = {"key": "repo.sample", "status": "built"}
