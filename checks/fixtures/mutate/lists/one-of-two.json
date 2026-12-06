@@ -1,0 +1,24 @@
+{
+  "mutations": [
+    {
+      "id": "guarded",
+      "file": "checks/sample.py",
+      "find": "    if value < 0:\n",
+      "replace": "    if value < -5:\n",
+      "tests": [
+        "test_sample.Clamp.test_a_negative_value_is_clamped"
+      ],
+      "why": "#1"
+    },
+    {
+      "id": "unguarded",
+      "file": "checks/sample.py",
+      "find": "    if value < 0:\n",
+      "replace": "    if value < -5:\n",
+      "tests": [
+        "test_sample.Clamp.test_a_positive_value_is_kept"
+      ],
+      "why": "#1"
+    }
+  ]
+}

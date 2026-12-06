@@ -1,0 +1,14 @@
+{
+  "mutations": [
+    {
+      "id": "clamp-below-zero",
+      "file": "checks/sample.py",
+      "find": "return ",
+      "replace": "return -",
+      "tests": [
+        "test_sample.Clamp.test_a_negative_value_is_clamped"
+      ],
+      "why": "#1"
+    }
+  ]
+}

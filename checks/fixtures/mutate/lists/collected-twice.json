@@ -1,0 +1,14 @@
+{
+  "mutations": [
+    {
+      "id": "clamp-below-zero",
+      "file": "checks/sample.py",
+      "find": "    if value < 0:\n",
+      "replace": "    if value < -5:\n",
+      "tests": [
+        "test_twice.Twice.test_stops_the_run"
+      ],
+      "why": "#1"
+    }
+  ]
+}

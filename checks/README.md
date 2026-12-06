@@ -221,6 +221,56 @@ The reference check for `ratchet.expected-tests-ran`. It runs in a step of its o
 - It reads how unittest reports the set-up and tear-down of a class or a module: as an outcome of an object that is not a test, the same in 3.9 and 3.12. Every such outcome fails the run.
 - `python3 -m unittest discover -s checks` still runs the suite on its own, and records nothing. Only `checks/expected_tests.py` checks that every expected test ran, and it is the one step of the job `own` that runs the suite. The release workflow still runs the suite with `unittest discover`.
 
+## mutate.py
+
+```sh
+python3 checks/mutate.py
+```
+
+A first slice of `ratchet.test-can-fail`, which this repo does not adopt yet: a check that a guard named in a list can be taken out only with a test that names it going red (#268). It runs in a step of its own in the job `own`, after the suite step, and not in `base`. A pull request that changes a guarded line on purpose changes its entry in the same pull request, and the owner reads both, as for every file under `checks/` (`ratchet.owner-paths`). The base's list would go red on that pull request each time.
+
+**What it claims.** It reads [mutations.json](mutations.json) strictly. For each mutation listed there, in a fresh copy of the files git tracks, as they stand in the work tree, it runs the named tests and fails unless each passed; replaces the one occurrence of `find` in `file` with `replace`; and runs them again. It fails unless at least one of them failed, an assertion that did not hold, with no named test errored, skipped, an expected failure or an unexpected success, in either run. It also fails when:
+
+- the list is not strict JSON in the form below, has a field it does not know, lists no mutation, or gives two mutations one `id`;
+- `file` is not a relative path to a regular file that git tracks: it holds `..`, is absolute, is a link or is not tracked;
+- the repo tracks a link or a submodule, which a copy of regular files would not hold, or a tracked file is missing from the work tree, is a link there or is reached through one;
+- `find` does not occur exactly once in `file`, counting occurrences that overlap, or `replace` equals `find`;
+- a `.py` file no longer compiles after the mutation, so a syntax error never counts as a kill;
+- a named test is not collected by `unittest discover -s checks` in the copy, or is collected twice, or the run of the named tests did not finish.
+
+It prints each mutation's `id` and `why`, the tests that killed it, or each problem with what the run printed, and the time it took. It exits 0 when every mutation was killed and 1 otherwise.
+
+**Against which threat.** Mistakes and drift: a test that cannot fail when its guard goes, because it asserts too little, reads the wrong part of a file, or was weakened by a later change while the guard stayed. Reviewers found such tests by taking out a guard by hand and running its test (#183, #204, #236, #256, #258). The list keeps those runs, and CI repeats them on every pull request.
+
+**What it does not claim.** It does not choose mutations: it sees only the guards listed, so a guard with no entry can go unseen. It is not one mutation per test case, and it does not mutate the code a pull request changes. A pull request can change or drop an entry together with its guard: the list is the owner's to read. It does not stop test code written to defeat it, which runs with the same rights. It runs only the named tests, so a test that would catch the mutation and is not named does not count. A test that needs a git repository at the root of this repo fails its first run, since the copy holds no `.git`.
+
+**How it works.**
+
+- **A copy for each mutation.** It lists the tracked files with `git ls-files -s`, copies each, as it stands in the work tree, into a directory from `tempfile` once, and copies that directory again for each mutation. Each copy is removed when its mutation is done, and the directory at the end.
+- **The named tests in a child process.** The child is this same file, run with `python3 -I -B` in its child mode, from the root of the copy. `-I` keeps `checks/` off `sys.path`, so the tests import the copy's modules, the mutated one among them, and not the ones beside the check. It discovers the tests under the copy's `checks/` as `unittest discover -s checks` does, and runs those whose id is named.
+- **The records of `suite_runner.py`.** The child writes the records "collected", "start", "outcome" and "complete" in the form [suite_runner.py](suite_runner.py) writes them, and the check reads them with the strict reader of `expected_tests.py`. It uses a runner of its own because `suite_runner.py` runs every test that discover finds, and imports modules from beside it. An outcome given outside its test's own run, such as an error in a `setUpClass`, fails the check, and so do a missing completion record and counts that disagree with the records.
+
+**The form.**
+
+```json
+{
+  "mutations": [
+    {
+      "id": "owner-paths-role-write",
+      "file": "register.json",
+      "find": "exact text, one line or several",
+      "replace": "exact text",
+      "tests": ["test_budget.Triage.test_owner_paths_holds_one_approver_and_checks_owner_read_and_names_the_register_and_every_file_it_names"],
+      "why": "#204"
+    }
+  ]
+}
+```
+
+Every field is required, and no other is allowed. `id` is lowercase letters and digits in words joined by `-`. `file` is a path relative to the root of the repo, parts of letters, digits, `_`, `.` and `-` with `/` between them, and no part `.` or `..`. `find` and `replace` are exact text and code, so they are not held to the characters a value may hold, only to strict UTF-8, and `find` is not empty. `tests` is a list of one or more test ids, each `module.Class.method` as `unittest discover -s checks` gives it, none twice. `why` names the issue or pull request the guard comes from, as `#N`.
+
+**The cases.** Each is a test in [test_mutate.py](test_mutate.py), on a seeded repo: a copy of [fixtures/mutate/repo/](fixtures/mutate/repo/), a module with one guard and its tests, with one list from [fixtures/mutate/lists/](fixtures/mutate/lists/) as its `checks/mutations.json`, committed with git in a scratch directory. A link or an untracked file a case needs is made there. The cases: a killed mutation passes and leaves the repo as it was; a surviving one fails naming its `id`; of two, one killed and one surviving, only the survivor is named as failed; `find` missing, twice, or equal to `replace`; a test id that is not collected, or one collected twice as one instance in a run stopped after the first; a run before the mutation that is red, or in which a named test is skipped; a mutation that breaks the syntax, or after which the named test errors or is skipped; a `file` with `..`, absolute, untracked, tracked as a link, or a link in the work tree; an unknown field, a field twice, a duplicate `id` and an empty list. `ThisRepo` reads this repo's list for its form, and the step in CI runs it.
+
 ## secret_scan.py
 
 ```sh

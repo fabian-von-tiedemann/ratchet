@@ -1,0 +1,75 @@
+{
+  "mutations": [
+    {
+      "id": "template-project-checks-runs-on",
+      "file": "templates/ratchet-checks.yml",
+      "find": "  project-checks:\n    if: github.event_name != 'schedule'\n    runs-on: ubuntu-24.04\n",
+      "replace": "  project-checks:\n    if: github.event_name != 'schedule'\n",
+      "tests": [
+        "test_init.Init.test_the_workflow_has_a_job_for_the_projects_own_checks_and_init_names_the_jobs_to_require"
+      ],
+      "why": "#183"
+    },
+    {
+      "id": "owner-paths-role-write",
+      "file": "register.json",
+      "find": "and the agents' account has the role Write, ",
+      "replace": "",
+      "tests": [
+        "test_budget.Triage.test_owner_paths_holds_one_approver_and_checks_owner_read_and_names_the_register_and_every_file_it_names"
+      ],
+      "why": "#204"
+    },
+    {
+      "id": "start-rules-note",
+      "file": "maintain/start_rules.py",
+      "find": "NOTE = (\"The report does not judge whether a check marked \\\"built\\\" works, or where it is enforced: ratchet.si-harden \"",
+      "replace": "NOTE = (\"The report judges each check: ratchet.si-harden \"",
+      "tests": [
+        "test_start_rules.Holds.test_every_start_key_adopted_and_built_holds",
+        "test_start_rules.ThisRepo.test_this_repo_reads_and_reports_each_start_key"
+      ],
+      "why": "#236"
+    },
+    {
+      "id": "start-rules-explained-needs-a-where",
+      "file": "maintain/start_rules.py",
+      "find": "        elif entry.get(\"where\"):\n",
+      "replace": "        elif True:\n",
+      "tests": [
+        "test_start_rules.DoesNotHold.test_a_check_text_only_for_now_with_no_where_does_not_hold"
+      ],
+      "why": "#236"
+    },
+    {
+      "id": "registry-read-names-an-unreadable-file",
+      "file": "checks/registry.py",
+      "find": "    try:\n        with open(path, \"rb\") as handle:\n            data = handle.read()\n    except OSError as error:\n        raise RegistryError(\"%s: cannot be read: %s\" % (path, error.strerror or error))\n",
+      "replace": "    with open(path, \"rb\") as handle:\n        data = handle.read()\n",
+      "tests": [
+        "test_unreadable.Unreadable.test_check_register_names_every_file_it_cannot_read_with_its_exit_code"
+      ],
+      "why": "#256"
+    },
+    {
+      "id": "init-existing-names-an-unreadable-file",
+      "file": "checks/init.py",
+      "find": "    try:\n        with open(path, \"rb\") as handle:\n            data = handle.read()\n    except OSError:\n        return \"unreadable\", None\n",
+      "replace": "    with open(path, \"rb\") as handle:\n        data = handle.read()\n",
+      "tests": [
+        "test_unreadable.Unreadable.test_init_names_every_file_it_cannot_read_with_its_exit_code"
+      ],
+      "why": "#256"
+    },
+    {
+      "id": "test-name-splitlines-characters",
+      "file": "checks/expected_tests.py",
+      "find": " or c in \"\\x85\\u2028\\u2029\"",
+      "replace": "",
+      "tests": [
+        "test_expected_tests.Records.test_a_test_name_with_a_character_that_splits_a_line_fails"
+      ],
+      "why": "#258"
+    }
+  ]
+}
