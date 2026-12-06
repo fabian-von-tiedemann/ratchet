@@ -80,7 +80,107 @@
       "tests": [
         "test_expected_tests.Records.test_a_test_name_with_a_character_that_splits_a_line_fails"
       ],
-      "why": "#258"
+      "why": "#258",
+      "rules": [
+        "ratchet.expected-tests-ran"
+      ]
+    },
+    {
+      "id": "register-row-differs-from-ratchet",
+      "file": "checks/check_register.py",
+      "find": "                if entry[field] != rule[field]:\n",
+      "replace": "                if False:\n",
+      "tests": [
+        "test_checks.RegisterCheck.test_every_fault_in_the_data_fails_for_its_own_reason"
+      ],
+      "why": "#7",
+      "rules": [
+        "ratchet.register-on-top"
+      ]
+    },
+    {
+      "id": "decision-title-names-its-file",
+      "file": "maintain/decisions.py",
+      "find": "    if match.group(1) != ident:\n",
+      "replace": "    if False:\n",
+      "tests": [
+        "test_decisions.Decisions.test_each_failing_case_fails_for_its_reason"
+      ],
+      "why": "#202",
+      "rules": [
+        "ratchet.decision-as-file"
+      ]
+    },
+    {
+      "id": "fixture-no-test-loaded",
+      "file": "checks/expected_tests.py",
+      "find": "        problems.append(\"%s: no test that passed loaded it as it stands\" % name)\n",
+      "replace": "        pass\n",
+      "tests": [
+        "test_expected_tests.Runs.test_a_fixture_that_no_test_loads_fails"
+      ],
+      "why": "#12",
+      "rules": [
+        "repo.checks-fail-on-fixtures"
+      ]
+    },
+    {
+      "id": "generated-text-out-of-date",
+      "file": "maintain/generate.py",
+      "find": "    stale = [path for path, (current, expected) in sorted(files.items()) if current != expected]\n",
+      "replace": "    stale = []\n",
+      "tests": [
+        "test_checks.GeneratedText.test_a_table_row_edited_by_hand_fails"
+      ],
+      "why": "#7",
+      "rules": [
+        "repo.rules-as-data"
+      ]
+    },
+    {
+      "id": "released-entry-as-at-its-tag",
+      "file": "maintain/released_text.py",
+      "find": "            elif now != (heading, entry):\n",
+      "replace": "            elif False:\n",
+      "tests": [
+        "test_released_text.Guard.test_a_word_changed_in_a_released_entry_fails"
+      ],
+      "why": "#12",
+      "rules": [
+        "repo.version"
+      ]
+    },
+    {
+      "id": "entering-rule-not-adopted",
+      "file": "maintain/generate.py",
+      "find": "        elif rule[\"status\"] == \"experimental\" and rule[\"since\"] == data[\"version\"] and rule[\"key\"] not in adopted and not reason:\n",
+      "replace": "        elif False:\n",
+      "tests": [
+        "test_budget.Triage.test_a_rule_that_enters_in_this_version_and_is_not_adopted_here_fails"
+      ],
+      "why": "#92",
+      "rules": [
+        "repo.new-rule-used"
+      ]
+    },
+    {
+      "id": "page-over-its-cap",
+      "file": "maintain/generate.py",
+      "find": "        elif len(text.split()) > cap:\n",
+      "replace": "        elif False:\n",
+      "tests": [
+        "test_short_pages.Pages.test_a_page_one_word_over_its_cap_fails_naming_it"
+      ],
+      "why": "#176",
+      "rules": [
+        "repo.short-pages"
+      ]
+    }
+  ],
+  "host_only": [
+    {
+      "key": "ratchet.protected-main",
+      "why": "The ruleset on main at the host enforces it, and no code in this repo holds it"
     }
   ]
 }
