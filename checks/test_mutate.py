@@ -3,8 +3,8 @@
     python3 -m unittest discover -s checks -v
 
 Each case is a seeded repo: a copy of the fixture repo under checks/fixtures/mutate/repo, with one list from
-checks/fixtures/mutate/lists as its checks/mutations.json, committed with git in a scratch directory, and the check
-run on it as CI runs it. A link or an untracked file that a case needs is made in the scratch copy, never committed
+checks/fixtures/mutate/lists as its checks/mutations.json and one register from checks/fixtures/mutate/registers as its
+register.json, or none, committed with git in a scratch directory, and the check run on it as CI runs it. A link or an untracked file that a case needs is made in the scratch copy, never committed
 under checks/fixtures/, where checks/expected_tests.py refuses a link. Standard library only.
 """
 
@@ -110,12 +110,15 @@ class Expected(unittest.TestCase):
 
 
 class Seeded(FixtureTest):
-    def seed(self, case, before=None):
-        """The root of a seeded repo for one case: the fixture repo with the list of the case, before(root) called on it,
-        and everything committed."""
+    def seed(self, case, before=None, register="none-built"):
+        """The root of a seeded repo for one case: the fixture repo with the list of the case and the register named, or
+        no register.json when it is None, before(root) called on it, and everything committed."""
         root = self.fixture_directory("mutate/repo")
         with open(os.path.join(root, "checks", "mutations.json"), "wb") as handle:
             handle.write(self.fixture_bytes("mutate/lists/%s.json" % case))
+        if register is not None:
+            with open(os.path.join(root, "register.json"), "wb") as handle:
+                handle.write(self.fixture_bytes("mutate/registers/%s.json" % register))
         testing.git(root, "init", "-q", env=ENV, options=OPTIONS)
         if before is not None:
             before(root)
@@ -130,8 +133,8 @@ class Seeded(FixtureTest):
         self.assertNotIn("Traceback", "\n".join(own), result.stdout)
         return result.returncode, result.stdout
 
-    def assertFails(self, case, *says, before=None, after=None):
-        root = self.seed(case, before)
+    def assertFails(self, case, *says, before=None, after=None, register="none-built"):
+        root = self.seed(case, before, register)
         if after is not None:
             after(root)
         code, out = self.check(root)
@@ -228,6 +231,64 @@ class Runs(Seeded):
             with self.subTest(case=case):
                 self.assertFails(case, "- test_refusals.Expected.%s: %s after the mutation, which does not show that the test reached "
                                  "the guard" % (test, outcome), before=self.refusals)
+
+
+class Built(Seeded):
+    """A row of register.json marked built has a mutation that names it, or is enforced at the host only (#278)."""
+
+    def test_a_built_row_named_by_a_killed_mutation_passes(self):
+        """Case 1."""
+        code, out = self.check(self.seed("rules-named", register="one-built"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("mutate: repo.sample, built in register.json: named by clamp-below-zero\n", out)
+        self.assertIn("mutate: clamp-below-zero (#1): killed by %s\n" % NEGATIVE, out)
+
+    def test_a_built_row_that_no_mutation_names_fails_naming_it(self):
+        """Case 2."""
+        self.assertFails("killed", 'register.json: the row repo.sample has the status "built", and no mutation in '
+                         "checks/mutations.json names it in rules, and host_only does not list it", "no mutation was run",
+                         register="one-built")
+
+    def test_a_built_row_enforced_at_the_host_only_passes_with_no_mutation(self):
+        """Case 3."""
+        code, out = self.check(self.seed("host-only", register="one-built"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("mutate: repo.sample, built in register.json: enforced at the host only\n", out)
+
+    def test_a_key_in_rules_that_the_register_does_not_hold_fails(self):
+        """Case 4."""
+        self.assertFails("rules-named", "checks/mutations.json: the mutation clamp-below-zero names repo.sample in rules, and "
+                         "register.json holds no row repo.sample", "no mutation was run")
+
+    def test_a_key_in_host_only_that_is_not_built_or_not_in_the_register_fails(self):
+        """Case 5."""
+        for register, says in (("not-built", 'host_only lists repo.sample, whose row in register.json does not have the status "built"'),
+                               ("none-built", "host_only lists repo.sample, and register.json holds no row repo.sample")):
+            with self.subTest(register=register):
+                self.assertFails("host-only", "checks/mutations.json: " + says, "no mutation was run", register=register)
+
+    def test_a_key_both_in_rules_and_in_host_only_fails(self):
+        """Case 6."""
+        self.assertFails("both", "checks/mutations.json: host_only lists repo.sample, and the mutation clamp-below-zero names "
+                         "it in rules. A key stands in one of the two", "no mutation was run", register="one-built")
+
+    def test_a_repo_with_no_register_fails_naming_the_file(self):
+        """Case 8."""
+        self.assertFails("killed", "- register.json: the file is missing", "no mutation was run", register=None)
+
+    def test_a_register_out_of_the_form_it_reads_fails(self):
+        row = {"key": "repo.sample", "status": "built"}
+        self.assertEqual(mutate.rows_of({"adopted": [], "own": [row], "project": "x"}), ({"repo.sample": "built"}, []))
+        self.assertEqual(mutate.rows_of({"adopted": [{"key": "ratchet.a-rule"}], "own": []}), ({"ratchet.a-rule": None}, []))
+        for register, says in (
+                ([], "register.json: the register is one JSON object"),
+                ({"adopted": []}, 'register.json: "own" must be a list of rows'),
+                ({"adopted": [{"status": "built"}], "own": []}, "register.json: adopted 1: a row is an object whose key is a prefix and a name joined by a dot"),
+                ({"adopted": [], "own": [{"key": "sample", "status": "built"}]}, "register.json: own 1: a row is an object whose key is a prefix and a name joined by a dot"),
+                ({"adopted": [], "own": [dict(row, status=True)]}, "register.json: own 1 (repo.sample): status must be text"),
+                ({"adopted": [], "own": [row, row]}, "register.json: own 2: the key repo.sample stands in two rows")):
+            with self.subTest(register=register):
+                self.assertEqual(mutate.rows_of(register)[1], [says])
 
 
 class Records(FixtureTest):
@@ -351,6 +412,31 @@ class Form(Seeded):
             with self.subTest(data=data):
                 self.assertIn(says, " ".join(mutate.list_problems(data)[1]))
 
+    def test_rules_and_host_only_out_of_their_form_are_named(self):
+        """Case 7, #278."""
+        good = {"id": "a-guard", "file": "checks/a.py", "find": "x", "replace": "y", "tests": ["test_a.A.test_a"], "why": "#2",
+                "rules": ["repo.a-rule", "ratchet.b-rule"]}
+        host = {"key": "repo.c-rule", "why": "The host enforces it"}
+        self.assertEqual(mutate.list_problems({"mutations": [good], "host_only": [host]}), ([good], []))
+        for rules, says in (("repo.a-rule", "rules must be a list of one or more keys"), ([], "rules must be a list of one or more keys"),
+                            (["repo"], "rules must be a list of one or more keys"), (["Repo.a"], "rules must be a list of one or more keys"),
+                            (["repo.a", "repo.a"], "rules names a key twice")):
+            with self.subTest(rules=rules):
+                mutations, problems = mutate.list_problems({"mutations": [dict(good, rules=rules)]})
+                self.assertEqual((mutations, len(problems)), ([], 1), problems)
+                self.assertIn("mutation 1 (a-guard): " + says, problems[0])
+        for value, says in (({}, '"host_only" must be a list of one or more rows'), ([], '"host_only" must be a list of one or more rows'),
+                            ([{"key": "repo.c-rule"}], "host_only 1: each row of host_only is an object with exactly the fields key and why"),
+                            ([dict(host, more=1)], "host_only 1: each row of host_only is an object with exactly"),
+                            ([dict(host, key="c-rule")], "host_only 1: key must be the key of a row of register.json"),
+                            ([host, host], "host_only 2: the key repo.c-rule is listed twice"),
+                            ([dict(host, why="")], "host_only 1: why is the reason, one line of text: it is empty"),
+                            ([dict(host, why="a\nb")], "host_only 1: why is the reason, one line of text: it must be one line")):
+            with self.subTest(host_only=value):
+                problems = mutate.list_problems({"mutations": [good], "host_only": value})[1]
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn("checks/mutations.json: " + says, problems[0])
+
     def test_occurrences_are_counted_overlapping(self):
         self.assertEqual(mutate.occurrences("aaa", "aa"), 2)
         self.assertEqual(mutate.occurrences("abc", "d"), 0)
@@ -360,9 +446,16 @@ class Form(Seeded):
 class ThisRepo(unittest.TestCase):
     def test_the_list_of_this_repo_is_in_its_form_and_each_find_occurs_once(self):
         # Case 12 is the step of the job own, which runs every mutation. This reads the list only.
-        mutations, problems = mutate.list_problems(registry.load_json(os.path.join(ROOT, "checks", "mutations.json")))
+        data = registry.load_json(os.path.join(ROOT, "checks", "mutations.json"))
+        mutations, problems = mutate.list_problems(data)
         self.assertEqual(problems, [])
-        self.assertTrue(4 <= len(mutations) <= 8, len(mutations))
+        self.assertTrue(4 <= len(mutations) <= 19, len(mutations))
+        # Each row this repo's register marks built is named by a mutation or enforced at the host only (#278).
+        rows, problems = mutate.register_rows(ROOT)
+        self.assertEqual(problems, [])
+        held, problems = mutate.coverage(data, mutations, rows)
+        self.assertEqual(problems, [])
+        self.assertEqual([key for key, how in held if how == "enforced at the host only"], ["ratchet.protected-main"])
         for mutation in mutations:
             with self.subTest(mutation=mutation["id"]):
                 with open(os.path.join(ROOT, *mutation["file"].split("/")), encoding="utf-8") as handle:

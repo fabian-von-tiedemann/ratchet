@@ -8,10 +8,21 @@ copy of the files git tracks, as they stand in the work tree, it runs the named
 tests, replaces the one occurrence of `find` in `file` with `replace`, and runs
 the named tests again. It fails, naming the mutation and the problem, when:
 
-- the list is not strict JSON in its form: an object with the one field
+- the list is not strict JSON in its form: an object with the field
   "mutations", a list of one or more mutations, each with exactly the fields id,
-  file, find, replace, tests and why, each of its form; or two mutations share
-  an id
+  file, find, replace, tests and why, and the field rules or not, each of its
+  form, and the field "host_only" or not, a list of one or more rows each with
+  exactly the fields key and why; or two mutations share an id, or host_only
+  lists a key twice
+- register.json, at the root of the repo, is missing or is not strict JSON in
+  the part this reads: an object whose fields "adopted" and "own" are lists of
+  rows, each an object with a key and, if it has one, a status that is text, and
+  no key twice
+- a key in rules is not a key of a row of register.json, a key in host_only is
+  not one or its row does not have the status "built", or a key is both in rules
+  and in host_only
+- a row of register.json has the status "built", and no mutation names its key
+  in rules, and host_only does not list it
 - the repo is not a git work tree, git tracks an entry that is not a regular
   file, such as a link or a submodule, or a tracked file is missing from the work
   tree, a part of its path being missing or a file there, a link, or reached
@@ -43,6 +54,13 @@ the tests import the copy's modules, the mutated one among them, and not the
 ones beside this file. The child writes the records that checks/suite_runner.py
 writes, in the same form, and this process reads them with the strict reader
 of checks/expected_tests.py.
+
+A row that register.json marks built is so tied to at least one guard of its
+check that, taken out, makes a named test fail, unless the list says the row is
+enforced at the host only (#278). It reads only the keys and the statuses of
+register.json, and check_register.py judges the rest of its form. It does not
+read a row's "where", does not see whether the guard named is the check's main
+one, and does not judge the reason given for a row enforced at the host only.
 
 It does not choose mutations: it sees only the guards listed. A guard with no
 entry can go unseen. The list is the owner's to read, like every file under
@@ -215,6 +233,18 @@ ROOT = os.path.dirname(HERE)
 LIST = "checks/mutations.json"
 START = "checks"
 FIELDS = ("id", "file", "find", "replace", "tests", "why")
+# The field a mutation may have besides those: the keys of the rows of register.json whose check holds the guard (#278).
+RULES = "rules"
+# The field the list may have besides "mutations": the rows marked built that are enforced at the host only, each with
+# its key and why, a reason of one line.
+HOST_ONLY = "host_only"
+HOST_FIELDS = ("key", "why")
+# The register this repo keeps, relative to the root of the repo, and the status of a row whose check is built.
+REGISTER = "register.json"
+BUILT = "built"
+# A key of a row of the register: a prefix and a name joined by a dot, each lowercase letters and digits in words joined
+# by -, as check_register.py reads the key of an own rule. A key of Ratchet's, ratchet.<name>, has the same form.
+KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 # The issue or pull request the guard comes from.
 WHY = re.compile(r"^#[1-9][0-9]*\Z")
@@ -251,13 +281,13 @@ def list_problems(data):
     """([mutation, ...], problems) for the parsed list. A mutation with a problem is left out."""
     if not isinstance(data, dict):
         return [], ["%s: the list is one JSON object" % LIST]
-    unknown = sorted(set(data) - {"mutations"})
+    unknown = sorted(set(data) - {"mutations", HOST_ONLY})
     if unknown:
-        return [], ["%s: unknown field %r. The list has the one field \"mutations\"" % (LIST, unknown[0])]
+        return [], ["%s: unknown field %r. The list has the field \"mutations\", and may have \"%s\"" % (LIST, unknown[0], HOST_ONLY)]
     entries = data.get("mutations")
     if not isinstance(entries, list) or not entries:
         return [], ["%s: \"mutations\" must be a list of one or more mutations" % LIST]
-    mutations, problems, seen = [], [], set()
+    mutations, problems, seen = [], host_only_problems(data), set()
     for number, entry in enumerate(entries, 1):
         where = "%s: mutation %d" % (LIST, number)
         if not isinstance(entry, dict):
@@ -266,7 +296,7 @@ def list_problems(data):
         if isinstance(entry.get("id"), str) and ID.match(entry["id"]):
             where = "%s (%s)" % (where, entry["id"])
         found = []
-        unknown = sorted(set(entry) - set(FIELDS))
+        unknown = sorted(set(entry) - set(FIELDS) - {RULES})
         if unknown:
             found.append("unknown field %r" % unknown[0])
         found += ["missing field %r" % field for field in FIELDS if field not in entry]
@@ -297,6 +327,8 @@ def list_problems(data):
             found.append("tests names a test twice")
         if not isinstance(entry["why"], str) or not WHY.match(entry["why"]):
             found.append("why must name the issue or pull request the guard comes from, as #N")
+        if RULES in entry:
+            found += keys_problems(RULES, entry[RULES], "the keys of the rows of %s whose check holds the guard" % REGISTER)
         if isinstance(entry["id"], str):
             seen.add(entry["id"])
         if found:
@@ -304,6 +336,108 @@ def list_problems(data):
         else:
             mutations.append(entry)
     return mutations, problems
+
+
+def keys_problems(field, keys, what):
+    """Problems with the value of a field that lists keys of rows of the register, named by the field."""
+    if not isinstance(keys, list) or not keys or any(not isinstance(key, str) or not KEY.match(key) for key in keys):
+        return ["%s must be a list of one or more keys, %s, each a prefix and a name joined by a dot" % (field, what)]
+    if len(set(keys)) != len(keys):
+        return ["%s names a key twice" % field]
+    return []
+
+
+def host_only_problems(data):
+    """Problems with the field host_only of the list, if it has one."""
+    if HOST_ONLY not in data:
+        return []
+    entries = data[HOST_ONLY]
+    if not isinstance(entries, list) or not entries:
+        return ["%s: \"%s\" must be a list of one or more rows enforced at the host only" % (LIST, HOST_ONLY)]
+    problems, keys = [], []
+    for number, entry in enumerate(entries, 1):
+        where = "%s: %s %d" % (LIST, HOST_ONLY, number)
+        if not isinstance(entry, dict) or set(entry) != set(HOST_FIELDS):
+            problems.append("%s: each row of %s is an object with exactly the fields %s" % (where, HOST_ONLY, " and ".join(HOST_FIELDS)))
+            continue
+        if not isinstance(entry["key"], str) or not KEY.match(entry["key"]):
+            problems.append("%s: key must be the key of a row of %s, a prefix and a name joined by a dot" % (where, REGISTER))
+        elif entry["key"] in keys:
+            problems.append("%s: the key %s is listed twice" % (where, entry["key"]))
+        else:
+            keys.append(entry["key"])
+        reason = registry.text_problem(entry["why"])
+        if reason or not entry["why"]:
+            problems.append("%s: why is the reason, one line of text: it %s" % (where, reason or "is empty"))
+    return problems
+
+
+def register_rows(root):
+    """({key: its status, or None}, problems) for the rows of register.json at root, read strictly. Only the keys and the
+    statuses are read: check_register.py judges the rest of the register's form."""
+    path = os.path.join(root, REGISTER)
+    if not os.path.lexists(path):
+        return {}, ["%s: the file is missing. mutate.py reads the status of each row there" % REGISTER]
+    try:
+        register = registry.load_json(path)
+    except registry.RegistryError as error:
+        return {}, ["%s: %s" % (REGISTER, error)]
+    return rows_of(register)
+
+
+def rows_of(register):
+    """({key: its status, or None}, problems) for a parsed register."""
+    if not isinstance(register, dict):
+        return {}, ["%s: the register is one JSON object" % REGISTER]
+    rows, problems = {}, []
+    for field in ("adopted", "own"):
+        if not isinstance(register.get(field), list):
+            problems.append("%s: \"%s\" must be a list of rows" % (REGISTER, field))
+            continue
+        for number, entry in enumerate(register[field], 1):
+            where = "%s: %s %d" % (REGISTER, field, number)
+            if not isinstance(entry, dict) or not isinstance(entry.get("key"), str) or not KEY.match(entry["key"]):
+                problems.append("%s: a row is an object whose key is a prefix and a name joined by a dot" % where)
+            elif "status" in entry and not isinstance(entry["status"], str):
+                problems.append("%s (%s): status must be text" % (where, entry["key"]))
+            elif entry["key"] in rows:
+                problems.append("%s: the key %s stands in two rows" % (where, entry["key"]))
+            else:
+                rows[entry["key"]] = entry.get("status")
+    return rows, problems
+
+
+def coverage(data, mutations, rows):
+    """([(a key marked built, how it is held)], problems): each row marked built is named in the rules of a mutation or
+    listed in host_only, and every key in either is a key of a row, a key in host_only of a row marked built."""
+    named = {}
+    for mutation in mutations:
+        for key in mutation.get(RULES, []):
+            named.setdefault(key, []).append(mutation["id"])
+    host = [entry["key"] for entry in data.get(HOST_ONLY, [])]
+    problems = []
+    for key, ids in sorted(named.items()):
+        if key not in rows:
+            problems.append("%s: the mutation %s names %s in rules, and %s holds no row %s" % (LIST, ids[0], key, REGISTER, key))
+        if key in host:
+            problems.append("%s: %s lists %s, and the mutation %s names it in rules. A key stands in one of the two"
+                            % (LIST, HOST_ONLY, key, ids[0]))
+    for key in host:
+        if key not in rows:
+            problems.append("%s: %s lists %s, and %s holds no row %s" % (LIST, HOST_ONLY, key, REGISTER, key))
+        elif rows[key] != BUILT:
+            problems.append("%s: %s lists %s, whose row in %s does not have the status \"%s\"" % (LIST, HOST_ONLY, key, REGISTER, BUILT))
+    held = []
+    for key in sorted(key for key, status in rows.items() if status == BUILT):
+        if key in named:
+            held.append((key, "named by " + ", ".join(named[key])))
+        elif key in host:
+            held.append((key, "enforced at the host only"))
+        else:
+            problems.append("%s: the row %s has the status \"%s\", and no mutation in %s names it in rules, and %s does not "
+                            "list it. Add a mutation of a guard of its check that a test kills, or list it in %s with the reason"
+                            % (REGISTER, key, BUILT, LIST, HOST_ONLY, HOST_ONLY))
+    return held, problems
 
 
 def tracked_files(root):
@@ -520,6 +654,11 @@ def main(argv=None):
         print("mutate: FAIL: %s: %s" % (LIST, error))
         return 1
     mutations, problems = list_problems(data)
+    held = []
+    if not problems:
+        rows, problems = register_rows(args.root)
+        if not problems:
+            held, problems = coverage(data, mutations, rows)
     files, found = tracked_files(args.root) if not problems else ({}, [])
     problems += found
     work = tempfile.mkdtemp(prefix="ratchet-mutate-")
@@ -532,6 +671,8 @@ def main(argv=None):
             for problem in problems:
                 print("- " + problem)
             return 1
+        for key, how in held:
+            print("mutate: %s, built in %s: %s" % (key, REGISTER, how))
         failed = []
         for number, mutation in enumerate(mutations, 1):
             name = "%s (%s)" % (mutation["id"], mutation["why"])
