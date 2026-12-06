@@ -33,8 +33,9 @@ GROUND = ("- Read only.", "- Use no token and print none.", "`mktemp -d`", "- Ru
 # The three ground rules and the wait for a suite that #283 adds, for every reviewer.
 SCRATCH = ("- Chain the commands that use one scratch path in one shell call.", "- Set no `TMPDIR`.",
            "- Start no server.")
-WAIT = ("- A suite takes about 11 minutes. Run it in the background and wait for it with `t3_background_wait` "
-        "before you give your verdict, never with sleep or a monitor.")
+WAIT = ("- A suite takes about 11 minutes. Run it in the background and wait for it before you give your verdict: "
+        "with `t3_background_wait`, or where that tool is not offered, on the shell session that runs it, never with "
+        "sleep or a monitor.")
 GEMINI = ("- You are the second reviewer. A reviewer from another family has passed this head before you.",
           "- You build nothing and fix nothing. You read and run, and you report.")
 CHECK_RUNS = "https://api.github.com/repos/fabian-von-tiedemann/ratchet/commits/%s/check-runs"
