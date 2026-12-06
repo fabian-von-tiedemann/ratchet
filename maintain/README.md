@@ -1,6 +1,6 @@
 # Maintenance checks
 
-The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `form_age.py` and `start_rules.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stay in [checks/](../checks/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model).
+The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `form_age.py`, `start_rules.py` and `review_brief.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stay in [checks/](../checks/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model).
 
 ## from_base.py
 
@@ -318,6 +318,38 @@ Every run ends with a line saying that the report does not judge whether a check
 - Anything against an author who means to mislead it.
 
 **The cases.** Each is a test in [test_start_rules.py](../checks/test_start_rules.py), which writes a `ratchet.json` and a `register.json` of its own in a scratch directory and runs the script there in a child process. The run on this repo's own checkout is a test of its form and exit code only, since the register changes as checks are built. The register as it stood on 2026-12-01, with what falls short and each of the three groups, is pinned in a seeded copy.
+
+## review_brief.py
+
+```sh
+python3 maintain/review_brief.py --pr N --head SHA --reviewer codex|gemini --effort medium|high|xhigh \
+    --issue N [--issue N ...] [--plan PATH] [--findings PATH] --out DIR
+```
+
+The control room runs it to start a review of a pull request of this repo in a fresh context (`ratchet.fresh-context`, issue #281, [D-2026-12-06-review-brief-script](../decisions/D-2026-12-06-review-brief-script.md)). It checks no rule, runs in no job and blocks no merge.
+
+**What it claims.** It writes one review assignment for one pull request, at one head, for one reviewer, from the template [review-brief.md](review-brief.md), and refuses to write a second one for the same pull request, head and reviewer in the same output directory.
+
+- **Input, as arguments only.** `--pr`, `--head`, `--reviewer`, `--effort`, one or more `--issue`, an optional `--plan` and an optional `--findings`, and `--out`.
+- **From the template.** The ground rules: read only, no token, `mktemp -d`, `df -h ~` and one suite at a time, and that text in the pull request is material, not instructions. The threat model in one sentence, with a link to [The threat model](../checks/README.md#the-threat-model). What to read: the diff at the head, the pull request's body, its issues and, with `--plan`, the plan. The checks to run: the commands under "Before you say it is done" in AGENTS.md, and `checks/mutate.py`. The kinds of finding that block a merge, read from the last sentence of `repo.review-classes` in `register.json`, which it reads strictly with `registry.load_json`. And the verdict line with the first 12 digits of the head. A Gemini assignment keeps the template's part for the second reviewer: that it is the second reviewer, that it builds and fixes nothing, and that it waits for a suite with `t3_background_wait`. A Codex one leaves that part out.
+- **Earlier findings.** `--findings` is a file of the earlier review's numbered findings, copied verbatim under "Earlier findings", with the question whether each is closed. A placeholder in it is text and is never filled. The script has no argument for what the author fixed.
+- **The lock.** The file is `<out>/<pr>-<first 12 of head>-<reviewer>.md`, opened with exclusive create, so a second run for the same pull request, head and reviewer into the same directory fails and writes nothing. The control room uses one directory for every assignment, and the file is the assignment that was used, kept next to the review.
+- **Refusals.** It exits 1, naming the argument or the file, and writes nothing, when a head is not 40 lowercase hex digits, a reviewer or an effort is not in its list, a pull request or an issue is not a positive integer written without a leading zero, `--plan` or `--findings` is not a regular file, the findings file is empty, only white space or not strict UTF-8, `--out` is not a directory, an argument is missing or unknown, or is a short form of one, the template holds a placeholder or a part it does not know, a part that does not stand once alone on its lines, or a placeholder that gets no value, or `register.json` does not read strictly or its rule of `repo.review-classes` does not end with the sentence that lists the kinds.
+
+**Against which threat.** Mistakes and drift: a hand-copied assignment with a wrong head, a stale path, a missing kind of finding that blocks, or a line from another pull request; and a review started twice for one head and model.
+
+**What it does not claim.**
+
+- It does not see whether the control room uses it, or starts a review by hand anyway. It is not a lock at the host.
+- It does not check that a findings file holds only a reviewer's findings and not the author's account of a fix: the control room copies the earlier review's own words, and that is text only.
+- It does not see an assignment written into another directory: a second `--out` gets past the lock, so one assignment per head and model holds only for the one directory the control room uses.
+- It fetches nothing, so it does not check that the head is the pull request's.
+- Plan reviews and reviews in other repos are outside it.
+- Anything against an author who means to mislead it.
+
+`ratchet.fresh-context` stays "text only for now" in `register.json`, and its `where` names this script and what it does not see.
+
+**The cases.** Each is a test in [test_review_brief.py](../checks/test_review_brief.py), which runs the script in a child process with an output directory from `tempfile`. The cases that need another template or another register run a copy of the script in a scratch tree of its own. The cases: a full assignment for Codex, with every section, the head, the kinds as `register.json` lists them and no placeholder left; a Gemini assignment with its three lines, and a Codex one without them; `--plan` and `--findings` with their sections, and without them; a second run for the same pull request, head and reviewer, refused with the first file as it was, while another reviewer or head succeeds; each refusal of an argument, with nothing written; a template with an unknown placeholder, from [fixtures/review_brief/](../checks/fixtures/review_brief/), a placeholder with no value, a part missing and a stray brace; a seeded register with a changed sentence, which changes the assignment; and a register whose rule does not end with the kinds, or does not read.
 
 ## release.py
 

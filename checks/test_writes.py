@@ -55,6 +55,8 @@ WRITERS = {
     # The records of the child's run, the copy of the tracked files and its copy for each mutation, the mutated file in
     # that copy, and the directory from tempfile that holds them, each removed at the end.
     "mutate.py": {"Recorder.__init__", "copy_tracked", "write_mutation", "run_mutation", "main"},
+    # The one assignment, created with exclusive create, written, and removed if a write of it fails (#281).
+    "review_brief.py": {"write_assignment"},
 }
 
 # Calls that write, whatever the object they are called on: the methods of pathlib that change a file.

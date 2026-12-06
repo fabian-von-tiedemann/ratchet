@@ -1,5 +1,9 @@
 # D-2026-12-01-start-rules-adopted: this repo adopts ratchet.lesson-names-check and ratchet.fresh-context, each with a written reason
 
+<!-- generated:status -->
+Status: amended by D-2026-12-06-review-brief-script (the review script is built now, not after a review missed a fault)
+<!-- /generated:status -->
+
 - Date: 2026-12-01
 - Decided by: Ratchet's maintainer
 - Kind: decision (D)
