@@ -47,7 +47,7 @@
       "ratchet": "Check: the review script builds the assignment and saves it next to the review, and keeps a lock file per PR, head and model. That a change to the register was reviewed before it was merged is text only until the project's merge check can see review outcomes",
       "source": "google/elephant-goldfish-model (the fresh context)",
       "status": "text only for now",
-      "where": "Not built. Each review runs in a new thread, on Codex or Gemini, a model of another family than the author's, but the control room writes each assignment in its chat: no script builds it, no lock file is kept, and the assignment of a re-check describes the fix (D-2026-12-01-start-rules-adopted). What would make us build it: a review that missed a fault because its assignment steered it"
+      "where": "Not built. Each review runs in a new thread, on Codex or Gemini, a model of another family than the author's. `maintain/review_brief.py` writes the assignment from the pull request, its head, the reviewer, its issues and a template, with no argument for what the author fixed, and keeps the file as the lock: a second assignment for one pull request, head and reviewer in the same directory is refused. It does not see whether the control room uses it, an assignment written into another directory, or whether the findings a re-check copies hold only the earlier review's words (D-2026-12-06-review-brief-script). It becomes built only by a later decision, once the script has been used for every review for a while"
     },
     {
       "key": "ratchet.root-cause",

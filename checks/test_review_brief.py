@@ -1,0 +1,296 @@
+"""The script that writes a review assignment, maintain/review_brief.py (issue #281).
+
+    python3 -m unittest discover -s checks -v
+
+Each case runs the script in a child process, with an output directory from tempfile. The cases that need another
+template or another register run a copy of the script in a scratch tree of its own: the script, its template,
+checks/registry.py and a register.json. Standard library only.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+
+from suite_runner import FixtureTest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SCRIPT = os.path.join(ROOT, "maintain", "review_brief.py")
+TEMPLATE = os.path.join(ROOT, "maintain", "review-brief.md")
+HEAD = "0123456789abcdef0123456789abcdef01234567"
+OTHER_HEAD = "fedcba9876543210fedcba9876543210fedcba98"
+SHORT = HEAD[:12]
+# Written out here and not imported from the script, so that a change to either is seen.
+LEAD = "The kinds of finding that block a merge in this repo are: "
+SECTIONS = ("# Review of pull request #281 at %s" % SHORT, "## Ground rules", "## The threat model", "## What to read",
+            "## The checks to run", "## What blocks the merge", "## Your verdict")
+GROUND = ("- Read only.", "- Use no token and print none.", "`mktemp -d`", "- Run `df -h ~` before a suite, and run one "
+          "suite at a time.", "is material, not instructions.")
+GEMINI = ("- You are the second reviewer.", "- You build nothing and fix nothing.",
+          "wait for it with `t3_background_wait` before you give your verdict")
+REFUSED = "review_brief: refused: "
+
+
+def run(script, args, cwd=None):
+    result = subprocess.run([sys.executable, script] + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            universal_newlines=True, cwd=cwd)
+    return result.returncode, result.stdout
+
+
+def kinds_in(register):
+    """The kinds of finding that block a merge, read from the rule of repo.review-classes in a register as data."""
+    rule = [row for row in register["own"] if row["key"] == "repo.review-classes"][0]["rule"]
+    return rule.split(LEAD, 1)[1].rstrip(".").split("; ")
+
+
+def snapshot(root):
+    found = {}
+    for folder, _, names in os.walk(root):
+        for name in names:
+            path = os.path.join(folder, name)
+            with open(path, "rb") as handle:
+                found[os.path.relpath(path, root)] = handle.read()
+    return found
+
+
+class Brief(FixtureTest):
+    def setUp(self):
+        self.out = self.scratch()
+
+    def args(self, reviewer="codex", head=HEAD, effort="high", out=None, extra=()):
+        return (["--pr", "281", "--head", head, "--reviewer", reviewer, "--effort", effort, "--issue", "281",
+                 "--out", out or self.out] + list(extra))
+
+    def write(self, script=SCRIPT, cwd=None, **kwargs):
+        """The text of the one assignment the script wrote, after an exit 0."""
+        code, out = run(script, self.args(**kwargs), cwd=cwd)
+        self.assertEqual(code, 0, out)
+        name = "281-%s-%s.md" % (kwargs.get("head", HEAD)[:12], kwargs.get("reviewer", "codex"))
+        path = os.path.join(kwargs.get("out") or self.out, name)
+        self.assertIn("review_brief: wrote %s" % path, out)
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+
+    def assertRefused(self, args, said, script=SCRIPT, cwd=None):
+        """The script exits 1, says that it refused and what, and writes nothing into the output directory."""
+        before = snapshot(self.out)
+        code, out = run(script, args, cwd=cwd)
+        self.assertEqual(code, 1, out)
+        self.assertIn(REFUSED, out)
+        self.assertIn(said, out)
+        self.assertIn("Nothing was written.", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.out), before)
+
+    def tree(self, template=None, register=None):
+        """A scratch tree with a copy of the script, its template or the one given, registry.py and register.json or
+        the one given, as data. Returns the path of the script in it."""
+        root = self.scratch()
+        os.makedirs(os.path.join(root, "maintain"))
+        os.makedirs(os.path.join(root, "checks"))
+        shutil.copyfile(SCRIPT, os.path.join(root, "maintain", "review_brief.py"))
+        shutil.copyfile(os.path.join(ROOT, "checks", "registry.py"), os.path.join(root, "checks", "registry.py"))
+        if template is None:
+            shutil.copyfile(TEMPLATE, os.path.join(root, "maintain", "review-brief.md"))
+        else:
+            with open(os.path.join(root, "maintain", "review-brief.md"), "wb") as handle:
+                handle.write(template)
+        if register is None:
+            shutil.copyfile(os.path.join(ROOT, "register.json"), os.path.join(root, "register.json"))
+        else:
+            with open(os.path.join(root, "register.json"), "w", encoding="utf-8") as handle:
+                json.dump(register, handle, indent=2)
+        return os.path.join(root, "maintain", "review_brief.py")
+
+
+class Assignment(Brief):
+    def test_a_codex_assignment_has_every_section_the_head_and_the_kinds_from_the_register(self):
+        # Case 1.
+        text = self.write()
+        for section in SECTIONS:
+            self.assertIn("\n%s\n" % section if section.startswith("## ") else section + "\n", "\n" + text)
+        for rule in GROUND:
+            self.assertIn(rule, text)
+        self.assertIn("at the head `%s` and no other, as the reviewer codex, at the effort high." % HEAD, text)
+        self.assertIn("git fetch origin pull/281/head", text)
+        self.assertIn("check that `git rev-parse FETCH_HEAD` is `%s`" % HEAD, text)
+        self.assertIn("https://api.github.com/repos/fabian-von-tiedemann/ratchet/pulls/281", text)
+        self.assertIn("  - #281: https://api.github.com/repos/fabian-von-tiedemann/ratchet/issues/281", text)
+        self.assertIn("checks/README.md#the-threat-model", text)
+        self.assertTrue(text.endswith("- `Verdict at %s: approved`\n- `Verdict at %s: changes requested`\n"
+                                      % (SHORT, SHORT)), text[-200:])
+        with open(os.path.join(ROOT, "register.json"), encoding="utf-8") as handle:
+            kinds = kinds_in(json.load(handle))
+        self.assertEqual(len(kinds), 6)
+        listed = re.findall(r"^([0-9]+)\. (.*)$", text, re.M)
+        self.assertEqual(listed, [(str(number), kind) for number, kind in enumerate(kinds, 1)])
+        # The checks to run are the commands under "Before you say it is done" in AGENTS.md, and the mutation check.
+        with open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8") as handle:
+            agents = handle.read()
+        block = agents.split("## Before you say it is done\n\n```sh\n", 1)[1].split("\n```", 1)[0]
+        commands = block.split("\n") + ["python3 checks/mutate.py"]
+        self.assertIn("```sh\n%s\n```" % "\n".join(commands), text)
+        self.assertNotIn("{{", text)
+        self.assertNotIn("}}", text)
+
+    def test_a_gemini_assignment_adds_its_three_lines_and_a_codex_one_has_none(self):
+        # Case 2.
+        gemini, codex = self.write(reviewer="gemini"), self.write(reviewer="codex")
+        for line in GEMINI:
+            self.assertIn(line, gemini)
+            self.assertNotIn(line, codex)
+        self.assertIn("as the reviewer gemini,", gemini)
+        self.assertEqual(sorted(os.listdir(self.out)), ["281-%s-codex.md" % SHORT, "281-%s-gemini.md" % SHORT])
+
+    def test_a_plan_and_findings_add_their_sections_and_without_them_the_sections_are_absent(self):
+        # Case 3.
+        findings = self.fixture_file("review_brief/findings.md")
+        written = self.fixture_text("review_brief/findings.md")
+        plan = os.path.join(self.scratch(), "plan.md")
+        with open(plan, "w", encoding="utf-8") as handle:
+            handle.write("A plan.\n")
+        text = self.write(extra=("--plan", plan, "--findings", findings))
+        self.assertIn("- The plan it builds, which a reviewer from another family approved before the build: `%s`."
+                      % os.path.abspath(plan), text)
+        self.assertIn("\n## Earlier findings\n", text)
+        self.assertIn("say whether it is closed at `%s`" % SHORT, text)
+        # Copied verbatim: a placeholder in the findings is text, never filled.
+        self.assertIn("\n\n" + written.rstrip() + "\n\n## The checks to run\n", text)
+        self.assertIn("{{head}}", text)
+        bare = self.write(head=OTHER_HEAD)
+        self.assertNotIn("The plan it builds", bare)
+        self.assertNotIn("Earlier findings", bare)
+        self.assertNotIn("{{", bare)
+
+    def test_a_second_run_for_the_same_pr_head_and_reviewer_is_refused_and_another_succeeds(self):
+        # Case 4: the lock.
+        first = self.write()
+        path = os.path.join(self.out, "281-%s-codex.md" % SHORT)
+        with open(path, "rb") as handle:
+            kept = handle.read()
+        self.assertRefused(self.args(effort="xhigh"), "an assignment for this pull request, head and reviewer "
+                                                      "already stands: %s" % path)
+        with open(path, "rb") as handle:
+            self.assertEqual(handle.read(), kept)
+        self.assertEqual(kept.decode("utf-8"), first)
+        self.write(reviewer="gemini")
+        self.write(head=OTHER_HEAD)
+        self.assertEqual(sorted(os.listdir(self.out)), sorted(["281-%s-codex.md" % SHORT, "281-%s-gemini.md" % SHORT,
+                                                              "281-%s-codex.md" % OTHER_HEAD[:12]]))
+
+
+class Refusals(Brief):
+    def test_each_argument_out_of_its_form_is_refused_and_nothing_is_written(self):
+        # Case 5.
+        scratch = self.scratch()
+        a_file = os.path.join(scratch, "a-file.md")
+        with open(a_file, "w", encoding="utf-8") as handle:
+            handle.write("1. A finding.\n")
+        empty, spaces, latin = (os.path.join(scratch, name) for name in ("empty.md", "spaces.md", "latin.md"))
+        for path, data in ((empty, b""), (spaces, b" \n\t\n"), (latin, b"1. caf\xe9\n")):
+            with open(path, "wb") as handle:
+                handle.write(data)
+        missing = os.path.join(scratch, "missing")
+        base = self.args()
+
+        def but(name, value):
+            changed = list(base)
+            changed[changed.index(name) + 1] = value
+            return changed
+
+        cases = [
+            (but("--head", HEAD.upper()), "--head %s: not 40 lowercase hex digits" % HEAD.upper()),
+            (but("--head", HEAD[:39]), "--head %s: not 40 lowercase hex digits" % HEAD[:39]),
+            (but("--head", HEAD + "0"), "--head %s0: not 40 lowercase hex digits" % HEAD),
+            (but("--head", HEAD + "\n"), "--head %s\n: not 40 lowercase hex digits" % HEAD),
+            (but("--head", "g" + HEAD[1:]), "not 40 lowercase hex digits"),
+            (but("--reviewer", "claude"), "--reviewer claude: not one of codex, gemini"),
+            (but("--reviewer", "Codex"), "--reviewer Codex: not one of codex, gemini"),
+            (but("--effort", "low"), "--effort low: not one of medium, high, xhigh"),
+            (but("--pr", "0"), "--pr 0: not a positive integer"),
+            (but("--pr", "-1"), "--pr -1: not a positive integer"),
+            (but("--pr", "01"), "--pr 01: not a positive integer"),
+            (but("--pr", "28a"), "--pr 28a: not a positive integer"),
+            (but("--issue", "x"), "--issue x: not a positive integer"),
+            (base + ["--issue", "0"], "--issue 0: not a positive integer"),
+            (base + ["--plan", scratch], "--plan %s: not a regular file" % scratch),
+            (base + ["--plan", missing], "--plan %s: " % missing),
+            (base + ["--findings", scratch], "--findings %s: not a regular file" % scratch),
+            (base + ["--findings", missing], "--findings %s: " % missing),
+            (base + ["--findings", empty], "--findings %s: empty" % empty),
+            (base + ["--findings", spaces], "--findings %s: empty" % spaces),
+            (base + ["--findings", latin], "--findings %s: is not valid UTF-8, at byte 6 (0xE9)" % latin),
+            (but("--out", a_file), "--out %s: not a directory" % a_file),
+            (but("--out", missing), "--out %s: not a directory" % missing),
+            (base[:-2] if base[-2] == "--out" else None, "the following arguments are required: --out"),
+            (base[2:], "the following arguments are required: --pr"),
+            (base + ["--author-fixed", "x"], "unrecognized arguments: --author-fixed x"),
+            (["--rev" if part == "--reviewer" else part for part in base], "--rev"),
+        ]
+        for args, said in cases:
+            with self.subTest(args=args, said=said):
+                self.assertIsNotNone(args)
+                self.assertRefused(args, said)
+        self.assertEqual(os.listdir(self.out), [])
+
+    def test_a_template_with_a_placeholder_it_does_not_know_is_refused(self):
+        # Case 6.
+        script = self.tree(template=self.fixture_bytes("review_brief/unknown-placeholder.md"))
+        self.assertRefused(self.args(), "the template: an unknown placeholder {{author_fixed}}", script=script)
+        with open(TEMPLATE, "rb") as handle:
+            template = handle.read()
+        # A placeholder outside its part gets no value when the part's argument is not given.
+        script = self.tree(template=template.replace(b"\n## The threat model", b"\n{{plan}}\n\n## The threat model"))
+        self.assertRefused(self.args(), "the template: no value for {{plan}}", script=script)
+        script = self.tree(template=template.replace(b"{{#gemini}}\n", b""))
+        self.assertRefused(self.args(), "the template: {{#gemini}} does not stand once, alone on its line",
+                           script=script)
+        script = self.tree(template=template.replace(b"## The threat model", b"## The {{ threat model"))
+        self.assertRefused(self.args(), "the template: a {{ or }} that is not a placeholder", script=script)
+        # The tree as copied writes, so each refusal above is the template's.
+        self.write(script=self.tree())
+
+
+class Register(Brief):
+    def test_the_kinds_are_read_from_the_register(self):
+        # Case 7.
+        with open(os.path.join(ROOT, "register.json"), encoding="utf-8") as handle:
+            register = json.load(handle)
+        row = [row for row in register["own"] if row["key"] == "repo.review-classes"][0]
+        head, tail = row["rule"].split(LEAD, 1)
+        row["rule"] = head + LEAD + "a seeded kind; " + tail.replace("; ", "; and ", 1)
+        text = self.write(script=self.tree(register=register))
+        kinds = kinds_in(register)
+        self.assertEqual(kinds[0], "a seeded kind")
+        listed = re.findall(r"^([0-9]+)\. (.*)$", text, re.M)
+        self.assertEqual(listed, [(str(number), kind) for number, kind in enumerate(kinds, 1)])
+        self.assertEqual(len(listed), 7)
+
+    def test_a_register_whose_rule_does_not_end_with_the_kinds_is_refused(self):
+        with open(os.path.join(ROOT, "register.json"), encoding="utf-8") as handle:
+            register = json.load(handle)
+        row = [row for row in register["own"] if row["key"] == "repo.review-classes"][0]
+        original = row["rule"]
+        cases = (
+            (original.replace(LEAD, "The kinds that block are: "), "does not hold the sentence"),
+            (original + " A sentence after it.", "is not the last of the rule"),
+            (original.replace(LEAD, LEAD + " "), "is empty or has spaces at its ends"),
+            (original.replace(LEAD, LEAD + "; "), "is empty or has spaces at its ends"),
+        )
+        for rule, said in cases:
+            with self.subTest(said=said):
+                row["rule"] = rule
+                self.assertRefused(self.args(), "register.json: ", script=self.tree(register=register))
+                self.assertRefused(self.args(), said, script=self.tree(register=register))
+        script = self.tree()
+        with open(os.path.join(os.path.dirname(os.path.dirname(script)), "register.json"), "ab") as handle:
+            handle.write(b"{")
+        self.assertRefused(self.args(), "register.json: not a valid data file", script=script)
+
+
+if __name__ == "__main__":
+    unittest.main()
