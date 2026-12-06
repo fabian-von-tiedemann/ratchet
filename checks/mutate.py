@@ -14,9 +14,11 @@ the named tests again. It fails, naming the mutation and the problem, when:
   form, and the field "host_only" or not, a list of one or more rows each with
   exactly the fields key and why; or two mutations share an id, or host_only
   lists a key twice
-- register.json, at the root of the repo, is missing or is not strict JSON in
+- register.json, at the root of the repo, is missing, not tracked, a link, or is
+  not strict JSON in
   the part this reads: an object whose fields "adopted" and "own" are lists of
-  rows, each an object with a key and, if it has one, a status that is text, and
+  rows, each an object with a key and, if it has one, the status "built" or "text
+  only for now", and
   no key twice
 - a key in rules is not a key of a row of register.json, a key in host_only is
   not one or its row does not have the status "built", or a key is both in rules
@@ -242,6 +244,8 @@ HOST_FIELDS = ("key", "why")
 # The register this repo keeps, relative to the root of the repo, and the status of a row whose check is built.
 REGISTER = "register.json"
 BUILT = "built"
+# The statuses a row may have, as check_register.STATUSES has them (review of dfca490).
+STATUSES = (BUILT, "text only for now")
 # A key of a row of the register: a prefix and a name joined by a dot, each lowercase letters and digits in words joined
 # by -, as check_register.py reads the key of an own rule. A key of Ratchet's, ratchet.<name>, has the same form.
 KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\Z")
@@ -398,8 +402,8 @@ def rows_of(register):
             where = "%s: %s %d" % (REGISTER, field, number)
             if not isinstance(entry, dict) or not isinstance(entry.get("key"), str) or not KEY.match(entry["key"]):
                 problems.append("%s: a row is an object whose key is a prefix and a name joined by a dot" % where)
-            elif "status" in entry and not isinstance(entry["status"], str):
-                problems.append("%s (%s): status must be text" % (where, entry["key"]))
+            elif "status" in entry and entry["status"] not in STATUSES:
+                problems.append("%s (%s): status must be \"built\" or \"text only for now\"" % (where, entry["key"]))
             elif entry["key"] in rows:
                 problems.append("%s: the key %s stands in two rows" % (where, entry["key"]))
             else:
@@ -655,10 +659,6 @@ def main(argv=None):
         return 1
     mutations, problems = list_problems(data)
     held = []
-    if not problems:
-        rows, problems = register_rows(args.root)
-        if not problems:
-            held, problems = coverage(data, mutations, rows)
     files, found = tracked_files(args.root) if not problems else ({}, [])
     problems += found
     work = tempfile.mkdtemp(prefix="ratchet-mutate-")
@@ -666,6 +666,15 @@ def main(argv=None):
         pristine = os.path.join(work, "tracked")
         if not problems:
             problems += copy_tracked(args.root, files, pristine)
+        # The register is read from the copy of the tracked files, so a link or an untracked file is never read
+        # (review of dfca490).
+        if not problems and REGISTER not in files:
+            problems.append("%s: the file is missing, or git does not track it. mutate.py reads the status of each row "
+                            "there" % REGISTER)
+        elif not problems:
+            rows, problems = register_rows(pristine)
+            if not problems:
+                held, problems = coverage(data, mutations, rows)
         if problems:
             print("mutate: FAIL: %d problem(s), and no mutation was run:" % len(problems))
             for problem in problems:
