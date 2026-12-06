@@ -15,14 +15,14 @@ The lock: the assignment is written to DIR/<pr>-<first 12 of head>-<reviewer>.md
 second run for the same pull request, head and reviewer into the same directory fails and writes nothing. The file is
 the assignment that was used, kept next to the review.
 
-It refuses, exits 1, naming the argument, and writes nothing, when: --head is not 40 lowercase hex digits; --reviewer
-or --effort is not in its list; --pr or an --issue is not a positive integer written without a leading zero; --plan or
---findings is not a regular file; the findings file is empty, only white space, or not strict UTF-8; --out is not a
-directory; an argument is missing or unknown, or is a short form of one; the template is not strict
-UTF-8, holds a "{{" or "}}" that is not a placeholder, a placeholder or part it does not know, a part that does not
-stand once, opened and closed alone on its lines, or a placeholder that gets no value; register.json does not read
-strictly or its rule of repo.review-classes does not end with the sentence that lists the kinds; or an assignment for
-the same pull request, head and reviewer already stands in DIR.
+It refuses, exits 1, naming the argument or the file, and writes nothing, when: --head is not 40 lowercase hex digits;
+--reviewer or --effort is not in its list; --pr or an --issue is not a positive integer written without a leading zero;
+--plan or --findings is not a regular file; the findings file is empty, only white space, or not strict UTF-8; --out is
+not a directory; an argument is missing or unknown, or is a short form of one; the template is not strict UTF-8, holds a
+"{{" or "}}" that is not a placeholder, a placeholder or part it does not know, a part that does not stand once, opened
+and closed alone on its lines, or a placeholder that gets no value; register.json does not read strictly or its rule of
+repo.review-classes does not end with the sentence that lists the kinds; or an assignment for the same pull request,
+head and reviewer already stands in DIR.
 
 It does not see whether the control room uses it, or starts a review by hand anyway. It does not check that a findings
 file holds only a reviewer's findings. A second DIR gets past the lock. It fetches nothing, so it does not check that
@@ -168,8 +168,6 @@ def fill(template, values, parts):
             inside = None
         elif inside is None or parts[inside]:
             kept.append(line)
-    if inside is not None:
-        raise Refused("the template: the part %s is not closed" % inside)
     text = "\n".join(kept)
     missing = sorted(set(found.group(1) for found in BRACES.finditer(text) if found.group(1) not in values))
     if missing:
