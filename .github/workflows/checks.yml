@@ -39,6 +39,10 @@ jobs:
       # The suite step: every check fails on the fixtures it claims to catch, and every expected test ran and passed.
       - name: Every expected test ran and passed, in a process of its own
         run: python3 checks/expected_tests.py
+      # Each guard in checks/mutations.json, taken out in a copy, turns a test it names red. Not in base: the pull
+      # request's own list, which the owner reads, is the one that names its guards (#268).
+      - name: Each guard in the list of mutations is killed by a test it names
+        run: python3 checks/mutate.py
 
   # The full suite once more, on a copy of this repo taken through the release steps, with the version dated and
   # tagged. It runs once per pull request and push to main, beside own, and not inside own's suite

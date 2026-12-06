@@ -52,6 +52,9 @@ WRITERS = {
     # The new directory it makes with tempfile, with the empty git directory, home and config it reads the store
     # through, the pinned commit's tree written into it, and the directory removed.
     "run_pinned.py": {"Git.__init__", "export", "main", "stored_blob"},
+    # The records of the child's run, the copy of the tracked files and its copy for each mutation, the mutated file in
+    # that copy, and the directory from tempfile that holds them, each removed at the end.
+    "mutate.py": {"Recorder.__init__", "copy_tracked", "write_mutation", "run_mutation", "main"},
 }
 
 # Calls that write, whatever the object they are called on: the methods of pathlib that change a file.
