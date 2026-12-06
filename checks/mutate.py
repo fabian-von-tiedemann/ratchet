@@ -14,7 +14,8 @@ the named tests again. It fails, naming the mutation and the problem, when:
   an id
 - the repo is not a git work tree, git tracks an entry that is not a regular
   file, such as a link or a submodule, or a tracked file is missing from the work
-  tree, a link, or reached through one
+  tree, a part of its path being missing or a file there, a link, or reached
+  through one
 - `file` is not a relative path to a regular file that git tracks: it holds
   "..", is absolute, is a link, or is not tracked
 - `find` does not occur exactly once in `file`, counting overlapping
@@ -23,6 +24,8 @@ the named tests again. It fails, naming the mutation and the problem, when:
   counts as a kill
 - a named test is not collected by `unittest discover` on checks/ in the copy,
   or is collected more than once, or the run of the named tests did not finish
+- in either run, a collected test did not start, or a test was collected after
+  the run started
 - in the run before the mutation, a named test did not pass
 - in either run, a named test errored, was skipped, was an expected failure or
   an unexpected success, or had an outcome outside its own run, such as an error
@@ -330,15 +333,16 @@ def copy_tracked(root, files, target):
     problems = []
     for path in sorted(files):
         source = os.path.join(root, *path.split("/"))
-        link = registry.link_on_path(os.path.abspath(root), os.path.abspath(source))
+        try:
+            link = registry.link_on_path(os.path.abspath(root), os.path.abspath(source))
+            status = os.lstat(source) if link is None else None
+        except (FileNotFoundError, NotADirectoryError):
+            # NotADirectoryError: a part of its path is a file in the work tree where git has a directory (#271).
+            problems.append("%s: git tracks it, and it is missing from the work tree" % path)
+            continue
         if link is not None:
             problems.append("%s: it is a symbolic link in the work tree, or reached through one, %s, and is not copied"
                             % (path, os.path.relpath(link, os.path.abspath(root)).replace(os.sep, "/")))
-            continue
-        try:
-            status = os.lstat(source)
-        except FileNotFoundError:
-            problems.append("%s: git tracks it, and it is missing from the work tree" % path)
             continue
         if not stat.S_ISREG(status.st_mode):
             problems.append("%s: it is not a regular file in the work tree" % path)
@@ -424,6 +428,9 @@ def outcomes_of(records, tests, status):
     for _, record in read:
         kind, instance = record["record"], record.get("instance")
         if kind == "collected":
+            if started:
+                problems.append("%s: collected after the run started" % record["test"])
+                continue
             if instance in collected:
                 problems.append("%s: collected twice as one instance" % record["test"])
             collected[instance] = record["test"]
@@ -438,15 +445,16 @@ def outcomes_of(records, tests, status):
                 outcomes[record["test"]] = record["outcomes"]
         elif kind == "loaded":
             problems.append("a record of a fixture loaded, which the run of named tests does not write")
+    # Every collected instance, named or not, as expected_tests.compare holds it (#271).
+    for instance in sorted(set(collected) - set(started)):
+        problems.append("%s: collected and did not run" % collected[instance])
     names = list(collected.values())
     for test in tests:
         if names.count(test) == 0:
             problems.append("%s: not collected by unittest discover -s %s in the copy" % (test, START))
         elif names.count(test) > 1:
             problems.append("%s: collected %d times" % (test, names.count(test)))
-        elif test not in started.values():
-            problems.append("%s: collected and did not run" % test)
-        elif test not in outcomes:
+        elif test in started.values() and test not in outcomes:
             problems.append("%s: started and has no outcome" % test)
     return outcomes, problems
 

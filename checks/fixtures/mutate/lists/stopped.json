@@ -1,0 +1,15 @@
+{
+  "mutations": [
+    {
+      "id": "clamp-below-zero",
+      "file": "checks/sample.py",
+      "find": "    if value < 0:\n",
+      "replace": "    if value < -5:\n",
+      "tests": [
+        "test_refusals.Stops.test_a_stops_the_run",
+        "test_refusals.Stops.test_b_never_starts"
+      ],
+      "why": "#1"
+    }
+  ]
+}

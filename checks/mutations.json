@@ -32,6 +32,17 @@
       "why": "#236"
     },
     {
+      "id": "start-rules-note-second-sentence",
+      "file": "maintain/start_rules.py",
+      "find": "carry that. Nor does it judge whether the \\\"where\\\" of an explained rule \"\n        \"gives a good reason: the maintainer reads it.\")",
+      "replace": "carry that.\")",
+      "tests": [
+        "test_start_rules.Holds.test_every_start_key_adopted_and_built_holds",
+        "test_start_rules.ThisRepo.test_this_repo_reads_and_reports_each_start_key"
+      ],
+      "why": "#270"
+    },
+    {
       "id": "start-rules-explained-needs-a-where",
       "file": "maintain/start_rules.py",
       "find": "        elif entry.get(\"where\"):\n",

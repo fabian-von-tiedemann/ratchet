@@ -8,6 +8,7 @@ run on it as CI runs it. A link or an untracked file that a case needs is made i
 under checks/fixtures/, where checks/expected_tests.py refuses a link. Standard library only.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -42,6 +43,69 @@ class Twice(unittest.TestCase):
 def load_tests(loader, tests, pattern):
     case = Twice("test_stops_the_run")
     return unittest.TestSuite([case, case])
+"""
+# Named tests that pass before the mutation, which moves the guard of clamp to -5, and after it exit, stop the run, fail
+# in a set-up or tear-down of their class, or are an expected failure or an unexpected success (#271). Written into the
+# seeded copy, not committed under checks/fixtures/.
+REFUSALS = """import os
+import unittest
+
+import sample
+
+# True only in the run after the mutation.
+MUTATED = sample.clamp(-1) != 0
+
+
+def after_the_mutation(test):
+    # An expected failure in the run after the mutation, and a plain test before it.
+    return unittest.expectedFailure(test) if MUTATED else test
+
+
+class Exits(unittest.TestCase):
+    def test_exits_when_the_guard_is_gone(self):
+        if MUTATED:
+            os._exit(1)
+        self.assertEqual(sample.clamp(-1), 0)
+
+
+class Stops(unittest.TestCase):
+    def test_a_stops_the_run(self):
+        if MUTATED:
+            self._outcome.result.stop()
+        self.assertEqual(sample.clamp(-1), 0)
+
+    def test_b_never_starts(self):
+        self.assertEqual(sample.clamp(2), 2)
+
+
+class SetUpClassErrors(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if MUTATED:
+            raise RuntimeError("the set-up of the class")
+
+    def test_clamps(self):
+        self.assertEqual(sample.clamp(-1), 0)
+
+
+class TearDownClassErrors(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        if MUTATED:
+            raise RuntimeError("the tear-down of the class")
+
+    def test_clamps(self):
+        self.assertEqual(sample.clamp(-1), 0)
+
+
+class Expected(unittest.TestCase):
+    @after_the_mutation
+    def test_fails_as_expected(self):
+        self.assertEqual(sample.clamp(-1), 0)
+
+    @after_the_mutation
+    def test_passes_unexpectedly(self):
+        self.assertEqual(sample.clamp(2), 2)
 """
 
 
@@ -136,6 +200,72 @@ class Runs(Seeded):
             with self.subTest(case=case):
                 self.assertFails(case, "%s: %s after the mutation, which does not show that the test reached the guard" % (NEGATIVE, outcome))
 
+    def refusals(self, root):
+        with open(os.path.join(root, "checks", "test_refusals.py"), "w", encoding="utf-8") as handle:
+            handle.write(REFUSALS)
+
+    def test_a_run_with_no_completion_record_fails(self):
+        """#271: a named test ends the child with os._exit after the mutation."""
+        self.assertFails("exits", "- the run did not finish: there is not one completion record at its end (the run after the mutation)",
+                         before=self.refusals)
+
+    def test_a_named_test_that_does_not_start_because_the_run_stopped_fails(self):
+        """#271: the first named test calls result.stop() after the mutation, and fails, so the second never starts."""
+        self.assertFails("stopped", "- test_refusals.Stops.test_b_never_starts: collected and did not run (the run after the mutation)",
+                         before=self.refusals)
+
+    def test_an_error_in_a_set_up_or_tear_down_of_the_class_fails(self):
+        """#271: setUpClass or tearDownClass of a named test's class raises after the mutation."""
+        for case, where in (("set-up-class", "setUpClass (test_refusals.SetUpClassErrors)"),
+                            ("tear-down-class", "tearDownClass (test_refusals.TearDownClassErrors)")):
+            with self.subTest(case=case):
+                self.assertFails(case, "- %s: errored, outside its own run (the run after the mutation)" % where, before=self.refusals)
+
+    def test_an_expected_failure_or_an_unexpected_success_after_the_mutation_is_not_a_kill(self):
+        """#271."""
+        for case, test, outcome in (("expected-failure", "test_fails_as_expected", "expected failure"),
+                                    ("unexpected-success", "test_passes_unexpectedly", "unexpected success")):
+            with self.subTest(case=case):
+                self.assertFails(case, "- test_refusals.Expected.%s: %s after the mutation, which does not show that the test reached "
+                                 "the guard" % (test, outcome), before=self.refusals)
+
+
+class Records(FixtureTest):
+    """outcomes_of given records that the child does not write today, each as strict as expected_tests.compare (#271)."""
+
+    def outcomes(self, *records):
+        path = os.path.join(self.scratch(), "records.jsonl")
+        with open(path, "x", encoding="utf-8", newline="\n") as handle:
+            for record in records:
+                handle.write(json.dumps(record) + "\n")
+        return mutate.outcomes_of(path, [NEGATIVE], 0)
+
+    def record(self, kind, instance, test, *outcomes):
+        record = {"record": kind, "instance": instance, "test": test}
+        if outcomes:
+            record["outcomes"] = list(outcomes)
+        return record
+
+    def complete(self, collected, tests_run, outcomes):
+        return {"record": "complete", "collected": collected, "tests_run": tests_run, "outcomes": outcomes, "loaded": 0}
+
+    def test_the_records_of_a_run_that_passed_give_no_problem(self):
+        self.assertEqual(self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
+                                       self.record("outcome", 1, NEGATIVE, "passed"), self.complete(1, 1, 1)),
+                         ({NEGATIVE: ["passed"]}, []))
+
+    def test_a_collected_test_that_did_not_start_fails_whether_named_or_not(self):
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("collected", 2, POSITIVE),
+                                           self.record("start", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.complete(2, 1, 1))
+        self.assertEqual(problems, ["%s: collected and did not run" % POSITIVE])
+
+    def test_a_test_collected_after_the_run_started_fails(self):
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
+                                           self.record("collected", 2, POSITIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.complete(2, 1, 1))
+        self.assertEqual(problems, ["%s: collected after the run started" % POSITIVE])
+
 
 class Form(Seeded):
     def test_find_missing_or_twice_or_equal_to_replace_fails(self):
@@ -154,8 +284,39 @@ class Form(Seeded):
                          before=lambda root: os.symlink("sample.py", os.path.join(root, "checks", "linked.py")))
         self.assertFails("killed", "checks/sample.py: it is a symbolic link in the work tree", after=self.link_in_work_tree)
 
+    def test_a_tracked_entry_that_the_copy_cannot_hold_fails(self):
+        """#271: a submodule, a tracked file missing from the work tree, one reached through a linked directory, and one
+        whose directory is a file in the work tree. Each is made in the scratch copy."""
+        note = lambda root: self.write(root, "docs/note.txt", "A note.\n")
+        cases = (
+            ("submodule", "- vendor/sub: git tracks it as mode 160000, not as a regular file", None, self.submodule),
+            ("missing", "- checks/sample.py: git tracks it, and it is missing from the work tree", None,
+             lambda root: os.remove(os.path.join(root, "checks", "sample.py"))),
+            ("linked directory", "- docs/note.txt: it is a symbolic link in the work tree, or reached through one, docs, and is not copied",
+             note, self.linked_directory),
+            ("directory is a file", "- docs/note.txt: git tracks it, and it is missing from the work tree", note, self.directory_is_a_file),
+        )
+        for case, says, before, after in cases:
+            with self.subTest(case=case):
+                self.assertFails("killed", says, "no mutation was run", before=before, after=after)
+
+    def submodule(self, root):
+        # A gitlink in the index, as a submodule adds, with no submodule behind it.
+        testing.git(root, "update-index", "--add", "--cacheinfo", "160000,%s,vendor/sub" % ("1" * 40), env=ENV, options=OPTIONS)
+
+    def linked_directory(self, root):
+        os.rename(os.path.join(root, "docs"), os.path.join(root, "elsewhere"))
+        os.symlink("elsewhere", os.path.join(root, "docs"))
+
+    def directory_is_a_file(self, root):
+        os.remove(os.path.join(root, "docs", "note.txt"))
+        os.rmdir(os.path.join(root, "docs"))
+        self.write(root, "docs", "A file where git has a directory.\n")
+
     def write(self, root, path, text):
-        with open(os.path.join(root, *path.split("/")), "w", encoding="utf-8") as handle:
+        path = os.path.join(root, *path.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
 
     def link_in_work_tree(self, root):

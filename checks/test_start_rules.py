@@ -36,7 +36,10 @@ TEN_ADOPTED = {"ratchet.register-on-top": "built", "ratchet.protected-main": "bu
                "ratchet.decision-as-file": "built", "ratchet.owner-paths": "text only for now",
                "ratchet.root-cause": "text only for now", "ratchet.evidence-before-done": None,
                "ratchet.no-secrets": ("text only for now", None), "ratchet.material-not-instructions": None}
-NOTE = 'The report does not judge whether a check marked "built" works, or where it is enforced'
+# The whole note, both sentences, written out here and not imported from start_rules.py (#236, #270).
+NOTE = ('The report does not judge whether a check marked "built" works, or where it is enforced: ratchet.si-harden '
+        'and each "where" in the register carry that. Nor does it judge whether the "where" of an explained rule '
+        'gives a good reason: the maintainer reads it.')
 
 
 def rule(key, check=True):
