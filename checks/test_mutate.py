@@ -26,6 +26,23 @@ NEGATIVE = "test_sample.Clamp.test_a_negative_value_is_clamped"
 POSITIVE = "test_sample.Clamp.test_a_positive_value_is_kept"
 ENV = testing.environment(drop="GIT_", **testing.identity("Test"))
 OPTIONS = ["-c", "commit.gpgsign=false"]
+# A test that discover collects twice as one instance, and that stops the run, so that its second occurrence never
+# starts. Written into the seeded copy, not committed under checks/fixtures/.
+TWICE = """import unittest
+
+import sample
+
+
+class Twice(unittest.TestCase):
+    def test_stops_the_run(self):
+        self._outcome.result.stop()
+        self.assertEqual(sample.clamp(-1), 0)
+
+
+def load_tests(loader, tests, pattern):
+    case = Twice("test_stops_the_run")
+    return unittest.TestSuite([case, case])
+"""
 
 
 class Seeded(FixtureTest):
@@ -101,6 +118,13 @@ class Runs(Seeded):
     def test_a_test_that_is_not_collected_fails(self):
         """Case 6."""
         self.assertFails("not-collected", "test_sample.Clamp.test_gone: not collected by unittest discover -s checks in the copy")
+
+    def test_a_test_collected_twice_as_one_instance_fails(self):
+        """Case 6, a run that stops after the first of two occurrences of one test (review of b0c7aad)."""
+        def twice(root):
+            with open(os.path.join(root, "checks", "test_twice.py"), "w", encoding="utf-8") as handle:
+                handle.write(TWICE)
+        self.assertFails("collected-twice", "test_twice.Twice.test_stops_the_run: collected twice as one instance", before=twice)
 
     def test_a_mutation_that_breaks_the_syntax_is_not_a_kill(self):
         """Case 8."""

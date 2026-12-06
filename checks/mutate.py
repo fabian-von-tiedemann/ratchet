@@ -424,6 +424,8 @@ def outcomes_of(records, tests, status):
     for _, record in read:
         kind, instance = record["record"], record.get("instance")
         if kind == "collected":
+            if instance in collected:
+                problems.append("%s: collected twice as one instance" % record["test"])
             collected[instance] = record["test"]
         elif kind == "start":
             if collected.get(instance) != record["test"] or instance in started:
