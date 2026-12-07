@@ -26,7 +26,7 @@ Then it names what is left: the placeholders in `AGENTS.md`, the jobs to require
 What is left for you:
 
 1. Fill in the parts of `AGENTS.md` in angle brackets, and commit the files. The workflow runs the register check on every PR, and it fails while `AGENTS.md` still holds a placeholder of the template.
-2. Build the two checks that cost almost nothing: turn on branch protection with the jobs `ratchet` and `project-checks` required, and add a secret scanner to your CI, in the job `project-checks`, which is the place for your own checks. When your agents have an account of their own, add code ownership for the decisions, the register and every file it names, and the checks. It is what turns `ratchet.owner-paths` into a check.
+2. Build the two checks that cost almost nothing: turn on branch protection with the jobs `ratchet` and `project-checks` required, and add a secret scanner to your CI, in the job `project-checks`, which is the place for your own checks. When your agents have an account of their own, add code ownership for the decisions, the register and every file it names, and the checks. Ownership alone does not make `ratchet.owner-paths` a check: `main` must also require the owner's review, dismiss it on a new push, and refuse your agents' account any approval or bypass.
 3. When a check exists, set the rule's `status` to `built` in `register.json` and say in `where` where the check lives. Everything else stays `text only for now`.
 4. [Add a rule](#add-a-rule) when a failure shows you need it.
 

@@ -29,13 +29,9 @@ You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md
 
    - `ratchet` is the version in `.ratchet/ratchet.json`.
    - `rules` has one entry for every rule there, core and experimental, and no other.
-   - `status` is `covered`, when your repo already holds the rule by a check or a rule of its own, or `gap`, when it does not, or only in part.
-   - `by` lists the files that cover it, as paths from the root of your repo: at least one when `covered`, any or none when `gap`.
-   - `note` says how, in 1 to 300 characters of plain text.
+   - `status` is `covered`, `in part` or `gap`. `by` lists the files that hold the rule, as paths from the root of your repo, `outside` may name what holds it outside your repo, such as a host setting, and `note` says how. The exact form is in [checks/README.md](checks/README.md#mappy).
 
    There is no "not wanted". Whether you want a rule is your decision, not the agent's.
-
-   From Ratchet 0.18, a status may also be `in part`, and an entry may name in `outside` what holds the rule outside your repo, such as a host setting.
 4. **Check the map:** `python3 .ratchet/checks/map.py`. It checks the map's form and that each cited file exists, prints every rule with the gaps first, and writes nothing. Each row is the agent's proposal. You judge whether a file really covers its rule. From Ratchet 0.17, it also names the skill or work a rule draws on, so a gap shows what may help. `--partial` checks the rules mapped so far; drop it when the map is done.
 5. **See a check go red.** `secret_scan.py` is a ready check to keep ([what it claims](checks/README.md#secret_scanpy)). Seed a fake key in a new file, see the scan exit 1, then remove it:
 

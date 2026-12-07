@@ -109,11 +109,11 @@ A project's register is a data file, `register.json`. It holds the rules the pro
 
 Ratchet ships a reference check for some of the rules, listed in [checks/README.md](checks/README.md). For every other rule, "Check:" says what the project's check must do.
 
-The name comes from the tool: a ratchet turns one way. Protection only gets tighter. A core rule leaves only when a check covers it, and agents may propose tightening a check, never loosening it. An experimental rule may also leave in the clean-out at a release, once it has stood too long with no decision to keep it: see [The age of an experimental rule](SELF-IMPROVEMENT.md#the-age-of-an-experimental-rule). Loosening a check is the owner's decision, written down like any other decision.
+The name comes from the tool: a ratchet turns one way. Protection only gets tighter. Agents may propose tightening a check, never loosening it. Loosening a check is the owner's decision, written down like any other decision. `repo.subtract`, in [REGISTER.md](REGISTER.md), says when a rule may leave Ratchet.
 
 ## The core is frozen
 
-The six parts below are the core. From version 0.3 the core is frozen: no rule is added to it or removed from it without a decision by Ratchet's maintainer. A new rule starts as experimental, outside the core. It moves in by a decision that cites the criteria in [Rules promoted from projects](SELF-IMPROVEMENT.md#rules-promoted-from-projects), and from 1.0 only in a major version: see [What 1.0 promises](SELF-IMPROVEMENT.md#what-10-promises). The wording of a core rule changes only to correct an error or to make a rule and its ratchet say the same thing, and the changelog lists every such change. A ratchet may go from text only to a check in any version: that is the direction a ratchet turns.
+The six parts below are the core. From version 0.3 the core is frozen: no rule is added to it or removed from it without a decision by Ratchet's maintainer, and a new rule starts as experimental, outside the core (`repo.core-frozen`). It moves in by a decision that cites the criteria in [Rules promoted from projects](SELF-IMPROVEMENT.md#rules-promoted-from-projects). `repo.version` says which version may add or remove a core rule, rename its key or loosen its text, and `repo.subtract` when a core rule may leave, both in [REGISTER.md](REGISTER.md). A ratchet may go from text only to a check in any version: that is the direction a ratchet turns.
 
 [CONTROL-ROOM.md](CONTROL-ROOM.md), [SELF-IMPROVEMENT.md](SELF-IMPROVEMENT.md) and [PRODUCT.md](PRODUCT.md) are experimental. Their rules may change in any version, and they are not counted in the share of rules that are text only.
 
@@ -157,7 +157,7 @@ Two rules in this part lean on one script that the project writes: `ratchet.fres
 - **Build.** Given a PR, its issue, the head, a reviewer role and a model, write the assignment to a file next to where the review will be saved. The assignment contains the role, the PR and the issue, and nothing the author said about the change. It states its base and the size of the diff, and the script refuses when the base is not the PR's own: for a PR stacked on another, that is the head of the layer below, not the main branch.
 - **Lock.** Refuse to build a second assignment for the same PR, head and model. A command that locks for good states what stays locked and what the next allowed step is before it does anything.
 - **Record.** Take the outcome of each round, approved or rejected.
-- **Refuse.** Refuse a new assignment for a PR while an earlier round has no outcome, and after two rejected rounds in a row, unless a decision file names the PR.
+- **Refuse.** Refuse a new assignment for a PR while an earlier round has no outcome, and where `ratchet.two-rounds` stops a third round, unless a decision file names the PR.
 
 ## 4. Building and testing
 

@@ -90,6 +90,10 @@ Ratchet is a set of working rules and templates for long-lived code projects bui
 
 The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
+## Where two texts disagree
+
+The register wins, then the decisions in force, then this file and the handbooks, then `README.md` and the other pages. The handbooks are [RATCHET.md](RATCHET.md), [CONTROL-ROOM.md](CONTROL-ROOM.md), [SELF-IMPROVEMENT.md](SELF-IMPROVEMENT.md), [CONTRIBUTING.md](CONTRIBUTING.md), [checks/README.md](checks/README.md) and [maintain/README.md](maintain/README.md). Code and tests show what is; the register and the decisions say what should be. A gap between them is a finding, never a reason to weaken the text. Released changelog entries and the bodies of decisions are history and are never rewritten: a later decision names what it replaces. A method of the control room that no register row holds, such as the plan review before a check is built, stands in its decision, and this file or `CONTROL-ROOM.md` links to it ([D-2026-12-07-order-of-truth](decisions/D-2026-12-07-order-of-truth.md)).
+
 ## What this repo is and is not doing now
 
 - The core, the six parts of [RATCHET.md](RATCHET.md), is frozen: no rule is added to it or removed from it without the maintainer's decision. A new rule is a proposal (P) for the maintainer and starts as experimental.
@@ -98,10 +102,10 @@ The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## How to change a rule
 
-1. Edit [ratchet.json](ratchet.json). The rule tables are generated from it.
-2. Run `python3 maintain/generate.py`. It rewrites the tables, the count, `templates/register.json`, `REGISTER.md`, the block at the start of this file and the registers under `checks/fixtures/register/`.
-3. If a rule that [register.json](register.json) adopts changed, paste the new entry. `python3 checks/check_register.py --entries` followed by the key prints it.
-4. Add the change to the first entry of [CHANGELOG.md](CHANGELOG.md), headed `## <version> (unreleased)`, as [How to write the changelog](#how-to-write-the-changelog) says. If the first entry has a date, it is released: raise the version in `ratchet.json` and start a new first entry headed `(unreleased)`, before you run `generate.py`. Changes are collected there and released together ([D-2026-11-19-batched-releases](decisions/D-2026-11-19-batched-releases.md)).
+1. Add the change to the first entry of [CHANGELOG.md](CHANGELOG.md), headed `## <version> (unreleased)`, as [How to write the changelog](#how-to-write-the-changelog) says. If the first entry has a date, it is released: raise the version in `ratchet.json`, and `ratchet_version` in [register.json](register.json) to the same, and start a new first entry headed `(unreleased)`. Changes are collected there and released together ([D-2026-11-19-batched-releases](decisions/D-2026-11-19-batched-releases.md)).
+2. Edit the rule in [ratchet.json](ratchet.json). The rule tables are generated from it.
+3. If a rule that [register.json](register.json) adopts changed, paste the new entry there. `python3 checks/check_register.py --entries` followed by the key prints it from `ratchet.json`.
+4. Run `python3 maintain/generate.py`. It rewrites the tables, the count, `templates/register.json`, `REGISTER.md`, the block at the start of this file and the registers under `checks/fixtures/register/`. It writes `REGISTER.md` and the block only when `register.json` matches `ratchet.json`, so step 3 comes first.
 5. Run the commands under "Before you say it is done".
 
 ## How to write the changelog
@@ -140,7 +144,7 @@ Every check shares one threat model, [The threat model](checks/README.md#the-thr
 
 A check reads a data file, read strictly. It fails on what it does not know, and it never looks for rules in free Markdown ([D-2026-11-16-strict-forms](decisions/D-2026-11-16-strict-forms.md)). A value from a data file is text, never Markdown, and is written into a generated file as text. Its characters come from one fixed list, and every file a check reads is strict UTF-8 ([D-2026-11-17-latin-strict-utf8](decisions/D-2026-11-17-latin-strict-utf8.md)). Every way that has been found to hide something from a check is a copy under `checks/fixtures/` that must fail.
 
-A pull request is judged by the base branch's checks as well as its own: the job `base` of `.github/workflows/checks.yml` runs the base's scripts on the pull request's data, and the base's tests and runner on the pull request's checks ([maintain/README.md](maintain/README.md#from_basepy)). A pull request that changes a check, its workflow or the form of a data file on purpose is one the base cannot judge. Its job `checks` stays red, and the maintainer reads it and merges it by the bypass that `ratchet.protected-main` allows a sole owner, with the reason in the pull request's first lines.
+A pull request is judged by the base branch's checks as well as its own: the job `base` of `.github/workflows/checks.yml` runs the base's scripts on the pull request's data, and the base's tests and runner on the pull request's checks ([maintain/README.md](maintain/README.md#from_basepy)). The base cannot judge a pull request that changes the workflow or the runner of the suite, or a check, a data file's form or what `generate.py` writes so that the base's tests or scripts no longer pass it. Its job `checks` stays red, and the maintainer reads it and merges it by the bypass that `ratchet.protected-main` allows a sole owner, with the reason in the pull request's first lines. A check tightened so that the base's tests still pass, a new test, a new fixture and a new check that writes nothing pass `base` ([A change the base cannot judge fails closed](maintain/README.md#from_basepy)).
 
 Checks use Python's standard library only.
 
