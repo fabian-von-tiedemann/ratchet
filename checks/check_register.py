@@ -89,7 +89,7 @@ besides text is code, a part between a pair of backticks in the data. Keys,
 statuses and the version are not free text: each has its own exact form.
 
 Every file is read as strict UTF-8. Bytes that are not UTF-8 fail the check.
-Line endings: CRLF is read as LF. Generated files are printed with LF.
+Line endings: see "One policy for line endings" in checks/README.md.
 
 --entries prints the rules it names, from Ratchet's ratchet.json or the one --source
 gives, as entries to paste into a register.json, and reads no register. A rule that

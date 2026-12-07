@@ -608,7 +608,7 @@ class RegisterCheck(FixtureTest):
         self.assertEqual((code, out), (1, b""), err)
         self.assertIn("FAIL", err)
 
-    def test_a_print_mode_takes_no_other_option(self):
+    def test_a_print_mode_takes_no_other_print_mode_and_neither_markdown_nor_agents(self):
         data = self.fixture_file("register/clean/register.json")
         for args in (("--print-markdown", "--print-instructions"), ("--print-markdown", "--markdown", "REGISTER.md"),
                      ("--print-instructions", "--agents", "AGENTS.md")):
