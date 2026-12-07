@@ -189,7 +189,8 @@ class DryRun(unittest.TestCase):
         self.assertIn(FAIL, output)
         for each in words:
             self.assertIn(each, output)
-        self.assertIn("merges it as an administrator", output)
+        self.assertIn("the maintainer merges it by the sole owner's bypass, with the reason in the pull request's "
+                      "first lines (ratchet.protected-main, D-2026-11-29-sole-owner-bypass)", output)
         return output
 
     def test_a_change_of_data_within_the_rules_passes(self):
@@ -369,7 +370,8 @@ class DryRun(unittest.TestCase):
         self.assertEqual(self.own("checks/expected_tests.py"), 0)
         output = self.assertFails(head, "failed in the tree of the data", "failed in the tree of the code",
                                   "the base judges by: maintain/generate.py")
-        self.assertIn("the form of a data file on purpose is one the base branch cannot judge", output)
+        self.assertIn("or changes a check or the form of a data file in a way the base's tests reject, leaves the job "
+                      "red", output)
 
     def test_a_change_to_the_workflow_fails_and_names_it(self):
         head = self.pull_request({".github/workflows/checks.yml": WORKFLOW + "# skip the base\n"})

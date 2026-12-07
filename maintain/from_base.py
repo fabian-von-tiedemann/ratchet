@@ -33,10 +33,9 @@ every file directly in it whose name ends in .py, and every file in a directory 
 are the files test_*.py directly in either, and the runner is checks/expected_tests.py and checks/suite_runner.py.
 Everything else, checks/fixtures/ and checks/README.md among it, is data: generate.py writes part of it.
 
-When one of these fails, it prints why, and which paths the pull request changes that the base judges by. A pull
-request that changes a check or the form of a data file on purpose is one the base branch cannot judge. The job
-stays red, and the maintainer reads the change and merges it as an administrator (D-2026-11-16-code-owner). It
-never passes such a pull request silently.
+When one of these fails, it prints why, and which paths the pull request changes that the base judges by. It never
+passes a pull request silently. Which changes the base cannot judge, and how such a pull request is merged, is in
+maintain/README.md#from_basepy.
 
 Standard library only. CI runs it on Python 3.9 and the newest Python 3.
 """
@@ -77,9 +76,11 @@ SNAPSHOT_COMMANDS = (
     ("checks/secret_scan.py",),
 )
 WHY = ("The base branch's checks judge a pull request: its scripts read the pull request's data, and its tests and "
-       "runner judge the pull request's checks. A pull request that changes a check, the job that runs it, or the form "
-       "of a data file on purpose is one the base branch cannot judge, and the job stays red. The maintainer reads the "
-       "change and merges it as an administrator (D-2026-11-16-code-owner). Nothing here passes it silently.")
+       "runner judge the pull request's checks. A pull request that changes the workflow or the runner of the suite, "
+       "or changes a check or the form of a data file in a way the base's tests reject, leaves the job red. When the "
+       "maintainer has read the change, and the red is that deliberate incompatibility and no other failure, the "
+       "maintainer merges it by the sole owner's bypass, with the reason in the pull request's first lines "
+       "(ratchet.protected-main, D-2026-11-29-sole-owner-bypass). Nothing here passes it silently.")
 
 
 class JudgeError(Exception):

@@ -23,6 +23,9 @@ SCRIPT = os.path.join(ROOT, "maintain", "review_brief.py")
 TEMPLATE = os.path.join(ROOT, "maintain", "review-brief.md")
 HEAD = "0123456789abcdef0123456789abcdef01234567"
 OTHER_HEAD = "fedcba9876543210fedcba9876543210fedcba98"
+# The pull request's base, --base (issue #286), and another one.
+PR_BASE = "89abcdef0123456789abcdef0123456789abcdef"
+OTHER_BASE = "76543210fedcba9876543210fedcba9876543210"
 SHORT = HEAD[:12]
 # Written out here and not imported from the script, so that a change to either is seen.
 LEAD = "The kinds of finding that block a merge in this repo are: "
@@ -70,9 +73,9 @@ class Brief(FixtureTest):
     def setUp(self):
         self.out = self.scratch()
 
-    def args(self, reviewer="codex", head=HEAD, effort="high", out=None, extra=()):
-        return (["--pr", "281", "--head", head, "--reviewer", reviewer, "--effort", effort, "--issue", "281",
-                 "--out", out or self.out] + list(extra))
+    def args(self, reviewer="codex", head=HEAD, effort="high", out=None, extra=(), base=PR_BASE):
+        return (["--pr", "281", "--base", base, "--head", head, "--reviewer", reviewer, "--effort", effort,
+                 "--issue", "281", "--out", out or self.out] + list(extra))
 
     def write(self, script=SCRIPT, cwd=None, **kwargs):
         """The text of the one assignment the script wrote, after an exit 0."""
@@ -147,6 +150,28 @@ class Assignment(Brief):
         self.assertIn("```sh\n%s\n```" % "\n".join(commands), text)
         self.assertNotIn("{{", text)
         self.assertNotIn("}}", text)
+
+    def test_an_assignment_diffs_against_the_base_after_checking_its_merge_base_and_states_the_size(self):
+        # Cases 1 and 2 of #286: the diff is against the pull request's own base, never origin/main, the reviewer
+        # checks the merge-base against the base branch before reading it, and states the size of the diff.
+        for reviewer in ("codex", "gemini"):
+            with self.subTest(reviewer=reviewer):
+                text = self.write(reviewer=reviewer)
+                self.assertIn("- The base of the diff is `%s`, the pull request's base when this assignment was "
+                              "written.\n" % PR_BASE, text)
+                self.assertIn("- The diff: `git diff %s...%s`.\n" % (PR_BASE, HEAD), text)
+                self.assertNotIn("origin/main...", text)
+                self.assertIn("read `base.ref` from the pull request below, run `git fetch origin <base.ref>`, and "
+                              "check that `git merge-base %s %s` is the same commit as `git merge-base "
+                              "origin/<base.ref> %s`. If it is not, stop and say so." % (PR_BASE, HEAD, HEAD), text)
+                self.assertIn("- At the start of your report, state the size of the diff, the output of "
+                              "`git diff --shortstat %s...%s`.\n" % (PR_BASE, HEAD), text)
+                # The check of the merge-base comes before the diff is read.
+                self.assertLess(text.index("git merge-base %s" % PR_BASE), text.index("- The diff: `git diff"))
+        # Another base gives another diff line.
+        text = self.write(head=OTHER_HEAD, base=OTHER_BASE)
+        self.assertIn("- The diff: `git diff %s...%s`.\n" % (OTHER_BASE, OTHER_HEAD), text)
+        self.assertNotIn(PR_BASE, text)
 
     def test_a_gemini_assignment_adds_its_two_lines_and_a_codex_one_has_none(self):
         # Case 2, and the wait for a suite in both (#283, item 2).
@@ -223,6 +248,11 @@ class Assignment(Brief):
         with open(path, "rb") as handle:
             self.assertEqual(handle.read(), kept)
         self.assertEqual(kept.decode("utf-8"), first)
+        # Another base for the same pull request, head and reviewer is refused too (case 6 of #286).
+        self.assertRefused(self.args(base=OTHER_BASE), "an assignment for this pull request, head and reviewer "
+                                                       "already stands: %s" % path)
+        with open(path, "rb") as handle:
+            self.assertEqual(handle.read(), kept)
         self.write(reviewer="gemini")
         self.write(head=OTHER_HEAD)
         self.assertEqual(sorted(os.listdir(self.out)), sorted(["281-%s-codex.md" % SHORT, "281-%s-gemini.md" % SHORT,
@@ -254,6 +284,15 @@ class Refusals(Brief):
             (but("--head", HEAD + "0"), "--head %s0: not 40 lowercase hex digits" % HEAD),
             (but("--head", HEAD + "\n"), "--head %s\n: not 40 lowercase hex digits" % HEAD),
             (but("--head", "g" + HEAD[1:]), "not 40 lowercase hex digits"),
+            # --base, in the form of --head and never the head itself (cases 3 to 5 of #286).
+            ([part for index, part in enumerate(base) if index not in (2, 3)],
+             "the following arguments are required: --base"),
+            (but("--base", PR_BASE[:39]), "--base %s: not 40 lowercase hex digits" % PR_BASE[:39]),
+            (but("--base", PR_BASE + "0"), "--base %s0: not 40 lowercase hex digits" % PR_BASE),
+            (but("--base", PR_BASE.upper()), "--base %s: not 40 lowercase hex digits" % PR_BASE.upper()),
+            (but("--base", "main"), "--base main: not 40 lowercase hex digits"),
+            (but("--base", ""), "--base : not 40 lowercase hex digits"),
+            (but("--base", HEAD), "--base %s: the same as --head" % HEAD),
             (but("--reviewer", "claude"), "--reviewer claude: not one of codex, gemini"),
             (but("--reviewer", "Codex"), "--reviewer Codex: not one of codex, gemini"),
             (but("--effort", "low"), "--effort low: not one of medium, high, xhigh"),
