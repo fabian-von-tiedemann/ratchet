@@ -564,12 +564,16 @@ class Rule(FixtureTest):
         for words in ("creating a tag or a release", "a force push to another branch", "Actions secrets and variables"):
             self.assertNotIn(words, locked)
 
-    def test_checks_readme_lists_every_claimed_case(self):
+    def test_checks_readme_points_at_deny_json_and_holds_no_second_list(self):
+        # deny.json is the one list of the cases the hook claims (#286, finding 24). The section of tripwire.py in
+        # checks/README.md links it, and holds no table, so a second list cannot grow back there unseen.
         text = read("checks", "README.md")
-        cases = registry.parse_json(self.fixture_bytes("tripwire/deny.json"))["cases"]
-        for case in cases:
-            with self.subTest(command=case["command"]):
-                self.assertIn("`%s`" % case["command"].replace("\n", " "), text)
+        self.assertEqual(text.count("\n## tripwire.py\n"), 1)
+        start = text.index("\n## tripwire.py\n")
+        end = text.find("\n## ", start + 1)
+        section = text[start:] if end == -1 else text[start:end]
+        self.assertTrue("](fixtures/tripwire/deny.json)" in section, "the section does not link deny.json")
+        self.assertEqual([line for line in section.splitlines() if line.startswith("|")], [], "a table row in the section")
 
 
 class Parallel(unittest.TestCase):

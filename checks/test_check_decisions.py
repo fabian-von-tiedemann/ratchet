@@ -4,8 +4,9 @@ header or a name of a decision out of its form, and on nothing else (#211, D-202
     python3 -m unittest discover -s checks -v
 
 Each case runs the script as a project runs it, with python3 -I, on a small git repo of its own in a scratch directory,
-with invented decisions. The numbers in the names are the cases of the plan, which checks/README.md lists. The last
-cases turn each guard of the script off, in a copy, and show that a case here goes red. Standard library only.
+with invented decisions. The numbers in the names are the cases of the plan the check was built from; these tests
+are its list of cases, and checks/README.md states the claim. The last cases turn each guard of the script off, in a
+copy, and show that a case here goes red. Standard library only.
 """
 
 import ast
