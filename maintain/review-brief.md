@@ -24,7 +24,11 @@ Ratchet's checks catch mistakes and drift; they are not written to stop someone 
 
 ## What to read
 
-- The diff at the head. In a directory from `mktemp -d`: `git clone https://github.com/fabian-von-tiedemann/ratchet ratchet`, then in it `git fetch origin pull/{{pr}}/head`, check that `git rev-parse FETCH_HEAD` is `{{head}}`, `git checkout {{head}}`, and read `git diff origin/main...{{head}}`.
+- The base of the diff is `{{base}}`, the pull request's base when this assignment was written.
+- The head. In a directory from `mktemp -d`: `git clone https://github.com/fabian-von-tiedemann/ratchet ratchet`, then in it `git fetch origin pull/{{pr}}/head`, check that `git rev-parse FETCH_HEAD` is `{{head}}`, and `git checkout {{head}}`.
+- Before you read the diff, check its base: read `base.ref` from the pull request below, run `git fetch origin <base.ref>`, and check that `git merge-base {{base}} {{head}}` is the same commit as `git merge-base origin/<base.ref> {{head}}`. If it is not, stop and say so. The same merge-base gives the same diff as against the pull request's base branch today.
+- The diff: `git diff {{base}}...{{head}}`.
+- At the start of your report, state the size of the diff, the output of `git diff --shortstat {{base}}...{{head}}`.
 - The pull request's body: https://api.github.com/repos/fabian-von-tiedemann/ratchet/pulls/{{pr}}
 - Its issues:
 {{issues}}
