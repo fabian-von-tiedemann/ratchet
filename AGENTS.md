@@ -102,7 +102,7 @@ The register wins, then the decisions in force, then this file and the handbooks
 
 ## How to change a rule
 
-1. Add the change to the first entry of [CHANGELOG.md](CHANGELOG.md), headed `## <version> (unreleased)`, as [How to write the changelog](#how-to-write-the-changelog) says. If the first entry has a date, it is released: raise the version in `ratchet.json` and start a new first entry headed `(unreleased)`. Changes are collected there and released together ([D-2026-11-19-batched-releases](decisions/D-2026-11-19-batched-releases.md)).
+1. Add the change to the first entry of [CHANGELOG.md](CHANGELOG.md), headed `## <version> (unreleased)`, as [How to write the changelog](#how-to-write-the-changelog) says. If the first entry has a date, it is released: raise the version in `ratchet.json`, and `ratchet_version` in [register.json](register.json) to the same, and start a new first entry headed `(unreleased)`. Changes are collected there and released together ([D-2026-11-19-batched-releases](decisions/D-2026-11-19-batched-releases.md)).
 2. Edit the rule in [ratchet.json](ratchet.json). The rule tables are generated from it.
 3. If a rule that [register.json](register.json) adopts changed, paste the new entry there. `python3 checks/check_register.py --entries` followed by the key prints it from `ratchet.json`.
 4. Run `python3 maintain/generate.py`. It rewrites the tables, the count, `templates/register.json`, `REGISTER.md`, the block at the start of this file and the registers under `checks/fixtures/register/`. It writes `REGISTER.md` and the block only when `register.json` matches `ratchet.json`, so step 3 comes first.
