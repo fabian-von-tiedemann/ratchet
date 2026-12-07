@@ -207,7 +207,7 @@ Without `--check`, the generator writes the status lines.
 
 **What it does not claim.** It sees only the relations that are written down. A later decision that changes an earlier one and does not say so in its fields is not caught, and neither is a field that names the wrong decision or the wrong kind: the maintainer reads that in the pull request (`ratchet.owner-paths`). It reads nothing of the question and the answer but their two headings. Decisions dated before 2026-11-28 may lack the fields. A relation between them that is a judgment is not written down.
 
-The tests are in [test_decisions.py](../checks/test_decisions.py). They also hold, written in the test, each form a field may take and the forms around it that fail, the cut-over on each side, and every entry of `decisions/` that is not a decision's file. On a copy of this repo, `--check` fails on each decision whose status block was taken out or put in where none belongs, and writes nothing. `generate.py` writes each one back, byte for byte, with no byte from `## Question` on changed, and a second run writes nothing.
+The tests are in [test_decisions.py](../checks/test_decisions.py), in `Decisions` and `ThisRepo`.
 
 ### A citation of a retired decision
 
@@ -352,7 +352,7 @@ The control room runs it to start a review of a pull request of this repo in a f
 
 `ratchet.fresh-context` stays "text only for now" in `register.json`, and its `where` names this script and what it does not see.
 
-**The cases.** Each is a test in [test_review_brief.py](../checks/test_review_brief.py), which runs the script in a child process with an output directory from `tempfile`. The cases that need another template or another register run a copy of the script in a scratch tree of its own. The cases: a full assignment for Codex, with every section, the head, the base in the diff line `git diff <base>...<head>` and no `origin/main...`, the check of the merge-base with `base.ref`, the line with `--shortstat`, the kinds as `register.json` lists them and no placeholder left; the checks to run with `checks/expected_tests.py`, the checks GitHub ran on the head and the question about `base`, the wait for a suite and the three ground rules on scratch paths, `TMPDIR` and servers, in both a Codex and a Gemini assignment; a Gemini assignment with its two lines, and a Codex one without them; `--plan` and `--findings` with their sections, and without them, and the plan line that asks for anything the build adds beyond the plan; a second run for the same pull request, head and reviewer, refused with the first file as it was, also with another `--base`, while another reviewer or head succeeds; a run without `--base`, a `--base` out of form and a `--base` that is the head, each refused; each refusal of an argument, with nothing written; a template with an unknown placeholder, from [fixtures/review_brief/](../checks/fixtures/review_brief/), a placeholder with no value, a part missing, a stray `{{` or `}}`, a part opened inside another and a part closed before it opens; a seeded register with a changed sentence, which changes the assignment; and a register whose rule does not end with the kinds, or does not read, or holds a field twice.
+**The cases.** Each is a test in [test_review_brief.py](../checks/test_review_brief.py), which runs the script in a child process with an output directory from `tempfile`. The cases that need another template or another register run a copy of the script in a scratch tree of its own. The cases are the tests of `Assignment`, `Refusals` and `Register`.
 
 ## release.py
 
@@ -477,7 +477,7 @@ A scheduled run is in the same group, `release`, with no expression, so it never
 
 **What it does not claim.** It does not count the core, which is frozen, and it does not judge whether a rule is worth its place. A PR can raise the cap in the same change that adds a rule. That is a change to `ratchet.json`, which the maintainer reads before it is merged (`ratchet.owner-paths`), and raising the cap is a decision.
 
-The tests are in [test_budget.py](../checks/test_budget.py). Each runs `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the data file fails before anything else is read. Two more run on a copy of this repo: the cap in `ratchet.json` is 17, and one experimental rule over it fails the check.
+The tests are in [test_budget.py](../checks/test_budget.py): `Budget` on its fixtures, and `RepoBudget` on a copy of this repo.
 
 ## The age of an experimental rule
 
@@ -523,7 +523,7 @@ The tests are in [test_short_pages.py](../checks/test_short_pages.py).
 
 **What it does not claim.** It does not judge whether a rule stands under the right principle, or whether a text is a question or an aim rather than a claim of protection. The pull request that adds or moves a principle shows the map, and the review and the maintainer read it. The principle of a rule is not part of a register: `check_register.py` and `upgrade.py` compare the key, the rule, the ratchet and the source, so moving a rule to another principle asks nothing of a project. It counts sentences by their marks, so a text that writes an abbreviation with a full stop is counted as more sentences, and one that leaves out a full stop between two sentences as fewer.
 
-The tests are in [test_principles.py](../checks/test_principles.py). The faults run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, as the budget does, and the data file fails before anything else is read. The generated text is tested against a section typed by hand, and a title and a text that hold Markdown are written as text. On a copy of this repo, a principle edited by hand in `RATCHET.md`, a rule moved to another principle without running the generator, the list missing from `README.md`, and a principle mentioned that does not exist each fail the check. The line for production stands before the first principle whose rules all stand in `PRODUCT.md`, and a title of 120 characters passes where one of 121 fails. This repo's `ratchet.json` has eleven principles, the approved sentences in order, each over at least one rule, and every rule under one, with the rules of "Guard the boundaries" split between principles 6 and 7.
+The tests are in [test_principles.py](../checks/test_principles.py), in `PrincipleForm`, `ThisRatchet` and `GeneratedPrinciples`. The faults run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the generated text is tested on a copy of this repo.
 
 The tests of `values.json` are in [test_values.py](../checks/test_values.py): its text as approved, each way its form can break, and the block of the values in `README.md` and `RATCHET.md`, which fails when it is edited by hand or missing.
 

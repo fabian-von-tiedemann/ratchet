@@ -15,7 +15,7 @@ five steps that cannot be undone and no approval names that step and that exact 
 
 It also denies, and no approval reaches, any command or file tool that names the approvals file.
 
-It is a tripwire, not a lock. It catches the usual spellings, the cases listed in checks/README.md, and nothing
+It is a tripwire, not a lock. It catches the usual spellings, the cases in checks/fixtures/tripwire/deny.json, and nothing
 more: another spelling gets past it. Where the steps are locked, and where not, is in CONTROL-ROOM.md.
 
 Approvals are in .claude/ratchet-approvals.json in the project, a file the owner writes and git ignores:
