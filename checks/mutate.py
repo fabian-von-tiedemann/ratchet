@@ -3,73 +3,7 @@
 
     python3 checks/mutate.py
 
-Reads checks/mutations.json strictly. For each mutation listed there, in a fresh
-copy of the files git tracks, as they stand in the work tree, it runs the named
-tests, replaces the one occurrence of `find` in `file` with `replace`, and runs
-the named tests again. It fails, naming the mutation and the problem, when:
-
-- the list is not strict JSON in its form: an object with the field
-  "mutations", a list of one or more mutations, each with exactly the fields id,
-  file, find, replace, tests and why, and the field rules or not, each of its
-  form, and the field "host_only" or not, a list of one or more rows each with
-  exactly the fields key and why; or two mutations share an id, or host_only
-  lists a key twice
-- register.json, at the root of the repo, is missing, not tracked, a link, or is
-  not strict JSON in
-  the part this reads: an object whose fields "adopted" and "own" are lists of
-  rows, each an object with a key and, if it has one, the status "built" or "text
-  only for now", and
-  no key twice
-- a key in rules is not a key of a row of register.json, a key in host_only is
-  not one or its row does not have the status "built", or a key is both in rules
-  and in host_only
-- a row of register.json has the status "built", and no mutation names its key
-  in rules, and host_only does not list it
-- the repo is not a git work tree, git tracks an entry that is not a regular
-  file, such as a link or a submodule, or a tracked file is missing from the work
-  tree, a part of its path being missing or a file there, a link, or reached
-  through one
-- `file` is not a relative path to a regular file that git tracks: it holds
-  "..", is absolute, is a link, or is not tracked
-- `find` does not occur exactly once in `file`, counting overlapping
-  occurrences, or `replace` equals `find`
-- a .py file no longer compiles after the mutation, so a syntax error never
-  counts as a kill
-- a named test is not collected by `unittest discover` on checks/ in the copy,
-  or is collected more than once, or the run of the named tests did not finish
-- in either run, a collected test did not start, or a test was collected after
-  the run started
-- in the run before the mutation, a named test did not pass
-- in either run, a named test errored, was skipped, was an expected failure or
-  an unexpected success, or had an outcome outside its own run, such as an error
-  in a set-up of its class: an error does not show that the test reached the
-  guard
-- after the mutation, every named test passed: the mutation survives.
-
-A mutation is killed when, after the run before it passed and the mutated file
-compiled, at least one named test failed, an assertion that did not hold, and no
-named test had any other outcome than passed or failed.
-
-The named tests run in a child process: this same file, run with python3 -I -B
-in its child mode, from the root of the copy. -I keeps checks/ off sys.path, so
-the tests import the copy's modules, the mutated one among them, and not the
-ones beside this file. The child writes the records that checks/suite_runner.py
-writes, in the same form, and this process reads them with the strict reader
-of checks/expected_tests.py.
-
-A row that register.json marks built is so tied to at least one guard of its
-check that, taken out, makes a named test fail, unless the list says the row is
-enforced at the host only (#278). It reads only the keys and the statuses of
-register.json, and check_register.py judges the rest of its form. It does not
-read a row's "where", does not see whether the guard named is the check's main
-one, and does not judge the reason given for a row enforced at the host only.
-
-It does not choose mutations: it sees only the guards listed. A guard with no
-entry can go unseen. The list is the owner's to read, like every file under
-checks/ (ratchet.owner-paths). Threat model: mistakes and drift, as
-checks/README.md says, not test code written to defeat it.
-
-Standard library only. Run on Python 3.9 and 3.12.
+See "mutate.py" in checks/README.md.
 """
 
 import sys

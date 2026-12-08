@@ -1,103 +1,12 @@
 #!/usr/bin/env python3
-"""Reference check for ratchet.register-on-top.
+"""Reference check for ratchet.register-on-top: register.json matches Ratchet at the version it states.
 
-A project's register is a data file, register.json. This check compares it with
-Ratchet at the version it states: every adopted rule that is copied must be
-Ratchet's own rule, character for character. A project chooses which rules it
-adopts. It never rewrites a copied one.
-
-An adopted rule may instead be adopted by reference, the weaker mode
-(D-2026-11-22-second-redraw). The row holds no rule text: it names the key, in
-"stands_in" a Markdown file in the repo where the rule stands in the project's own
-words, and in "sha256" the hash of the rule and its ratchet in Ratchet at the
-version the register states. The check fails unless the key is a rule at that
-version, the hash is that rule's and its ratchet's, and the file holds the line
-"<!-- ratchet:rule <key> -->" exactly once. It reads nothing else in the file, and
-labels each such row, as REGISTER.md does: the check sees a marker, not the words.
-The label says the wording is guarded against softening only when the register
-itself copies the row of ratchet.owner-paths, not by reference, with the status
-"built". stands_in has the
-path form of "instructions", is checked on its path the same way, and is never the
-instruction file. A row by reference has no translation, and an own rule is never
-one. From 0.12 a row by reference may be adopted in part: its "where" is then
-exactly "Not stated here: <clause>; <clause>.", the clauses the project's wording
-does not state. Such a row is never "built", may stand on a rule that is text only,
-and is labeled "Adopted in part" with its clauses. "not stated here" in a "where" in
-any other form, an empty list, an empty or doubled clause, and the phrase on a
-copied row or an own rule fail. The check sees the phrase, not whether the clauses
-are the true gaps. The words are found in any case, as they stand: a phrase split by
-other characters or disguised with letters outside ASCII is not found
-(D-2026-11-26-checks-assessment). A clause never splits code. REGISTER.md may be left out by a register with rows by reference: with
---markdown, a file that is not there is then not a failure. Where it is there, it is
-what the register generates, and the rows by reference stand in a table of their own,
-with their label and no rule text, there and in the block.
-
-    python3 checks/check_register.py register.json
-    python3 checks/check_register.py register.json --markdown REGISTER.md
-    python3 checks/check_register.py register.json --markdown REGISTER.md --agents AGENTS.md
+    python3 checks/check_register.py register.json [--markdown REGISTER.md] [--agents AGENTS.md]
     python3 checks/check_register.py register.json --print-markdown
     python3 checks/check_register.py register.json --print-instructions
     python3 checks/check_register.py --entries ratchet.no-secrets ratchet.root-cause
 
-REGISTER.md is generated from the data file. With --markdown the check also fails
-unless REGISTER.md is, byte for byte, what the data file generates. The check
-never reads rules out of Markdown.
-
-The register may name, in "instructions", the project's own instruction file, such as
-AGENTS.md or CLAUDE.md, relative to the register. The check then generates a block of
-the rules from the register and fails unless the file starts with the line
-"<!-- ratchet:begin -->" and holds one line "<!-- ratchet:end -->", each alone on its
-line and ending in LF, and between them, byte for byte, the block. Nothing stands
-before the block, so no text can put it in a code block, a comment or an element that
-hides it. "ratchet:begin" or "ratchet:end" in any ASCII case, in any other line, is a
-broken marker. A word disguised with characters outside ASCII is not found
-(D-2026-11-26-checks-assessment). Nothing else in the file is read: it must be UTF-8, and
-the rest of it is the project's own (D-2026-11-20-generated-block). No part of the path
-of the file may be a symbolic link, and the file stays inside the directory of the
-register.
-
-The check writes nothing (round 3 of #100). --print-markdown prints REGISTER.md as the
-register generates it, and --print-instructions prints the instruction file with the
-block brought up to date: between the markers, or at the start of a file that has none,
-with no other byte of the file changed. Each prints to standard output and nothing else,
-and prints nothing when there is a problem. The user puts the file in place with the
-commands in checks/README.md. The register and every file named on the command line are
-taken as given and refused when the path to them passes through a symbolic link, below
-the working directory or the enclosing git root (registry.root_link). Neither print
-mode reads or prints a file that a row by reference names, or a marker line: the
-marker is the project's to put in its own file.
-
-An adopted rule may carry a translation of its rule: a language code, the text, and
-the sha256 of the English rule it translates. The check fails when the sha256 is not
-that of the rule's text in Ratchet at the version the register states, so a rule
-that changes fails until its translation is made again. The translation is text from
-the same fixed list as every value: Latin script only.
-
-An own rule may say where its check stands, with "status" and "where", on the same
-terms as an adopted rule, but it does not have to.
-
-With --agents the check also fails while the file given still holds a placeholder
-of templates/AGENTS.md, from the fixed list PLACEHOLDERS, and names each. It looks
-for those exact texts and nothing else: it does not parse the file.
-
-A value in the data file is text, never Markdown: one line of Latin letters,
-digits, plain spaces and the marks on a fixed list in registry.py. Every other
-character is refused, and so is a name between two colons. When a value is
-written to REGISTER.md, every ASCII punctuation mark gets a backslash, so that
-no value can become a link, an image, emphasis, HTML or a comment. The one form
-besides text is code, a part between a pair of backticks in the data. Keys,
-statuses and the version are not free text: each has its own exact form.
-
-Every file is read as strict UTF-8. Bytes that are not UTF-8 fail the check.
-Line endings: see "One policy for line endings" in checks/README.md.
-
---entries prints the rules it names, from Ratchet's ratchet.json or the one --source
-gives, as entries to paste into a register.json, and reads no register. A rule that
-names a check gets the status "text only for now". Until 0.17 this was
-generate.py --entries, which now stands in maintain/ (D-2026-11-27-maintain-apart).
-
-Exit code 0: the register is valid. 1: at least one problem. 2: the check could not run.
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "check_register.py" in checks/README.md.
 """
 
 import sys

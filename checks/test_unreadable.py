@@ -2,22 +2,7 @@
 
     python3 -m unittest discover -s checks -v
 
-init.py, in --check and in a real run, and check_register.py never stop with a traceback because a file they read
-cannot be read. A file the run judges fails it with exit 1, a file it needs to run at all stops it with exit 2, and the
-git config, read only to find the remote, is said to be unknown and the run goes on.
-
-The tests close the class by record and replay. Each mode below runs once with the two primitives that open a file,
-builtins.open and os.open, traced, in init.py and in the register check that a real run starts as a child process, and
-every path opened for reading is recorded. Then the mode runs again once for each recorded path, with that path made
-unreadable by the same hook, an injected PermissionError, so no chmod and no dependence on who runs the tests. A reader
-added later in these modes is recorded, and so is tested. The guarantee is for the modes that run here, not for every
-mode.
-
-Then --check and a real run are compared, line for line, on the problems they print for each file a start writes that
-a register can name in stands_in, the files taken from init.py's own plan and the path validator of check_register.py.
-
-Each project is a git repo in a directory from tempfile, with a clone of a copy of this checkout as its .ratchet, as in
-test_init.py. Standard library only.
+See "init.py" and "check_register.py" in checks/README.md.
 """
 
 import json

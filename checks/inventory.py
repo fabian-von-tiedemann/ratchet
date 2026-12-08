@@ -4,38 +4,7 @@
     python3 checks/inventory.py [ROOT] [--global] [--home DIR] [--uses claude,codex] [--ruleset FILE]... [--exclude FOLDER]...
                                 [--json]
 
-It lists the files that make up the agent layer under ROOT (by default the folder it runs in), and, with --global,
-the user's own layer under the home folder: instruction files at any depth, skills, commands, agents, hooks,
-settings, MCP config, workflows, pull request and issue templates, the code owners file and the register. For each
-it names the kind and the harnesses that load it, from the table KINDS below. It then lists facts, never a judgment:
-
-- files with the same content, and skills, commands and agents with the same name
-- with --uses, the files that no harness in use loads, such as a session prompt for a harness the project left
-- files that look unused: a hook no settings file names, a skill folder without SKILL.md, an empty file, a file in
-  a harness's folder of a kind this inventory does not know
-- the paths an instruction file names that do not exist, and apart from them the ones the .gitignore at the root
-  ignores, the ones in a table that look like branch names or prefixes, the ones outside the root, and the ones that
-  look like a name pattern, such as decisions/NNNN-title.md, which are not looked for
-- the jobs of each workflow, and, given the exported ruleset, branch protection or rules for a branch with --ruleset,
-  the jobs that run on a pull request and are not required, the required checks no job names, and what the export
-  says of required review and bypass
-- the lines of the code owners file beside the files the register names, for the owner to compare
-
-It writes nothing, reaches no network and runs no program. It reads only under the paths it is given, through one
-guarded reader that refuses a link at any part of a path below its starting point, follows no link there and reports
-each one, and does not read a file whose name looks like a credential: it names it as skipped. Its workflow reader reads a
-subset of YAML and names a workflow outside it as not read, with its jobs under a heading of their own. It
-prints names and short facts, never what a file holds: from settings and MCP config only the names of hook events
-and servers. Judging what each part means is the agent's job, on this output, and its result is a proposal to the
-owner (D-2026-11-21-inventory-and-easy-upgrade, D-2026-11-22-second-redraw). The starting point for --ruleset is the
-folder of the path the user typed, resolved through its links once.
-
---exclude names a folder of the repo, from the root, that the walk does not enter, once for each folder. Each one is
-listed among the paths not read, "excluded with --exclude", so nothing is left out silently. It must be a folder of the
-repo, named as the repo's other paths are, part by part with no link on its path; anything else stops the run. Nothing
-is excluded by default, and --exclude does not apply to --global.
-
-Exit code 0 when it ran, 2 when it could not. Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "inventory.py" in checks/README.md.
 """
 
 import sys

@@ -1,34 +1,9 @@
 #!/usr/bin/env python3
-"""The map: check a repo's own map of Ratchet's rules, read only.
+"""The map: check a repo's own map of Ratchet's rules, ratchet-map.json, read only.
 
     python3 .ratchet/checks/map.py [ROOT] [--json] [--partial]
 
-A repo with rules and checks of its own does not adopt Ratchet first. Its agent writes ratchet-map.json at the root of
-ROOT (by default the folder it runs in), with every rule of the ratchet.json beside this script, each marked "covered"
-when the whole rule is held, "in part" when some of it is, or "gap", the paths in the repo that hold it, and a note.
-An entry may also name, under "outside", what holds the rule outside the repo, such as a setting of the host; map.py
-cannot see those, and prints them for the owner to read back. This check reads that file strictly and prints every
-assessment, the gaps first, then the rules held in part, for the owner to review, each with the source its rule names
-in ratchet.json, if any. Ratchet never writes the file.
-
-A map that uses neither "in part" nor "outside", as every map before Ratchet 0.18, gives the same text and the same
---json as before them: two counts, no section "In part" and no field "outside".
-
-It checks the form of the map and that every path it cites is a plain file under ROOT, reached through no link. It
-does not check whether a path or a text under "outside" holds a rule: every row is the agent's proposal, and the
-owner judges it.
-
-It writes nothing, reaches no network and runs no program. It reads the map through the guarded reader of
-inventory.py, and looks at the kind of each path it cites, never at its content. ROOT itself may be reached through a
-link, as inventory.py's root may; nothing below it is.
-
-With --partial, a rule that has no entry in the map is not a problem: it is listed, by key, as not yet mapped, and
-everything else is checked as without it. The first line says that the map is partial and not yet a map of the whole
-Ratchet, and a partial run never prints the line of a full pass. It is for the map while it is written.
-
-Exit code 0 when the map is of its form and every path exists as stated, 1 when not, with each problem named, and 2
-when it could not run: no valid ratchet.json beside it, or a ROOT that is not a folder. Standard library only.
-CI runs it on Python 3.9 and the newest Python 3.
+See "map.py" in checks/README.md.
 """
 
 import sys
