@@ -1,47 +1,9 @@
 #!/usr/bin/env python3
 """Fail when released text is not as it stood at its tag (repo.version, repo.tags-stay).
 
-    python3 maintain/released_text.py
+    python3 maintain/released_text.py      in a checkout that holds the tags
 
-Reads the tags of this checkout, so the checkout must hold them: in CI,
-actions/checkout with fetch-depth: 0. Every tag is of the form vMAJOR.MINOR. Then it
-fails, naming each problem, when:
-
-- an entry of CHANGELOG.md that a tag holds is not, byte for byte, as it stood at
-  that tag, or is gone. Every tag that holds a changelog is compared with every entry
-  it holds.
-- a tag has no entry in CHANGELOG.md, or an entry after the first has no tag. Only
-  the first entry may be a version that is not yet released.
-- ratchet.json names a version that has a tag, and is not as it stood at that tag.
-  A change to the rules raises the version (D-2026-11-17-new-approaches).
-- an entry is headed in any way but "## <version> (<date>)", or stands twice. The first
-  entry may also be headed "## <version> (unreleased)", while its changes are being
-  collected (D-2026-11-19-batched-releases); an entry after the first may not, and
-  neither may a version that has a tag. An entry with a date is released by the next
-  push to main, and from its tag on it is compared as every released entry is.
-- there are no tags, or a tag of another form, or the tags cannot be listed.
-
-- ratchet.json is not a valid data file, read as every check reads it: strict JSON,
-  with no field twice, no NaN or Infinity, and no field it does not know
-  (registry.strict_loads and registry.validate).
-- the version that ratchet.json names has the major version of the newest tag, that
-  major version is 1 or more, and the form is not as it stood at that tag, or cannot be
-  read there (repo.version, D-2026-11-19-one-point-oh, choice 1). The form is what
-  maintain/form.py reads, as maintain/form_age.py compares it: the fields at the top of
-  ratchet.json and of its rules, the field paths of register.json and
-  templates/register.json, and a line "Changes of form:" in the first entry of
-  CHANGELOG.md, dated or not, while its version has no tag. While the major version is
-  0, a minor version may change the form (D-2026-11-18-form-change-before-1-0): it
-  says on one line how the form stands, and a form it cannot read at the tag is said
-  there too and fails nothing. When the major version is not the newest tag's, the
-  form at the tag is not read.
-
-sources.json is not read: it is not part of what is released, so a pin that moves
-needs no new version.
-
-A file is read as strict UTF-8, and CRLF is read as LF, as every check here reads it.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "released_text.py" in maintain/README.md.
 """
 
 import sys

@@ -1,20 +1,9 @@
-"""The issue form for proposals has the five fields of D-2026-11-17-pull-and-budget, each required.
+"""The issue form for proposals, .github/ISSUE_TEMPLATE/proposal.yml, has the five fields of
+D-2026-11-17-pull-and-budget, each required.
 
     python3 -m unittest discover -s checks -v
 
-The form is `.github/ISSUE_TEMPLATE/proposal.yml`. GitHub reads it as YAML, and the standard library has no YAML
-parser, so this test does not parse YAML. It reads the file in one fixed form, line by line, and fails on every
-line that is not in that form: a top with `name`, `description`, `labels` and `body`, then one block of seven
-lines per field, in a fixed order and with fixed indentation. The labels line is exactly `labels: [proposal]`, a
-list of the one label `proposal`. A value is one plain line that starts with a capital letter
-and holds only letters, digits, spaces and `,.;()'?-`, so YAML reads it as that text and nothing else: it has no
-colon, no `#`, no quote at its start and no mark that starts a block, an anchor or a tag, and it is not a word
-that YAML 1.1 reads as true, false or null. A form this reader accepts is read the same way by any YAML parser.
-
-The test claims that the form has exactly these fields, in this order, each a textarea marked required, and that
-it gives the issues it opens the one label `proposal`. It does not claim that GitHub accepts the form or shows it,
-or that the label exists in the repo: that is seen on GitHub once the form is on main. It does not
-stop a person from opening an issue without the form. Standard library only.
+See "The issue form" in maintain/README.md.
 """
 
 import os

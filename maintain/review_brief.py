@@ -1,39 +1,9 @@
 #!/usr/bin/env python3
 """Write one review assignment for one pull request of this repo, at one head, for one reviewer (issue #281).
 
-    python3 maintain/review_brief.py --pr N --base SHA --head SHA --reviewer codex|gemini \
-        --effort medium|high|xhigh --issue N [--issue N ...] [--plan PATH] [--findings PATH] --out DIR
+    python3 maintain/review_brief.py --pr N --base SHA --head SHA --reviewer codex|gemini --effort medium|high|xhigh --issue N [--issue N ...] [--plan PATH] [--findings PATH] --out DIR
 
-The control room uses it to start a review in a fresh context (ratchet.fresh-context). It fills the template
-maintain/review-brief.md, beside this script, with the arguments and with the kinds of finding that block a merge,
-read from the rule of repo.review-classes in register.json, which it reads strictly with registry.load_json. A
-Gemini assignment keeps the template's part for the second reviewer, and a Codex one leaves it out. --plan names the
-plan the pull request builds. --findings is a file of an earlier review's numbered findings, copied verbatim under
-"Earlier findings". There is no argument for what the author fixed. --base is the pull request's base, the field
-base.sha of the pull request in GitHub's API, which the control room reads: the assignment names the diff
-git diff BASE...HEAD and has the reviewer check, before reading it, that its merge-base with the head is the
-merge-base of the pull request's base branch with the head, and state its size (issue #286).
-
-The lock: the assignment is written to DIR/<pr>-<first 12 of head>-<reviewer>.md, opened with exclusive create, so a
-second run for the same pull request, head and reviewer into the same directory fails and writes nothing. The file is
-the assignment that was used, kept next to the review.
-
-It refuses, exits 1, naming the argument or the file, and writes nothing, when: --base or --head is not 40 lowercase
-hex digits; --base is the same as --head;
---reviewer or --effort is not in its list; --pr or an --issue is not a positive integer written without a leading zero;
---plan or --findings is not a regular file; the findings file is empty, only white space, or not strict UTF-8; --out is
-not a directory; an argument is missing or unknown, or is a short form of one; the template is not strict UTF-8, holds a
-"{{" or "}}" that is not a placeholder, a placeholder or part it does not know, a part that does not stand once, opened
-and closed alone on its lines, or a placeholder that gets no value; register.json does not read strictly or its rule of
-repo.review-classes does not end with the sentence that lists the kinds; or an assignment for the same pull request,
-head and reviewer already stands in DIR.
-
-It does not see whether the control room uses it, or starts a review by hand anyway. It does not check that a findings
-file holds only a reviewer's findings. A second DIR gets past the lock. It fetches nothing, so it does not check that
-the head is the pull request's or that the base is its base: the reviewer checks the base, and it does not count the
-diff: the reviewer states its size.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "review_brief.py" in maintain/README.md.
 """
 
 import sys

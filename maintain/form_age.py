@@ -3,40 +3,7 @@
 
     python3 maintain/form_age.py [ROOT]
 
-Criterion 1 of D-2026-11-19-one-point-oh. ROOT, by default the checkout this script
-stands in, is the top of a git checkout that holds its tags. The script reads the last
-three tags from v0.16 on, where D-2026-11-26-road-to-1-0 starts the count, and compares
-the form at each with the form at the tag before it:
-
-1. ratchet.json: the fields at the top and the fields that at least one rule holds,
-   read with upgrade.load_older and compared with upgrade.form_changes.
-2. register.json and templates/register.json: the field paths they use, at the top,
-   in a row of "adopted", in its "translation" and in a row of "own", the union of the
-   two files, each read strictly with registry.parse_json.
-3. The changelog's own record: the entries of the two newer tags, as CHANGELOG.md at
-   the newest tag holds them, have no line that is exactly "Changes of form:".
-
-The date of a tag is the date in its heading in CHANGELOG.md at the newest tag. Every
-release from v0.16 on that changelog dates must have its tag here, so that a tag not
-fetched, or one git cannot read, never makes two other tags look like neighbours.
-
-Exit 0: holds. The form is the same at all three tags, and the oldest is dated at
-least 30 days before the newest.
-Exit 1: does not hold, with each reason: a difference of form between two
-neighbouring tags, an entry that lists a change of form, the days short, or fewer
-than three tags from v0.16 on.
-Exit 2: cannot tell. ROOT is not the top of a git checkout, it is a partial clone, git
-warns while it lists the tags, there are no tags, a tag is not of the form
-vMAJOR.MINOR, a release from v0.16 on that the changelog dates has no tag, or a file
-at a counted tag is missing, not strict UTF-8, or does not read strictly, or a counted
-tag has no dated heading.
-
-It is a report for the maintainer's decision on 1.0, in no required job. It writes
-nothing, reaches no network, and runs git only as rev-parse, config --get-regexp, tag --list
-and show, with GIT_NO_LAZY_FETCH=1. A partial clone, which could fetch an object that
-a read asks for, is refused before anything is read.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "form_age.py" in maintain/README.md.
 """
 
 import sys
