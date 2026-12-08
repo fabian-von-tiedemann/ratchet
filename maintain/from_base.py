@@ -1,43 +1,10 @@
 #!/usr/bin/env python3
-"""Judge a pull request by the base branch's checks (the job `base` of .github/workflows/checks.yml).
+"""Judge a pull request by the base branch's checks, in the job `base` of .github/workflows/checks.yml.
 
     git show "HEAD^1:maintain/from_base.py" > "$dir/from_base.py"
     python3 -I "$dir/from_base.py" --base-sha BASE --head-sha HEAD
 
-Run in a checkout of the merge commit that GitHub makes for a pull request, with the full history and the tags.
-The workflow takes this file from the base commit, HEAD^1, never from the pull request, and runs it from a
-directory of its own. It then:
-
-- checks that HEAD is a merge commit whose second parent is the pull request's head, --head-sha, and whose first
-  parent is the base, --base-sha, or a later commit of the base branch. The first parent is the base it judges by.
-- fails when the pull request changes .github/workflows/checks.yml, the job that runs this, or the runner of the
-  suite, checks/expected_tests.py or checks/suite_runner.py: the base branch cannot judge what judges it.
-- makes the tree of the data: the merge commit, with the code of the checks taken from the base, in checks/ and in
-  maintain/, and each file of code that only the pull request has left empty, so that a link to it leads somewhere.
-  It runs the base's maintain/generate.py --check, checks/check_register.py on register.json and REGISTER.md, and
-  maintain/released_text.py there. So the base's scripts read the pull request's ratchet.json, register.json,
-  generated text and changelog, and none of the pull request's code runs.
-- makes the tree of the code: the base commit, with the pull request's code of the checks, in checks/ and in
-  maintain/, but the base's tests and the base's runner of the suite. It runs the base's expected_tests.py there, and then the base's
-  test_released_text.py --released-copy, which takes a copy of that tree through the release steps and runs the
-  base's suite on it once more (D-2026-11-24-faster-suite). So the base's tests and fixtures, under the base's
-  runner, judge the pull request's checks, on the base's data, before and after a release.
-- makes the snapshot: the merge commit as it stands, every file it tracks, with nothing taken from the base. It runs the
-  base's checks/secret_scan.py, from the tree of the data, on the snapshot: the script is the base's, and every file it
-  reads is the merge's, the pull request's code of the checks and its tests among them. Neither tree above holds every
-  file of the merge. A base that has no checks/secret_scan.py runs no scan, and says so: a pull request that removes
-  the scan is caught by the base's own test of it, in the tree of the code.
-
-The code of the checks is the same in each of its two directories, checks/ and maintain/ (D-2026-11-27-maintain-apart):
-every file directly in it whose name ends in .py, and every file in a directory in it other than fixtures/. The tests
-are the files test_*.py directly in either, and the runner is checks/expected_tests.py and checks/suite_runner.py.
-Everything else, checks/fixtures/ and checks/README.md among it, is data: generate.py writes part of it.
-
-When one of these fails, it prints why, and which paths the pull request changes that the base judges by. It never
-passes a pull request silently. Which changes the base cannot judge, and how such a pull request is merged, is in
-maintain/README.md#from_basepy.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "from_base.py" in maintain/README.md.
 """
 
 import sys

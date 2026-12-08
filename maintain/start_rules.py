@@ -3,34 +3,7 @@
 
     python3 maintain/start_rules.py [ROOT]
 
-Criterion 6 of D-2026-11-19-one-point-oh, as D-2026-12-01-criterion-6-explained amends it. ROOT, by default the
-checkout this script stands in, holds ratchet.json and register.json. The script reads ratchet.json with
-registry.load, and register.json with registry.load_json and check_register.check against that ratchet.json, as
-checks/check_register.py reads them. The path to each, ROOT and the file's name, is checked as given with
-registry.link_problem, as that check checks its paths: one with a part ".." or that passes through a symbolic link is
-refused. Then, for each key in "start" in ratchet.json, it says:
-
-1. whether register.json adopts it, copied or by reference;
-2. whether its ratchet names a check, that is, starts with "Check: ";
-3. for an adopted key, which of three it is: built, its ratchet names a check and its status is "built"; text only,
-   its ratchet does not name a check; or explained, its ratchet names a check, its status is "text only for now" and
-   its "where" is not empty.
-
-It names the three groups apart, with a count each, so that a text is never read as a check.
-
-Exit 0: holds. register.json adopts every start key, and each of them is built, text only or explained.
-Exit 1: does not hold, naming each start key that falls short and why: it is not adopted, or it names a check that is
-"text only for now" with no "where" or an empty one.
-Exit 2: cannot tell. ROOT is empty, or ratchet.json or register.json is missing, has a part ".." or passes through a
-symbolic link in its path, is not strict UTF-8, or does not read strictly: a field twice, a start key that is not a
-rule, a register that check_register.check refuses, such as one with a "where" of spaces only, a status it does not
-know, or a rule that names a check with no status.
-
-It does not judge whether a check marked "built" works, or where it is enforced: ratchet.si-harden and each "where"
-carry that. Nor does it judge whether the "where" of an explained rule gives a good reason: the maintainer reads it.
-It is a report for the maintainer's decision on 1.0, in no required job. It writes nothing and reaches no network.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "start_rules.py" in maintain/README.md.
 """
 
 import sys

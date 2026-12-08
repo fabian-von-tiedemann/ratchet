@@ -1,35 +1,10 @@
 #!/usr/bin/env python3
-"""Tell when a pinned source has moved, through one issue per source.
+"""Tell when a pinned source in sources.json has moved, through one issue per source.
 
     python3 maintain/watch_sources.py                  read sources.json in this repo
     python3 maintain/watch_sources.py --data PATH      read another copy
 
-For every source in the list "sources" of sources.json, the watch reads the head of the default branch of
-the source repository and compares the pinned commit with it, through the GitHub REST API. A source without
-a directory has moved when the compare is not "identical". A source with a directory has moved when a file
-under the directory changed, or when the compare is "behind" or "diverged", or when the API does not say
-which files changed. A source that has moved gets one open issue in the repository named by
-GITHUB_REPOSITORY, titled "Source moved: <name>": the watch opens it, or updates the open one it opened
-before. A pinned commit that is not found upstream gets an issue titled "Source pin missing: <name>". A
-source that has not moved writes nothing.
-
-No text from a source, and no text from an answer of the API, reaches an issue, a title or a printed line
-(D-2026-11-17-new-approaches). An issue holds the name and the directory from sources.json, two shas of 40
-lowercase hex characters, counts, a status from a fixed list, a compare link built from those, and text
-written here. Every title, body and printed line passes one gate first: a grammar of the lines it may hold,
-a small fixed set of characters, and a check for the token. Every read comes before any write, and nothing
-is written if one planned title or body fails the gate.
-
-An error names the request by a fixed kind and the source's name, and gives the HTTP status as an integer.
-It never names a path: every path is built from values checked for a strict form, and the head of the
-default branch is read as commits/HEAD, so the name of the branch is never read at all.
-
-The token is read from the environment variable GITHUB_TOKEN and from nowhere else, and is sent only to
-the origin https://api.github.com, compared exactly and never by prefix. A redirect is not followed. Without
-a token the reads run unauthenticated, and if anything would be written, the run fails and names the titles,
-without writing them.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "watch_sources.py" in maintain/README.md.
 """
 
 import sys

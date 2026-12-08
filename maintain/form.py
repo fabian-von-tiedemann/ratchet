@@ -1,18 +1,7 @@
-"""The form of Ratchet's data files, as maintain/form_age.py and maintain/released_text.py read it (issues #70 and #71).
+"""The form of Ratchet's data files, as maintain/form_age.py and maintain/released_text.py read it. Not a script: the
+two import it.
 
-Not a script: the two import it. The form is three things:
-
-1. ratchet.json: the fields at the top and the fields that at least one rule holds, read with upgrade.load_older and
-   compared with upgrade.form_changes.
-2. register.json and templates/register.json: the field paths they use, at the top, in a row of "adopted", in its
-   "translation" and in a row of "own", the union of the two files, each read strictly with registry.parse_json.
-3. A line that is exactly "Changes of form:" in a changelog entry, under which AGENTS.md ("How to write the
-   changelog", point 3) lists every change of form.
-
-A reader raises Unreadable, with the name of the file, when what it reads is missing, does not read strictly, or is
-not of its kind. It reads only the bytes it is given: where they come from is the caller's.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "form_age.py" in maintain/README.md.
 """
 
 import sys
@@ -33,6 +22,8 @@ MARKER = "Changes of form:"
 REGISTERS = ("register.json", "templates/register.json")
 
 
+# A reader raises Unreadable, with the name of the file, and reads only the bytes it is given: where they come from is
+# the caller's.
 class Unreadable(Exception):
     """What the form is read from is missing, does not read strictly, or is not of its kind."""
 

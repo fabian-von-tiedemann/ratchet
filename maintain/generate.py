@@ -5,53 +5,7 @@
     python3 maintain/generate.py --check    fail if any generated text is out of date
     python3 maintain/generate.py --count    print the count of rules
 
-The rules to paste into a register.json are printed by checks/check_register.py --entries,
-which a project runs (D-2026-11-27-maintain-apart).
-
-From ratchet.json: the text between "<!-- generated:NAME -->" and "<!-- /generated -->"
-in the markdown files, templates/register.json and the registers under
-checks/fixtures/register/. From sources.json: the table of sources in RATCHET.md. From
-values.json: the story and the values in README.md and RATCHET.md, with the lines around the
-principles (D-2026-11-23-values-and-principles), and the values in short form on the landing page. From
-register.json: REGISTER.md, and the block of rules in the instruction file it names in
-"instructions", as check_register.py --print-instructions prints it. Which blocks each
-file must hold is listed in required_blocks().
-
-Before anything else, generate.py refuses to run when the repo, as given, passes through a
-symbolic link, and, naming each one, while git tracks a symbolic link in the repo, or, outside a
-git work tree, while any entry in it is one: replace the link with a regular file. It writes
-only through registry.write_file, which refuses unless that gate passed in this process and
-never writes through a link on the path, and markdown_files() takes in no link (round 3 of
-#100).
-
-In CHANGELOG.md only the first entry is generated, the entry of the version that
-ratchet.json names. Every entry after it is released text and is never rewritten:
-maintain/released_text.py compares it with its tag. The first entry is headed
-"## <version> (<date>)", or "## <version> (unreleased)" while its changes are being
-collected (D-2026-11-19-batched-releases). The date of a version is in that heading and
-nowhere else. The command in README.md that fetches Ratchet is one exact line, in a code
-block marked sh, and names the newest version with a date. That version's tag is created by
-the release run after the merge, so for the minutes that run takes the command names a tag
-that does not exist yet. The daily release run is red if that lasts. The landing page,
-docs/index.html, holds the same command as one line of its own, and the generator writes the
-version in it, so the page fetches what README.md fetches. It writes five more parts of the page:
-from ratchet.json the line that counts the rules of the core, from values.json the values in
-short form, the line that leads to them and the values, which stand on the page between two
-lines of their own, from sources.json the line that names the pinned sources, from
-ratchet.json the one line that links to the principles and says how many there are, and the
-one prompt to paste into a coding agent, PROMPT, with the same command at the same version,
-between two lines of its own (D-2026-11-25-prompt-per-tool). The page lists no principles and
-does not hold the story or the line that weighs the values: they stand in README.md and
-RATCHET.md (D-2026-12-01-landing-page-concept).
-
---check also fails, naming each rule, when an experimental rule has stood through three releases and 60 days with no
-decision, counted at the newest version with a date in CHANGELOG.md (registry.age_problems,
-D-2026-11-19-one-point-oh). And it fails, naming each rule, when an experimental rule enters in this version, its
-"since" the version of ratchet.json, and this repo's register.json neither adopts it nor finds in its
-"not_used_because" why Ratchet cannot use it, or when the register adopts a rule that names "not_used_because"
-(use_problems, D-2026-11-20-proposal-triage, choice 5).
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "generate.py" in maintain/README.md.
 """
 
 import sys

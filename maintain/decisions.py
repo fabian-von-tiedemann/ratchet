@@ -1,44 +1,7 @@
 """The decision files in decisions/: their form, and the status line that generate.py writes into each one that a later
-decision replaces, amends or ends (D-2026-11-27-stale-text, point 2).
+decision replaces, amends or ends. Not a script: generate.py imports it.
 
-generate.py calls examine(root). It returns ({path: (current text, expected text)}, problems, retired), and generate.py
-checks citations against retired. expected(root) returns the first two alone.
-generate.py --check fails on each problem and on each file whose text is not the expected text.
-
-The one form of the top of a decision file, line by line:
-
-    # D-YYYY-MM-DD-<slug>: <title>
-    <empty line>
-    <!-- generated:status -->                     only when a later decision names this one,
-    Status: <part>; <part>                         and then all four lines, exactly here
-    <!-- /generated:status -->
-    <empty line>
-    - Date: YYYY-MM-DD                             the date of the id
-    - Decided by: <text>
-    - Kind: decision (D)
-    - Replaces: none | <id>; <id>                  these three, in this order, on every decision dated
-    - Amends: none | <id> (<what>); <id> (<what>)  CUT_OVER or later; an older one has all three or none
-    - Ends: none | <id>; <id>
-    <empty line>
-
-The rest of the file is never read but for two lines, "## Question" and then "## Answer", each once, and is never
-written. The ids in one field are each named once, in the order of their text, and one decision names another in one
-field only. <what> is one to 15 words of text from the fixed list, with no "(", ")", ";", "<" or ">". A named id is a
-decision in decisions/, not the file itself, and not dated after it. Two decisions of the same day may name each other's
-way, so the date does not order them: a cycle of names is refused instead.
-
-A part of the status line is "replaced by <id>", "amended by <id> (<what>)" or "ended by <id>", one for each field of a
-later decision that names this one, ordered by that decision's id and then in the order of the fields. generate.py
-writes the block, removes it from a decision that no other one names, and changes no other byte of the file.
-
-The entries of decisions/ are refused, each by its name, when one is not a plain file, is a link, or is not named
-D-YYYY-MM-DD-<slug>.md with a date that exists. A root with no decisions/ has no decisions.
-
-A decision that a later one replaces or ends is retired, by the relations read here, whatever its status block holds.
-generate.py reads the living files and calls citations(text, retired) on each, so that a living text that cites a retired
-decision by its exact id fails (D-2026-11-27-stale-text, point 3). An amended decision still stands, and may be cited.
-
-Standard library only.
+See "Decisions" in maintain/README.md.
 """
 
 import datetime
@@ -236,7 +199,9 @@ def expected(root):
 
 
 def examine(root):
-    """({path: (current text, expected text)}, problems, retired) for decisions/ under root, each decision read once."""
+    """({path: (current text, expected text)}, problems, retired) for decisions/ under root, each decision read once.
+    generate.py calls it and checks citations against retired, calling citations(text, retired) on each living file.
+    generate.py --check fails on each problem and on each file whose text is not the expected text."""
     folder = os.path.join(root, FOLDER)
     if not os.path.isdir(folder) or os.path.islink(folder):
         return {}, [], {}

@@ -4,41 +4,7 @@
     python3 maintain/release.py notes --repo OWNER/NAME   print the release text, with no token and no network
     python3 maintain/release.py publish                   tag and release, in the release workflow
 
-D-2026-11-17-release-on-merge, D-2026-11-17-release-verbatim, D-2026-11-17-release-links and
-D-2026-11-17-release-narrow-claim.
-The release text is one fixed line written here, with the version and links to CHANGELOG.md
-and to the files at the tag. Nothing from the changelog is copied. From CHANGELOG.md the script
-reads only which versions have an entry. The versions that must already be released are read
-with git from the history of main, which a pull request cannot edit: every value that version
-in ratchet.json has had on the first-parent history of the commit. An older one that is not
-finished fails the run, and the run writes nothing: the message names the commit whose run the
-maintainer reruns.
-
-It claims to catch mistakes in normal operation: a run that was cancelled or failed, a publication
-that failed, a changelog that was edited. It does not stand against someone who changes the git
-data of the runner or deliberately writes a version in an unusual form. Two cheap barriers stand
-anyway: every version has one strict form, and a checkout with grafts, replace refs, a shallow file
-or alternates is refused before any history is read.
-
-Every failure after the tag is created, of any kind, ends in one message that names the version and
-the commit of the tag, says what is missing, and gives the rerun (finish_release).
-
-The first entry of the changelog may be headed "## <version> (unreleased)" (D-2026-11-19-batched-releases).
-While it is, no run publishes that version: it reads the tags and the releases, fails as before when an older
-version is not finished, and otherwise passes, says so and writes nothing. That holds for a push, a run by hand
-and a scheduled run. The release is the push of a commit that gives the entry its date. A version must be
-released once a commit on main names it in ratchet.json with an entry that has a date: the changelog at each
-commit is read with git beside ratchet.json, and only the one exact unreleased heading, as the first entry,
-takes a commit out. A version that main only ever named as unreleased needs nothing. A version that a commit on main
-dated must be released whatever the head says: a head that heads it "(unreleased)" again fails and names that commit.
-
-publish reads GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF and GITHUB_EVENT_NAME from the
-environment. A scheduled run (GITHUB_EVENT_NAME schedule) writes nothing: it fails and names the version
-when the version at the head of main, or an older one, is not finished, and passes when all are.
-The token is sent only to https://api.github.com and is never printed. It never moves,
-deletes or edits a tag (repo.tags-stay). See maintain/README.md for what it claims.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "release.py" in maintain/README.md.
 """
 
 import sys
