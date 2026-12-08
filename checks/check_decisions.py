@@ -1,47 +1,10 @@
 #!/usr/bin/env python3
-"""A check of citations to retired decisions, for ratchet.decision-as-file: no living text cites, by its exact id, a
-decision that a later one replaces or ends.
+"""A check for ratchet.decision-as-file: no living text cites, by its exact id, a decision that a later one
+replaces or ends.
 
     python3 checks/check_decisions.py [ROOT] [--decisions DIR] [--exclude PATH]...
 
-ROOT is the top of a git work tree, the current directory by default. DIR is the folder of decision files, "decisions"
-by default, and each PATH a file or folder to leave out. Both are relative to ROOT, written with "/", with no empty part,
-no "." or ".." part, and not absolute.
-
-The decisions. Each entry of DIR that is a plain file, not a link, named D-YYYY-MM-DD-<slug>.md with a date that exists,
-is a decision. Any other entry is named as not read, and does not fail. A decision is read as bytes, strict UTF-8, with
-CRLF read as LF, in the one form that templates/DECISION.md writes:
-
-    # <title>                                        line 1 starts with "# "
-    <empty line>                                     line 2
-    - <name>: <value>                                from line 3 to the first empty line, each name once, one of
-    ...                                              Date, Decided by, Kind, Replaces, Amends, Ends
-    <empty line>
-
-Only Replaces and Ends are read past their name. Each is "none", or exact decision ids separated by "; ", each named
-once, each a decision with a file in DIR, not the decision itself, and not dated after it. Names that form a cycle fail.
-A header with neither field passes, as one written before Ratchet 0.17. Amends is not read: an amended decision still
-stands. The body is not read.
-
-Retired. A decision is retired when another decision names it in Replaces or Ends.
-
-The living files are every file git tracks under ROOT, outside DIR and each PATH, that is strict UTF-8 text with no NUL
-byte. A tracked file that is not is counted and named as not read; so are a tracked link, which is not followed, and a
-submodule. A PATH matches a tracked path equal to it, or one that starts with it and then "/". A citation is the exact id
-of a decision, not inside a longer word or a longer id; a backslash before a hyphen does not hide one.
-
-Exit 0: nothing found, or no DIR "decisions" when no --decisions is given, which it says. Exit 1: each problem named:
-a header out of its form, a field out of its form, a name of a decision that has no file, of itself, of a later one, a
-cycle of names, and each line of a living file that cites a retired decision, with the file, the line, the id and the
-decision that replaced or ended it. Exit 2: it cannot run: ROOT is not the top of a git work tree, DIR or a PATH is out
-of its form, DIR or any part of the path to it is a link, DIR given with --decisions is missing, DIR is not a directory,
-a PATH matches no tracked file, or a decision or a tracked file cannot be read or a decision is not UTF-8.
-
-It does not see a citation in other words, a citation of the part of an amended decision that no longer holds, a log of
-decisions in one file, the rest of a decision's form, or a file git does not track. It writes nothing.
-checks/README.md says what it claims.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "check_decisions.py" in checks/README.md.
 """
 
 import sys

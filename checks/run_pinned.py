@@ -4,53 +4,7 @@
     python3 -I run_pinned.py <commit> -- register.json
     python3 -I run_pinned.py <commit> --store .ratchet --repository <url> -- register.json --markdown REGISTER.md
 
-A project copies this one file, once, from the commit it pins, into its own repo, and runs it with python3 -I in the
-step of a job its protection of main requires, or in the local check script that CI runs. init.py prints both
-commands, with the name of this file's blob in the pinned tree (copy_command and run_command below): the copy is kept
-only when git hash-object gives it that name, and the step runs the copy only when it still does, so a copy that is
-missing, empty, cut short or not the pinned commit's fails the step.
-
-It uses the Ratchet clone, .ratchet unless --store names another, only as a store of git objects. When there is none
-it makes one, empty, and fetches the pinned commit alone into it, shallow and by its id, from the repository, Ratchet's
-on GitHub unless --repository names another. When the repository does not give a commit by its id, it fetches the
-repository's branches and tags into it, what a clone fetches, as 0.12 did. When the commit is not in a store that was there, it fetches the commit, from
-that repository only. When the repository cannot be reached and the store lacks the commit, it refuses: it never
-passes without the pinned commit. It never reads the clone's working tree, so an
-edit there, one that git status does not show because of git update-index --assume-unchanged included, and a file
-beside the check that is not Ratchet's, such as a checks/argparse.py, are never run.
-
-git never reads a config of the store's, the user's or the system's, and never fetches while it reads: it runs in a
-new, empty git directory, with the store's object directory as GIT_OBJECT_DIRECTORY, GIT_CONFIG_NOSYSTEM, the global
-config an empty file, HOME in a new directory, every GIT_ variable of the environment dropped, and no lazy fetch (see
-Git). So a core.sshCommand, core.fsmonitor, hook, credential helper, url rewrite or upload-pack of the store's config,
-or of the user's, never runs, also not for a partial clone that misses an object. The fetches into a missing
-store and the fetch of a missing commit are the only steps that reach the network, each explicit and with the same
-isolation.
-
-It reads the commit, its tree and every blob under it with git cat-file, and no other object of the store, the trees
-one level at a time and the blobs together, with replace objects off, and hashes each
-object itself: an object whose bytes do not give its name is refused, so a corrupt or swapped object, or one that a
-replace ref would put in its place, is never run. It reads raw objects rather than git archive's output, which applies
-attributes and filters. It writes the tree into a new directory from tempfile, which it removes at the end, and runs
-checks/check_register.py there with python3 -E -s, so neither the environment nor the user's site directory changes
-what is imported, and the directory of the check holds only the commit's files. The arguments after -- are the check's,
-and it runs from the directory it is started in.
-
-Before it runs the check, it compares its own bytes with checks/run_pinned.py of the commit, and refuses to go on when
-they differ: a copy that is stale after an upgrade, or edited, is named, with the command that copies it again. A copy
-cut short after the guard at the top refuses as cut short. One cut before it, or empty, cannot refuse, and exits 0:
-the hash in the printed step is what catches that.
-
-Threat model: the shared one in checks/README.md. It catches mistakes and drift: a check edited in the clone and
-hidden from git status, a module planted beside the check, a clone at another commit, a missing clone, a corrupt
-object, a store or user config that names a program, a copy of this file that is not the pinned commit's. It does not
-stand against someone who edits the copy, the step or the script that runs it: those are files of the project, and a
-change to them is in the project's diff, for the owner's required review of the owner's paths to catch. It does not
-stand against a git, a python3 or a PATH that is not what it says, or against the repository it clones from.
-
-It imports nothing from beside it, so python3 -I, which leaves the directory of the script out of sys.path, runs it.
-Exit code: the check's. For exit 2, see "What it claims" under run_pinned.py in checks/README.md. Standard library
-only. CI runs it on Python 3.9 and the newest Python 3.
+See "run_pinned.py" in checks/README.md of the Ratchet commit this copy came from, the <commit> in its step.
 """
 
 import sys

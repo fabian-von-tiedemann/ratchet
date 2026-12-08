@@ -1,104 +1,14 @@
 #!/usr/bin/env python3
-"""Start a project on Ratchet with one command, from the root of its repo.
+"""Start a project on Ratchet, from the root of its repo.
 
     git clone --branch v<version> https://github.com/fabian-von-tiedemann/ratchet .ratchet
-    python3 .ratchet/checks/init.py --check     # say what it would write and what it skips, write nothing
+    python3 .ratchet/checks/init.py --check     # say what it would write, write nothing
     python3 .ratchet/checks/init.py             # write it
     python3 .ratchet/checks/init.py --name "My project"
-    python3 .ratchet/checks/init.py --solo           # one agent and no control room
-    python3 .ratchet/checks/init.py --adopt ratchet.no-secrets   # adopt mode: write register.json with that row
+    python3 .ratchet/checks/init.py --solo      # one agent and no control room
+    python3 .ratchet/checks/init.py --adopt ratchet.no-secrets   # adopt mode
 
-It writes what README's "Start here" sets up:
-
-- AGENTS.md, from templates/AGENTS.md, with the project's name in its title, and without the lines
-  <!-- team --> and <!-- /team -->. With --solo it also leaves out what stands between them: the control room's
-  line and the skills
-- CLAUDE.md, from templates/CLAUDE.md as it stands, whose only job is to load AGENTS.md into Claude Code, which reads
-  CLAUDE.md and not AGENTS.md, with its import line @AGENTS.md. It is written only when CLAUDE.md is missing and the
-  register is init.py's own: register.json is missing, or holds the very bytes init.py would write. Such a register names
-  no CLAUDE.md, in instructions or in stands_in, and a start cut off before CLAUDE.md is completed on the next run. In
-  every other case init.py neither writes CLAUDE.md nor reads nor names it: the register check at the end reads it only
-  where the register names it. It is written after the workflow, so a start that
-  wrote it is still taken for a start on the next run, and not for a repo with an instruction file of its own
-- register.json, from templates/register.json, with the project's name
-- REGISTER.md, generated from the register.json that stands after the run, as check_register.py --print-markdown
-  prints it
-- .github/workflows/ratchet.yml, from templates/ratchet-checks.yml, with the commit of the Ratchet checkout it
-  runs from, read with git rev-parse HEAD, as the pin. It has the job ratchet, whose register check also fails
-  while AGENTS.md holds a placeholder of the template, and the job project-checks, the place for the project's
-  own checks
-- the line /.ratchet/ at the end of .gitignore, unless the last line there that mentions .ratchet is exactly
-  .ratchet/ or /.ratchet/, with no negation after it
-
-In a start it says so in one line, "init: a new start:", with why, in the words of adopt_mode, and what its plan
-writes or adds, or that it writes nothing, the same in --check and in a real run. In adopt mode it says so in the line "init: adopt mode:" instead.
-
-A repo that already has an instruction file of its own, a plain file at one of INSTRUCTION_FILES, such as AGENTS.md or
-CLAUDE.md, is adopted, in adopt mode (step 9b of D-2026-11-22-second-redraw), unless .github/workflows/ratchet.yml
-exists, which init.py writes first in a start, or a register.json names an instruction file in instructions. It says
-so, and suggests running inventory.py first. In adopt mode it never writes, changes or reads the instruction file. The
-register check at the end reads the files that rows by reference name, for their marker lines. Its first run writes nothing: no register.json until the project names, with --adopt, once for
-each, the rules whose marker line it has put in its file. Then it writes register.json alone, the template's with a row
-by reference for each rule named and no other, and only when that register passes check_register.py: a copied
-ratchet.register-on-top, which an earlier adopt mode wrote as the floor, says that the register lists every rule in
-force and takes precedence, which is false while the project's own instruction file governs (finding from a real
-adoption). No REGISTER.md, which it does not read either, no workflow and no line in .gitignore. It prints, for each
-rule to start with that the register does not adopt yet, the rule, its marker line and its row by reference, pointing
-at the first instruction file, each line as it is pasted, from column zero, and says where to put the marker, that a
-marker counts only in a file in UTF-8 with LF line endings, and how to record a rule as built with a where that names
-the enforcement point, which it does not assert. It prints how to copy checks/run_pinned.py from the pinned commit, and
-the one step that runs it, to add to a job that the protection of main already requires, with permissions: contents:
-read for the job and persist-credentials: false for its checkout, and the same command as a line for a local check
-script that CI runs: it adds no workflow and no required job, so no admin is needed. Its check at the end, and the
-verdict of --check, is check_register.py register.json, without REGISTER.md.
-
-The name is the one --name gives, or else the repo's name in the url of its git remote, origin first, read from the
-git config as a file, when that is a name, or else the folder's name, and the run says which. It is ASCII letters and
-digits, in words joined by one space, "-", "." or "_", at most 100 characters.
-
-It never overwrites a file. A file that exists with the content it would write is unchanged. A file that exists
-with other content, or that is not a plain file, is skipped, named, and left as it is. That is reported, not a
-failure: the run goes on and writes the rest (step 5 of D-2026-11-22-second-redraw). The one
-file it changes is .gitignore, and only by adding its line at the end, in one step, and only if .gitignore still
-holds what it read: when it changed meanwhile, init.py stops and leaves it as it is. With --check it writes
-nothing and says the same. A second run says that nothing changed. Then it names what is left to do: each
-placeholder of the template that AGENTS.md holds, from the fixed list in check_register.py, the jobs to require in
-the protection of main, and, when the repo's git config names no remote, the adopted rules that wait for one. At
-the end it runs check_register.py on register.json and REGISTER.md and shows the result.
-
-The root is the directory it runs in, as the shell gives it in PWD when that is the same directory, taken as given
-and never resolved. The paths it prints are as the user typed them: the Ratchet checkout, when it stands under the
-root, is named from the root, such as .ratchet, and never by the path the system resolves a link above the root to. It refuses to run when the path to the root passes through a symbolic link, below the enclosing
-git root (registry.root_link), and each function that writes refuses a link on any part of the path from the root
-to the file it writes (registry.guard_path), so nothing is written through a link (round 3 of #100).
-
-Each file is written in full to a temporary file beside it, synced, and then linked into place with a hard link,
-which fails when the file appeared meanwhile, so a file is either missing or whole and is never overwritten. On a
-file system with no hard links it stops and writes no file there, rather than write one directly. A run that
-stops halfway leaves whole files, and the next run writes the rest.
-
-It runs only from the root of a git repo: a .git directory that holds HEAD and objects/, or a .git file of the one
-line "gitdir: <path>", naming a directory that holds HEAD and commondir or objects/, as a worktree or a submodule
-has. It reads these files and does not run git there.
-
-Threat model: a person or an agent runs it in their own repo. It guards against mistakes: overwriting work, a
-pin that is not a full commit or not the commit of the files it copies, a result that is half written, an edit
-to .gitignore lost, a run in the wrong folder, .ratchet/ not ignored, a placeholder left in AGENTS.md, text that
-does not apply to the project, a check not marked as required. It does not guard against a hostile Ratchet
-checkout, whose code it is, or a concurrent attacker. It never runs code from the project's repo: it runs git
-only in the Ratchet checkout, never in the project's repo, whose git config could name a program to run, and the
-check at the end is Ratchet's own. It reads the repo's git config as a file to see whether it names a remote.
-
-Exit code 0: the plan was carried out, or with --check can be, and the register passes, files skipped or not, or, in
-adopt mode with no register.json and no --adopt, there is no register to check yet. 1: the
-register does not pass, or with --check would not, and in adopt mode the register.json --adopt names is then not
-written: register.json does not pass check_register.py, REGISTER.md is not
-a plain file or not what register.json generates, or the instruction file that register.json names in instructions
-is not a plain file holding the block it generates, or a file it judges cannot be read (#162). --check reaches that verdict with check_register.generated_problems,
-the function of the check at the end of a real run, given the bytes it would write (review of d86ff3e). 2: it could not run, and wrote nothing, a file it needs to run, the .git file, ratchet.json or a template, among
-them, or it stopped at a file it could not write or at a .gitignore that changed, and says how many files it wrote
-before. A file it cannot read is named, never a traceback, and a git config it cannot read leaves the remote unknown.
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "init.py" in checks/README.md.
 """
 
 import sys

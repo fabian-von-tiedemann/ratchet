@@ -1,32 +1,15 @@
 #!/usr/bin/env python3
 """A tripwire for ratchet.irreversible-waits: a PreToolUse hook for Claude Code.
 
-It reads the tool call as JSON on stdin and exits 2, with the reason on stderr, when a Bash command takes one of
-five steps that cannot be undone and no approval names that step and that exact command:
+    python3 checks/tripwire.py < call.json   # exit 0: the call goes ahead; exit 2: it is denied, with the reason on stderr
 
-    force-push      git push --force, -f, --force-with-lease, --mirror, --prune, --delete, +refspec, :ref;
-                    the API deleting a branch, or moving one with force=true
-    tag             git tag creating, moving or deleting; git push of a tag, --tags, --follow-tags;
-                    git update-ref on refs/tags/; the API on git/refs/tags or git/tags, or making a tag ref
-    release         gh release create, edit, delete, upload, delete-asset; the API changing releases
-    delete-outside  rm -r of a path outside the working tree, or of the tree itself
-    settings        gh repo edit, delete, rename, archive, deploy-key; gh secret, gh variable set and delete;
-                    gh workflow enable and disable; the API changing the repository or a settings path
+It denies a Bash command that takes one of five steps, force-push, tag, release, delete-outside or settings, unless
+.claude/ratchet-approvals.json approves that step with that exact command, and any call that names that file.
 
-It also denies, and no approval reaches, any command or file tool that names the approvals file.
-
-It is a tripwire, not a lock. It catches the usual spellings, the cases in checks/fixtures/tripwire/deny.json, and nothing
-more: another spelling gets past it. Where the steps are locked, and where not, is in CONTROL-ROOM.md.
-
-Approvals are in .claude/ratchet-approvals.json in the project, a file the owner writes and git ignores:
-
-    {"approvals": [{"step": "tag", "command": "git tag v0.7", "until": "2026-11-30"}]}
-
-It is read strictly. One defect anywhere and it approves nothing. It never exits other than 0 or 2.
-
-Standard library only, in one file, so that a project can copy it. CI runs it on Python 3.9 and the newest Python 3.
+See "tripwire.py" in checks/README.md of the Ratchet version it came from; CONTROL-ROOM.md says where each step is locked.
 """
 
+# Standard library only, in one file, so that a project can copy it.
 import sys
 
 # No bytecode is written next to the checks, where a link could lead it out of the repo (round 3 of #100).

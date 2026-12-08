@@ -3,37 +3,7 @@
 
     python3 checks/secret_scan.py [ROOT]
 
-ROOT is the top of a git work tree, the current directory by default. The scan reads, as bytes, every file that git
-tracks there, as it stands in the work tree, and fails on each value of one of the kinds below. It names the file, the
-line, the kind and the sha256 of the value, never the value itself:
-
-    github-token        ghp_, gho_, ghu_ or ghr_ and 36 letters or digits; ghs_ and 36 to 1000 letters, digits,
-                        ., _ or -; github_pat_, 22 letters or digits, _ and 59 letters or digits
-    aws-access-key-id   AKIA or ASIA and 16 capital letters or digits
-    slack-token         xoxa-, xoxb-, xoxp- or xoxr- and 18 to 255 letters, digits or -
-    anthropic-key       sk-ant- and 80 to 200 letters, digits, _ or -
-    openai-key          sk-proj- and 40 to 200 letters, digits, _ or -; sk- and 48 letters or digits
-    google-api-key      AIza and 35 letters, digits, _ or -
-    stripe-live-key     sk_live_ or rk_live_ and 24 to 255 letters or digits
-    private-key         a line BEGIN ... PRIVATE KEY between five dashes, as PEM and OpenSSH write it, or BEGIN PGP
-                        PRIVATE KEY BLOCK; the value is the block up to its END line, or to the end of the file
-
-A token counts only when no ASCII letter or digit stands right before it, and no character of its own alphabet right
-after it. So a value one character too long, or glued to a word, is not that kind.
-
-An exception is an entry in .secret-scan-allow.json at ROOT, read strictly. It names the file, the kind, the sha256 of
-the value, and the reason. A finding passes only when an entry names its file, kind and sha256. An entry that matches
-nothing fails, so the list cannot rot. With no such file the list is empty:
-
-    {"allow": [{"file": "docs/example.md", "kind": "github-token", "sha256": "<64 hex digits>", "reason": "A revoked token, shown in the guide"}]}
-
-Exit 0: nothing found. Exit 1: each finding and each stale entry is named. Exit 2: it cannot run: ROOT is not the top of
-a git work tree, the allow list is unreadable or malformed, or a tracked file cannot be read.
-
-It does not find a secret of another kind, such as a password or a token of another service, guesses at no entropy,
-reads no history, nothing inside a compressed file, and no personal data. checks/README.md says what it claims.
-
-Standard library only. CI runs it on Python 3.9 and the newest Python 3.
+See "secret_scan.py" in checks/README.md.
 """
 
 import sys
