@@ -14,7 +14,7 @@ It moves `.ratchet` to the latest release, or to the one you ask for with `--to 
 
 ## Then
 
-1. Do each step it prints in `register.json`. The check fails from when you move `ratchet_version` until you have done them all.
+1. Do each step it prints in `register.json`.
 2. Choose which new rules, if any, the project adopts. They are listed by key under their part, and `--new-rules full` prints the entry of each. Add a rule when a failure shows you need it, not because it is new.
 3. Run the commands printed at the end, in order. They print each file to a new one in the directory you run them in and move it into place, so that nothing is written through a link. For an instruction file at `docs/AGENTS.md` the second is `rm -f AGENTS.md.new && python3 .ratchet/checks/check_register.py register.json --print-instructions > AGENTS.md.new && rm -f docs/AGENTS.md && mv AGENTS.md.new docs/AGENTS.md`.
 4. Pin `.github/workflows/ratchet.yml` to the commit printed. A project that adopt mode started puts the copy command and the lines it prints in place of the old ones instead.
