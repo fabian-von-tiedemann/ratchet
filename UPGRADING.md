@@ -10,7 +10,7 @@ Run it in the root of your own repo, on a branch of its own, where `.ratchet` is
 python3 .ratchet/checks/upgrade.py register.json
 ```
 
-It moves `.ratchet` to the latest release, or to the one you ask for with `--to 0.12`, and prints what the register must do, the commands to run after, and the commit to pin `.github/workflows/ratchet.yml` to. It fails, and prints no steps, when the register does not pass against the version it states: fix that first. What it refuses, the first leg for a register before 0.12, and `--from` for a copy that is not a git clone are in [checks/README.md](checks/README.md#upgradepy).
+It moves `.ratchet` to the latest release, or to the one you ask for with `--to`, and prints what the register must do, the commands to run after, and the commit to pin `.github/workflows/ratchet.yml` to. It fails, and prints no steps, when the register does not pass against the version it states: fix that first. What it refuses, the first leg for a register before 0.12, and `--from` for a copy that is not a git clone are in [checks/README.md](checks/README.md#upgradepy).
 
 ## Then
 
