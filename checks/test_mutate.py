@@ -309,7 +309,9 @@ class Built(Seeded):
                 ({"adopted": [], "own": [dict(row, status=True)]}, 'register.json: own 1 (repo.sample): status must be "built" or "text only for now"'),
                 ({"adopted": [], "own": [dict(row, status="Built")]}, 'register.json: own 1 (repo.sample): status must be "built" or "text only for now"'),
                 ({"adopted": [], "own": [dict(row, status="")]}, 'register.json: own 1 (repo.sample): status must be "built" or "text only for now"'),
-                ({"adopted": [], "own": [row, row]}, "register.json: own 2: the key repo.sample stands in two rows")):
+                ({"adopted": [], "own": [row, row]}, "register.json: own 2: the key repo.sample stands in two rows"),
+                ({"adopted": [], "own": [dict(row, key="ratchet.sample")]}, "register.json: own 1 (ratchet.sample): a key in own does not start with ratchet."),
+                ({"adopted": [dict(row, key="repo.other")], "own": []}, "register.json: adopted 1 (repo.other): a key in adopted starts with ratchet.")):
             with self.subTest(register=register):
                 self.assertEqual(mutate.rows_of(register)[1], [says])
 
@@ -349,6 +351,44 @@ class Records(FixtureTest):
                                            self.record("collected", 2, POSITIVE), self.record("outcome", 1, NEGATIVE, "passed"),
                                            self.complete(2, 1, 1))
         self.assertEqual(problems, ["%s: collected after the run started" % POSITIVE])
+
+    def test_a_test_collected_after_an_outcome_with_no_start_fails(self):
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.record("collected", 2, POSITIVE), self.complete(2, 0, 1))
+        self.assertEqual(problems, ["%s: passed, outside its own run" % NEGATIVE, "%s: collected after the run started" % POSITIVE,
+                                    "%s: collected and did not run" % NEGATIVE])
+
+    def test_a_test_that_started_and_has_no_outcome_fails_whether_named_or_not(self):
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("collected", 2, POSITIVE),
+                                           self.record("start", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.record("start", 2, POSITIVE), self.complete(2, 2, 1))
+        self.assertEqual(problems, ["%s: started and has no outcome" % POSITIVE])
+
+    def test_a_named_test_that_started_and_has_no_outcome_fails(self):
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
+                                           self.complete(1, 1, 0))
+        self.assertEqual(problems, ["%s: started and has no outcome" % NEGATIVE])
+
+    def test_the_second_instance_under_one_id_with_no_outcome_fails_by_its_instance(self):
+        # An outcome is tracked by instance: the first instance's outcome does not stand for the second.
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("collected", 2, NEGATIVE),
+                                           self.record("start", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.record("start", 2, NEGATIVE), self.complete(2, 2, 1))
+        self.assertEqual(problems, ["%s: started and has no outcome" % NEGATIVE, "%s: collected 2 times" % NEGATIVE])
+
+    def test_two_instances_under_one_id_fail(self):
+        # #277: the branch for one id collected as two instances, apart from one instance collected twice.
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("collected", 2, NEGATIVE),
+                                           self.record("start", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.record("start", 2, NEGATIVE), self.record("outcome", 2, NEGATIVE, "passed"),
+                                           self.complete(2, 2, 2))
+        self.assertEqual(problems, ["%s: passed, outside its own run" % NEGATIVE, "%s: collected 2 times" % NEGATIVE])
+
+    def test_a_completion_record_whose_counts_disagree_fails(self):
+        # #277: each count of the completion record is compared with the records.
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
+                                           self.record("outcome", 1, NEGATIVE, "passed"), self.complete(2, 1, 1))
+        self.assertEqual(problems, ["the completion record counts 2 collected, and the records hold 1"])
 
 
 class Form(Seeded):

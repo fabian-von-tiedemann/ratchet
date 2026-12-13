@@ -216,8 +216,8 @@ A first slice of `ratchet.test-can-fail`, which this repo does not adopt yet: a 
 - `find` does not occur exactly once in `file`, counting occurrences that overlap, or `replace` equals `find`;
 - a `.py` file no longer compiles after the mutation, so a syntax error never counts as a kill;
 - a named test is not collected by `unittest discover -s checks` in the copy, or is collected twice, or the run of the named tests did not finish;
-- in either run, a collected test did not start, named or not, or a test was collected after the run started, as `expected_tests.py` holds every collected test;
-- `register.json`, at the root of the repo, is missing, not tracked, a link, or not strict JSON in the part it reads: an object whose `adopted` and `own` are lists of rows, each with a key and, if it has one, the status "built" or "text only for now", and no key twice. It is read from the copy of the tracked files;
+- in either run, a collected test did not start, or started and has no outcome, named or not, or a test was collected after the run started, as `expected_tests.py` holds every collected test;
+- `register.json`, at the root of the repo, is missing, not tracked, a link, or not strict JSON in the part it reads: an object whose `adopted` and `own` are lists of rows, each with a key, which starts with `ratchet.` in `adopted` and does not in `own`, and, if it has one, the status "built" or "text only for now", and no key twice. It is read from the copy of the tracked files;
 - a key in `rules` is not a key of a row of `register.json`, a key in `host_only` is not one or its row does not have the status "built", or a key is both in `rules` and in `host_only`;
 - a row of `register.json` has the status "built", and no mutation names its key in `rules`, and `host_only` does not list it (#278).
 
