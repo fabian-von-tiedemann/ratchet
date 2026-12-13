@@ -2,7 +2,7 @@
 
 What changed in each version of Ratchet, newest first, for anyone deciding whether to upgrade. From 0.21 on, it follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older entries stay as they were released. [UPGRADING.md](UPGRADING.md) says how to upgrade.
 
-## 0.21 (unreleased)
+## 0.21 (2026-12-13)
 
 In short: six experimental rules change, from real use. Sending something outside the project now waits for the owner, and a test shows that nobody can approve their own request. No form changes. To upgrade, paste the entries `upgrade.py` prints, and in adopt mode copy `run_pinned.py` again. Adopting `ratchet.review-by-risk`? List the kinds of finding that block a merge.
 
@@ -23,7 +23,7 @@ In short: six experimental rules change, from real use. Sending something outsid
 
 ### Fixed
 
-- `RATCHET.md`, `STARTING.md`, `TRYING.md`, `CONTROL-ROOM.md` and the handbooks of the checks no longer claim more than the rules and checks do ([#286](https://github.com/fabian-von-tiedemann/ratchet/issues/286), [#287](https://github.com/fabian-von-tiedemann/ratchet/pull/287), [#293](https://github.com/fabian-von-tiedemann/ratchet/pull/293), [#307](https://github.com/fabian-von-tiedemann/ratchet/pull/307)).
+- `RATCHET.md`, `STARTING.md`, `TRYING.md`, `CONTROL-ROOM.md` and the handbooks of the checks no longer claim more than the rules and checks do ([#286](https://github.com/fabian-von-tiedemann/ratchet/issues/286), [#287](https://github.com/fabian-von-tiedemann/ratchet/pull/287), [#288](https://github.com/fabian-von-tiedemann/ratchet/pull/288), [#293](https://github.com/fabian-von-tiedemann/ratchet/pull/293), [#307](https://github.com/fabian-von-tiedemann/ratchet/pull/307)).
 - `UPGRADING.md`, step 4, says where a project that adopt mode started puts the line printed ([#313](https://github.com/fabian-von-tiedemann/ratchet/pull/313)).
 
 <!-- generated:count -->

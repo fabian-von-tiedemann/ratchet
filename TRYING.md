@@ -21,7 +21,7 @@ Ratchet's rules assume one owner who decides. A repo where several developers ap
 
    ```json
    {
-     "ratchet": "0.20",
+     "ratchet": "0.21",
      "rules": {
        "ratchet.protected-main": {"status": "covered", "by": [".github/workflows/ci.yml"], "note": "CI is required on main."},
        "ratchet.no-secrets": {"status": "gap", "by": [], "note": "No secret scan runs."}
