@@ -110,15 +110,17 @@ The register wins, then the decisions in force, then this file and the handbooks
 
 ## How to write the changelog
 
-An entry is read by a person who decides whether to upgrade, and by an agent that does the upgrade. One form serves both:
+The changelog is for people: someone who uses Ratchet and decides whether to upgrade. From 0.21 on it follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). An agent that needs more reads the pull requests and the repo ([D-2026-12-13-changelog-for-people](decisions/D-2026-12-13-changelog-for-people.md)).
 
-1. **"In short" first.** The entry opens with a paragraph that starts "In short:". At most 60 words: what changes for a project that uses Ratchet, and whether it must do anything.
-2. **One bullet for each change, one sentence of at most 40 words.** What changed, and what to do if anything, with its pull request linked at the end. A rule is named by its key. From 0.17 on, the si-measure record of a release is a table.
-3. **Changes of form in a list of their own,** under the line "Changes of form:". A change of form is anything a register or a data file must follow to keep passing. Each bullet says what to do.
-4. **The detail stays in the pull request:** the reasons, the cases and the review. A bullet that needs a second sentence to explain itself links to the decision instead.
-5. **The generated count stands last.**
+1. **One entry per version, newest first,** headed `## MAJOR.MINOR (YYYY-MM-DD)`, or `(unreleased)` while changes are collected. The release workflow reads this heading, so it stands in place of Keep a Changelog's `## [MAJOR.MINOR] - YYYY-MM-DD`.
+2. **"In short" first:** a paragraph that starts "In short:", at most 60 words in plain words: what changes for a project that uses Ratchet, and what it must do, if anything.
+3. **Changes of form, if any,** under the line "Changes of form:", each saying what to do. A change of form is anything a register or a data file must follow to keep passing.
+4. **The changes, grouped by type** under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` and `### Security`, in that order, each only when it has a change. One bullet per change, one sentence of at most 40 words, with its pull request linked at the end. Say what a rule now asks in plain words, and give its key after.
+5. **Only what a project sees.** A change that only this repo's own checks, scripts or process see stays out: its pull request holds it. So do the reasons, the cases and the review.
+6. **The cost to adopt and upgrade,** at a release, under `### Cost to adopt and upgrade`: a short table of steps and minutes for `ratchet.si-measure`. How it was measured stays in the release's pull request.
+7. **The generated count stands last.**
 
-The entries up to 0.11 were written before this form and stay as they were released. From 0.17 on, `generate.py --check` fails on an entry with no "In short", an "In short" over 60 words or a bullet over 40 (`repo.short-pages`). The rest of the form is text only.
+Released entries stay as they were released. From 0.17 on, `generate.py --check` fails on an entry with no "In short", an "In short" over 60 words or a bullet over 40 (`repo.short-pages`). The rest of the form is text only.
 
 ## How to release a version
 
