@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.21 (2026-12-13)
+## 0.21 (2026-12-14)
 
-In short: six experimental rules change, from real use. Sending something outside the project now waits for the owner, and a test shows that nobody can approve their own request. No form changes. To upgrade, paste the entries `upgrade.py` prints, and in adopt mode copy `run_pinned.py` again. Adopting `ratchet.review-by-risk`? List the kinds of finding that block a merge.
+In short: six experimental rules change, from real use. Sending something outside the project now waits for the owner, and a two-person approval needs a test that refuses self-approval. No form changes. To upgrade, paste the entries `upgrade.py` prints, and in adopt mode copy `run_pinned.py` again. Adopting `ratchet.review-by-risk`? List the kinds of finding that block a merge.
 
 ### Added
 
@@ -16,7 +16,7 @@ In short: six experimental rules change, from real use. Sending something outsid
 - Before a check is added, the proposal says what could be removed instead, since a right that is gone needs no check (`ratchet.si-harden`, [#263](https://github.com/fabian-von-tiedemann/ratchet/issues/263), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
 - The regular report counts a fifth number: faults found after a review had passed the change (`ratchet.si-measure`, [#264](https://github.com/fabian-von-tiedemann/ratchet/issues/264), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
 - Work that will run against something outside the repo names its first run against the real thing, at most a week into building (`ratchet.cr-workspace`, [#262](https://github.com/fabian-von-tiedemann/ratchet/issues/262), [#266](https://github.com/fabian-von-tiedemann/ratchet/pull/266)).
-- Each script in `checks/` opens with what it does and how to run it. In adopt mode, copy `run_pinned.py` again, as `upgrade.py` prints ([#295](https://github.com/fabian-von-tiedemann/ratchet/pull/295)).
+- Each script in `checks/` opens with what it does and how to run it, so in adopt mode copy `run_pinned.py` again, as `upgrade.py` prints ([#295](https://github.com/fabian-von-tiedemann/ratchet/pull/295)).
 - `TRYING.md` says that a team of several developers is not covered yet ([#303](https://github.com/fabian-von-tiedemann/ratchet/issues/303), [#307](https://github.com/fabian-von-tiedemann/ratchet/pull/307)).
 
 ### Fixed
