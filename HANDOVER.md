@@ -35,4 +35,4 @@ By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11
 1. A pilot by a few colleagues of the maintainer of the path in TRYING.md for a repo with rules of its own. The ready checks it shows are missing come first.
 2. Follow-ups, when the code they name is touched again: #162, #33, #35 with #209, and #21.
 
-After that: the second pull request of the secret scan, every night and over the history, with identity numbers (#61), the checks #73 and #74, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox experiment in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md).
+After that: the second pull request of the secret scan, every night and over the history, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox experiment in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md). Identity numbers in the secret scan (#61) come after 1.0 ([D-2026-12-13-six-old-proposals](decisions/D-2026-12-13-six-old-proposals.md)).
