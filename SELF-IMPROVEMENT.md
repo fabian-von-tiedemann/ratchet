@@ -28,7 +28,7 @@ Two owners appear below. The **project's owner** approves lessons in the project
 
 ## What 1.0 promises
 
-From 1.0, the form of `ratchet.json` and of `register.json`, the keys of the core rules, which rules belong to the core, and a loosening of a core rule's text change only in a new major version. Experimental rules are not covered by the promise: a minor version may change, rename or remove one. Before 1.0, a minor version may change all of these, and the changelog lists every change of form, every rename, every core rule whose text is loosened and every rule that enters or leaves the core. This repo's own rule `repo.version`, in [REGISTER.md](REGISTER.md), says the same ([D-2026-11-19-one-point-oh](decisions/D-2026-11-19-one-point-oh.md), choice 1, and [D-2026-11-29-loosen-core-text](decisions/D-2026-11-29-loosen-core-text.md)). Until 0.10 it was the experimental rule `si-version`. It applies only to Ratchet, so it moved to Ratchet's own rules (`D-2026-11-20-proposal-triage`, choice 5).
+From 1.0, a minor version keeps the form of the data files and loosens no core rule. Exactly what changes only in a major version, and what a minor version may do before 1.0, is this repo's own rule `repo.version`, in [REGISTER.md](REGISTER.md) ([D-2026-11-19-one-point-oh](decisions/D-2026-11-19-one-point-oh.md), choice 1, and [D-2026-11-29-loosen-core-text](decisions/D-2026-11-29-loosen-core-text.md)). Until 0.10 it was the experimental rule `si-version`. It applies only to Ratchet, so it moved to Ratchet's own rules (`D-2026-11-20-proposal-triage`, choice 5).
 
 ## When 1.0 comes
 
@@ -52,7 +52,7 @@ A lesson that comes to Ratchet in step 4 and needs a rule of its own starts here
 - The rule has stopped a real fault.
 - The core does not get softer: the share of core rules that are text only does not rise.
 
-A new experimental rule is already used by Ratchet itself, or says why Ratchet cannot use it (`D-2026-11-20-proposal-triage`, choice 5). `maintain/generate.py --check` fails on an experimental rule whose `since` is the version of `ratchet.json` when this repo's `register.json` does not adopt it and the rule has no `not_used_because`, the reason in words. It fails as well on a rule that the register adopts and that names a reason. A rule that came before 0.10 is not held to it. The check sees that the register adopts the rule, not that Ratchet follows it: see [maintain/README.md](maintain/README.md#a-rule-that-enters-is-used).
+A new experimental rule is already used by Ratchet itself, or says why Ratchet cannot use it (`repo.new-rule-used`, `D-2026-11-20-proposal-triage`, choice 5). How the check reads it, and what it does not see, is in [maintain/README.md](maintain/README.md#a-rule-that-enters-is-used).
 
 The pull request that moves a rule into the core lowers `experimental_cap` by one, so that moving a rule in is never a way to make room. So does a pull request that moves an experimental rule out of Ratchet into Ratchet's own register: in 0.10, `si-version` and `si-maintainer-approves`, which applied only to Ratchet, became `repo.version` and `repo.maintainer-approves` in [REGISTER.md](REGISTER.md), and the cap went from 25 to 23 (`D-2026-11-20-proposal-triage`, choice 5). That is text only for now. `checks/test_budget.py` pins the cap, so changing it changes that test, which the maintainer reads, but no check compares the cap or the share with the last tag: issue #73. From 1.0, a rule moves into the core only in a major version.
 

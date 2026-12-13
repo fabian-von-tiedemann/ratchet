@@ -11,6 +11,8 @@ You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md
 | A new repo, or one with no agent rules of its own | Adopt it in full: the three commands under [Start here](README.md#start-here) run `init.py`, which writes the register with the ten rules to start with. [STARTING.md](STARTING.md) has every step after that. |
 | A repo that already has its own rules and checks | Do not adopt yet. Map Ratchet's rules to yours first, as below. Nothing is written into your repo but one file, and nothing goes into a required job. |
 
+Ratchet's rules assume one owner who decides. A repo where several developers approve each other's work keeps its rules for that outside Ratchet for now: claiming work, review between people, and no one approving their own change ([#303](https://github.com/fabian-von-tiedemann/ratchet/issues/303)).
+
 ## Map a repo that has rules of its own
 
 1. **Fetch Ratchet** into `.ratchet`, as in step 1 of [Start here](README.md#start-here).
@@ -27,9 +29,7 @@ You need this page, the scripts it runs and the rules in [RATCHET.md](RATCHET.md
    }
    ```
 
-   - `ratchet` is the version in `.ratchet/ratchet.json`.
-   - `rules` has one entry for every rule there, core and experimental, and no other.
-   - `status` is `covered`, `in part` or `gap`. `by` lists the files that hold the rule, as paths from the root of your repo, `outside` may name what holds it outside your repo, such as a host setting, and `note` says how. The exact form is in [checks/README.md](checks/README.md#mappy).
+   Every rule in `.ratchet/ratchet.json` gets one entry, `covered`, `in part` or `gap`, with the files or the outside setting that hold it. The exact form is in [checks/README.md](checks/README.md#mappy).
 
    There is no "not wanted". Whether you want a rule is your decision, not the agent's.
 4. **Check the map:** `python3 .ratchet/checks/map.py`. It checks the map's form and that each cited file exists, prints every rule with the gaps first, and writes nothing. Each row is the agent's proposal. You judge whether a file really covers its rule. From Ratchet 0.17, it also names the skill or work a rule draws on, so a gap shows what may help. `--partial` checks the rules mapped so far; drop it when the map is done.
