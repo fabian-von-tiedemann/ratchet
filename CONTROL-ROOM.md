@@ -40,7 +40,7 @@ The owner does not read every PR. Code is merged on green checks and a passed re
 
 ## What cannot be undone
 
-An agent may go ahead with a step that can be undone, because a mistake there costs a revert. A step that cannot be undone waits for the owner. The rule names six such steps. The first five each need a lock in a place the agent cannot get around, and a hook in the harness is not such a place: a hook that reads the shell can always be shown a spelling it does not know ([D-2026-11-19-locks-not-parsing](decisions/D-2026-11-19-locks-not-parsing.md)). So the hook is a tripwire, and the locks are with the host and in the sandbox. Sending something outside the project has neither: what is sent, and whether it may leave, is the agent's judgment.
+An agent may go ahead with a step that can be undone, because a mistake there costs a revert. A step that cannot be undone waits for the owner. The rule names six such steps. The first five each need a lock in a place the agent cannot get around, and a hook in the harness is not such a place: a hook that reads the shell can always be shown a spelling it does not know ([D-2026-11-19-locks-not-parsing](decisions/D-2026-11-19-locks-not-parsing.md)). So the hook is a tripwire, and the locks are with the host and in the sandbox. Sending something outside the project has neither: the agent sees that a send leaves the project, and waits.
 
 <!-- generated:table irreversible -->
 | Key | Rule | Ratchet | Source |

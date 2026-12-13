@@ -15,7 +15,7 @@ Seven rules, all experimental and opt-in, under three principles of their own an
 
 The principles stand with the others in [RATCHET.md](RATCHET.md#the-principles). The rules are written from one run on one application, so they stay experimental until a second project has used them. Each ratchet says what its check does not see, and the rules promise nothing beyond what the checks see. Ratchet itself has no runtime, no production and no lockfile, so six of the seven name in `not_used_because` why its own register does not adopt them. The seventh, `ratchet.platform-lifecycle`, Ratchet can use: its own jobs run on a runner image and a Python whose support ends on a date. Its register adopts the rule as text only for now, since no list of those dates and no scheduled job that reads one is built yet.
 
-A deploy to production waits for the owner's word, as a text-only clause in `ratchet.release-what-was-tested`. The rule for what cannot be undone, `ratchet.irreversible-waits` in [CONTROL-ROOM.md](CONTROL-ROOM.md), is not changed by it. The scheduled checks of `ratchet.production-health`, `ratchet.measure-real-use` and `ratchet.platform-lifecycle` post their results as every scheduled job does, and a late post is red (`ratchet.silence-is-red`).
+A deploy to production waits for the owner's word, as a text-only clause in `ratchet.release-what-was-tested`. A deploy is also a step that cannot be undone in `ratchet.irreversible-waits`, in [CONTROL-ROOM.md](CONTROL-ROOM.md). The scheduled checks of `ratchet.production-health`, `ratchet.measure-real-use` and `ratchet.platform-lifecycle` post their results as every scheduled job does, and a late post is red (`ratchet.silence-is-red`).
 
 ## Rules
 
