@@ -336,6 +336,9 @@ def rows_of(register):
             where = "%s: %s %d" % (REGISTER, field, number)
             if not isinstance(entry, dict) or not isinstance(entry.get("key"), str) or not KEY.match(entry["key"]):
                 problems.append("%s: a row is an object whose key is a prefix and a name joined by a dot" % where)
+            elif entry["key"].startswith("ratchet.") != (field == "adopted"):
+                problems.append("%s (%s): a key in %s" % (where, entry["key"], "adopted starts with ratchet." if field == "adopted"
+                                                          else "own does not start with ratchet."))
             elif "status" in entry and entry["status"] not in STATUSES:
                 problems.append("%s (%s): status must be \"built\" or \"text only for now\"" % (where, entry["key"]))
             elif entry["key"] in rows:
@@ -496,11 +499,11 @@ def outcomes_of(records, tests, status):
         for field, kind in (("collected", "collected"), ("tests_run", "start"), ("outcomes", "outcome"), ("loaded", "loaded")):
             if complete[field] != kinds.count(kind):
                 problems.append("the completion record counts %d %s, and the records hold %d" % (complete[field], field, kinds.count(kind)))
-    collected, started, outcomes = {}, {}, {}
+    collected, started, outcomes, finished = {}, {}, {}, set()
     for _, record in read:
         kind, instance = record["record"], record.get("instance")
         if kind == "collected":
-            if started:
+            if started or finished:
                 problems.append("%s: collected after the run started" % record["test"])
                 continue
             if instance in collected:
@@ -513,21 +516,23 @@ def outcomes_of(records, tests, status):
         elif kind == "outcome":
             if started.get(instance) != record["test"] or record["test"] in outcomes:
                 problems.append("%s: %s, outside its own run" % (record["test"], ", ".join(record["outcomes"])))
+                finished.add(instance)
             else:
                 outcomes[record["test"]] = record["outcomes"]
+                finished.add(instance)
         elif kind == "loaded":
             problems.append("a record of a fixture loaded, which the run of named tests does not write")
     # Every collected instance, named or not, as expected_tests.compare holds it (#271).
     for instance in sorted(set(collected) - set(started)):
         problems.append("%s: collected and did not run" % collected[instance])
+    for instance in sorted(set(started) - finished):
+        problems.append("%s: started and has no outcome" % started[instance])
     names = list(collected.values())
     for test in tests:
         if names.count(test) == 0:
             problems.append("%s: not collected by unittest discover -s %s in the copy" % (test, START))
         elif names.count(test) > 1:
             problems.append("%s: collected %d times" % (test, names.count(test)))
-        elif test in started.values() and test not in outcomes:
-            problems.append("%s: started and has no outcome" % test)
     return outcomes, problems
 
 
