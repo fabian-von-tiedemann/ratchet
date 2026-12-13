@@ -499,24 +499,27 @@ def outcomes_of(records, tests, status):
         for field, kind in (("collected", "collected"), ("tests_run", "start"), ("outcomes", "outcome"), ("loaded", "loaded")):
             if complete[field] != kinds.count(kind):
                 problems.append("the completion record counts %d %s, and the records hold %d" % (complete[field], field, kinds.count(kind)))
-    collected, started, outcomes, finished = {}, {}, {}, set()
+    collected, started, outcomes, finished, running = {}, {}, {}, set(), False
     for _, record in read:
         kind, instance = record["record"], record.get("instance")
         if kind == "collected":
-            if started or finished:
+            if running:
                 problems.append("%s: collected after the run started" % record["test"])
                 continue
             if instance in collected:
                 problems.append("%s: collected twice as one instance" % record["test"])
             collected[instance] = record["test"]
         elif kind == "start":
+            running = True
             if collected.get(instance) != record["test"] or instance in started:
                 problems.append("%s: a start that is not of a test collected once" % record["test"])
             started[instance] = record["test"]
         elif kind == "outcome":
+            running = True
             if started.get(instance) != record["test"] or record["test"] in outcomes:
                 problems.append("%s: %s, outside its own run" % (record["test"], ", ".join(record["outcomes"])))
-                finished.add(instance)
+                if started.get(instance) == record["test"]:
+                    finished.add(instance)
             else:
                 outcomes[record["test"]] = record["outcomes"]
                 finished.add(instance)

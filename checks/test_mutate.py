@@ -364,6 +364,18 @@ class Records(FixtureTest):
                                            self.record("start", 2, POSITIVE), self.complete(2, 2, 1))
         self.assertEqual(problems, ["%s: started and has no outcome" % POSITIVE])
 
+    def test_an_outcome_of_another_test_leaves_the_instance_with_no_outcome(self):
+        # #315: an outcome outside its own run does not finish the instance that started.
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
+                                           self.record("outcome", 1, POSITIVE, "passed"), self.complete(1, 1, 1))
+        self.assertEqual(problems, ["%s: passed, outside its own run" % POSITIVE, "%s: started and has no outcome" % NEGATIVE])
+
+    def test_an_outcome_before_its_start_leaves_the_instance_with_no_outcome(self):
+        # #315: an outcome before the start of its instance does not finish it.
+        outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("outcome", 1, NEGATIVE, "passed"),
+                                           self.record("start", 1, NEGATIVE), self.complete(1, 1, 1))
+        self.assertEqual(problems, ["%s: passed, outside its own run" % NEGATIVE, "%s: started and has no outcome" % NEGATIVE])
+
     def test_a_named_test_that_started_and_has_no_outcome_fails(self):
         outcomes, problems = self.outcomes(self.record("collected", 1, NEGATIVE), self.record("start", 1, NEGATIVE),
                                            self.complete(1, 1, 0))
