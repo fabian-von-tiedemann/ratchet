@@ -26,6 +26,17 @@ In short: six experimental rules change, from real use. Sending something outsid
 - `RATCHET.md`, `STARTING.md`, `TRYING.md`, `CONTROL-ROOM.md` and the handbooks of the checks no longer claim more than the rules and checks do ([#286](https://github.com/fabian-von-tiedemann/ratchet/issues/286), [#287](https://github.com/fabian-von-tiedemann/ratchet/pull/287), [#288](https://github.com/fabian-von-tiedemann/ratchet/pull/288), [#293](https://github.com/fabian-von-tiedemann/ratchet/pull/293), [#307](https://github.com/fabian-von-tiedemann/ratchet/pull/307)).
 - `UPGRADING.md`, step 4, says where a project that adopt mode started puts the line printed ([#313](https://github.com/fabian-von-tiedemann/ratchet/pull/313)).
 
+### Cost to adopt and upgrade
+
+| Path | Steps | Agent's minutes | Owner's minutes (estimate) |
+|---|---|---|---|
+| Adopt in an empty repo | 4 | under 0.1 | 2 |
+| Adopt a repo with an instruction file of its own | 9 | 0.3 | 9 |
+| Upgrade from 0.20 | 7, plus one paste per changed rule adopted | 0.1 | 1, or 8 with all six adopted |
+| Map only, to the first red check | 11 | 0.1 | 3, judging not counted |
+
+How this was measured is in [#319](https://github.com/fabian-von-tiedemann/ratchet/pull/319).
+
 <!-- generated:count -->
 Ratchet 0.21, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
 <!-- /generated -->
