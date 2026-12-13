@@ -665,7 +665,7 @@ Where the hook and the locks stand in this repo, with the dates they were tried 
 ```
 
 - It is read strictly: strict UTF-8, valid JSON, no field twice, exactly the field `approvals` at the top and exactly `step`, `command` and `until` in each entry. One defect anywhere, and the file approves nothing, and the denial names the defect.
-- `step` is one of the five steps. A command that takes two, such as `git push --mirror origin`, needs an entry for each.
+- `step` is one of the rule's first five steps. A command that takes two, such as `git push --mirror origin`, needs an entry for each.
 - `command` is the whole command, character for character, and one plain command: printable ASCII, no space at either end and none of `;`, `&`, `|`, `<`, `>`, `(`, `)`, `$`, a backtick or a backslash. So an approval never covers a chain or a substitution. A command that is not plain cannot be approved, and the denial says to run the step on its own line.
 - `until` is a real date, `YYYY-MM-DD`, and the approval holds through that day, by the machine's own date.
 
