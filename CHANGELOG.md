@@ -1,7 +1,5 @@
 # Changelog
 
-What changed in each version of Ratchet, newest first, for anyone deciding whether to upgrade. From 0.21 on, it follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Older entries stay as they were released. [UPGRADING.md](UPGRADING.md) says how to upgrade.
-
 ## 0.21 (2026-12-13)
 
 In short: six experimental rules change, from real use. Sending something outside the project now waits for the owner, and a test shows that nobody can approve their own request. No form changes. To upgrade, paste the entries `upgrade.py` prints, and in adopt mode copy `run_pinned.py` again. Adopting `ratchet.review-by-risk`? List the kinds of finding that block a merge.
