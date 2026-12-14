@@ -1,7 +1,7 @@
 # Ratchet: the rules
 
 <!-- generated:version -->
-Version 0.21, not yet released. See [CHANGELOG.md](CHANGELOG.md).
+Version 0.21, 2026-12-14. See [CHANGELOG.md](CHANGELOG.md).
 <!-- /generated -->
 
 <!-- generated:values -->
