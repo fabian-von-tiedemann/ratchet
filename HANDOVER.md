@@ -32,7 +32,6 @@ Read in the order [AGENTS.md](AGENTS.md#read-first) gives. The state lives in th
 
 By [D-2026-11-26-road-to-1-0](decisions/D-2026-11-26-road-to-1-0.md), [D-2026-11-26-field-comparison](decisions/D-2026-11-26-field-comparison.md), [D-2026-11-30-adopter-friction-first](decisions/D-2026-11-30-adopter-friction-first.md), [D-2026-12-01-criterion-6-explained](decisions/D-2026-12-01-criterion-6-explained.md) and [D-2026-12-02-tripwire-and-first-red](decisions/D-2026-12-02-tripwire-and-first-red.md):
 
-1. A pilot by a few colleagues of the maintainer of the path in TRYING.md for a repo with rules of its own. The ready checks it shows are missing come first.
-2. Follow-ups, when the code they name is touched again: #162, #33, #35 with #209, and #21.
+First, a pilot by a few colleagues of the maintainer of the path in TRYING.md for a repo with rules of its own. The ready checks it shows are missing come first.
 
 After that: the second pull request of the secret scan, every night and over the history, the proposals and questions among the issues, building `ratchet.irreversible-waits` in every harness, the sandbox experiment in #49, and the loop of [D-2026-11-17-pull-and-budget](decisions/D-2026-11-17-pull-and-budget.md). Identity numbers in the secret scan (#61) come after 1.0 ([D-2026-12-13-six-old-proposals](decisions/D-2026-12-13-six-old-proposals.md)).
