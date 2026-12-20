@@ -98,7 +98,7 @@ The register wins, then the decisions in force, then this file and the handbooks
 
 - The core, the six parts of [RATCHET.md](RATCHET.md), is frozen: no rule is added to it or removed from it without the maintainer's decision. A new rule is a proposal (P) for the maintainer and starts as experimental.
 - The work now is turning rules that are text only into reference checks, one at a time, each with a fixture it fails on.
-- The maintainer approves decisions, tags and releases. An agent proposes, opens a PR and merges it once the code owner has approved its exact head. That approval is the maintainer's click on GitHub, or the control room submits it on the maintainer's word ([D-2026-11-18-approve-on-word](decisions/D-2026-11-18-approve-on-word.md)). An agent does not tag, release or change the repository's settings.
+- The maintainer approves decisions, tags and releases. An agent proposes and merges as [The main branch](#the-main-branch) says, and does not tag, release or change the repository's settings.
 
 ## How to change a rule
 
@@ -163,8 +163,7 @@ Show the commands and their results in the PR (`ratchet.evidence-before-done`).
 ## Writing
 
 - English, American spelling, the terms in the glossary.
-- Nothing here identifies a project that uses Ratchet, its company, its vendors or its incidents.
-- Label what you write: decision (D), proposal (P), observation (O) or question (Q). A decision is a file in `decisions/`, written with [templates/DECISION.md](templates/DECISION.md).
+- Label what you write (`repo.kinds-apart`). A decision is a file in `decisions/`, written with [templates/DECISION.md](templates/DECISION.md).
 - A decision names each earlier decision it replaces, amends or ends, in its fields `Replaces`, `Amends` and `Ends`, and `python3 maintain/generate.py` writes the status into the earlier one ([maintain/README.md](maintain/README.md#decisions)).
 
 ## The main branch
