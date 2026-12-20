@@ -3,7 +3,7 @@
     {
       "name": "google/elephant-goldfish-model",
       "repo": "https://github.com/google/elephant-goldfish-model",
-      "commit": "15c1636b749f143a81c4b63d0b2ab32ef4ee7829",
+      "commit": "3eeb6e990fce6b160e68811fb7534247c6a26a80",
       "license": "Apache-2.0"
     },
     {
@@ -17,7 +17,7 @@
       "repo": "https://github.com/cursor/plugins",
       "directory": "pstack",
       "author": "Lauren Tan",
-      "commit": "37a77f767cd0a409a746e00bff005f6a9166d218",
+      "commit": "6e5454d3122958dd6a90e7299668a37cf2440ec3",
       "license": "MIT"
     },
     {
