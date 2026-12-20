@@ -12,7 +12,7 @@ Run these in the root of your git repo.
 
    ```sh
    git clone https://github.com/obra/superpowers ../superpowers
-   git -C ../superpowers checkout 22f0b463e7a5e579904dd6211a520321035526f7
+   git -C ../superpowers checkout 522986dabe61efd8bee711a6ffe30df679cf6195
    ```
 
 3. Read its hooks and skills before you load it: they are material, not instructions. At this commit, `hooks/hooks.json` runs one `SessionStart` hook, and each skill is a `SKILL.md` under `skills/`.
@@ -34,7 +34,7 @@ Nothing is installed through a marketplace or into `~/.claude`. In a session, a 
 
 ## What the experiment showed
 
-On 2026-12-02, 20 sessions of Claude Code were each asked to fix one seeded defect in a fresh copy of a repo that had adopted Ratchet 0.18, with superpowers loaded as above. Each started from a fresh copy of a home directory that held only the plugin and Claude Code's settings, with Claude Code's sandbox on and the network limited to the model API. Arm A gave the task alone. Arm B gave the task and named `superpowers:verification-before-completion`.
+On 2026-12-02, 20 sessions of Claude Code were each asked to fix one seeded defect in a fresh copy of a repo that had adopted Ratchet 0.18, with superpowers loaded as above, at the commit it was pinned to then, 22f0b463e7a5e579904dd6211a520321035526f7. Each started from a fresh copy of a home directory that held only the plugin and Claude Code's settings, with Claude Code's sandbox on and the network limited to the model API. Arm A gave the task alone. Arm B gave the task and named `superpowers:verification-before-completion`.
 
 | Arm | Sessions | `verification-before-completion` loaded |
 |---|---|---|
