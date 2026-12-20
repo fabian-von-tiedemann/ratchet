@@ -2,7 +2,7 @@
 
 Checks that Ratchet ships. Each one runs in this repo's CI ([checks.yml](../.github/workflows/checks.yml)) and has a fixture it fails on. They use Python's standard library only, so a project needs nothing installed to use them. CI runs them on Python 3.9 and the newest Python 3.
 
-The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py` and `form_age.py`, stand in [maintain/](../maintain/), and [maintain/README.md](../maintain/README.md) describes them and the checks they make of this repo. Their tests stay here with the others.
+The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `form_age.py`, `review_brief.py` and `start_rules.py`, stand in [maintain/](../maintain/), and [maintain/README.md](../maintain/README.md) describes them and the checks they make of this repo. Their tests stay here with the others.
 
 <!-- generated:reference-checks -->
 | Rule | Reference check |

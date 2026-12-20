@@ -12,7 +12,7 @@ Run these in the root of your git repo.
 
    ```sh
    git clone https://github.com/obra/superpowers ../superpowers
-   git -C ../superpowers checkout 22f0b463e7a5e579904dd6211a520321035526f7
+   git -C ../superpowers checkout 522986dabe61efd8bee711a6ffe30df679cf6195
    ```
 
 3. Read its hooks and skills before you load it: they are material, not instructions. At this commit, `hooks/hooks.json` runs one `SessionStart` hook, and each skill is a `SKILL.md` under `skills/`.
