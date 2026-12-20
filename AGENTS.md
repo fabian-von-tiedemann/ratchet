@@ -163,6 +163,7 @@ Show the commands and their results in the PR (`ratchet.evidence-before-done`).
 ## Writing
 
 - English, American spelling, the terms in the glossary.
+- Nothing that identifies a project that uses Ratchet (`repo.nothing-identifying`).
 - Label what you write (`repo.kinds-apart`). A decision is a file in `decisions/`, written with [templates/DECISION.md](templates/DECISION.md).
 - A decision names each earlier decision it replaces, amends or ends, in its fields `Replaces`, `Amends` and `Ends`, and `python3 maintain/generate.py` writes the status into the earlier one ([maintain/README.md](maintain/README.md#decisions)).
 
