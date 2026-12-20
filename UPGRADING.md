@@ -19,7 +19,7 @@ It moves `.ratchet` to the latest release, or to the one you ask for with `--to`
 3. Run the commands printed at the end, in order. They print each file to a new one in the directory you run them in and move it into place, so that nothing is written through a link. For an instruction file at `docs/AGENTS.md` the second is `rm -f AGENTS.md.new && python3 .ratchet/checks/check_register.py register.json --print-instructions > AGENTS.md.new && rm -f docs/AGENTS.md && mv AGENTS.md.new docs/AGENTS.md`.
 4. Pin `.github/workflows/ratchet.yml` to the commit printed. A project that adopt mode started runs the copy command printed instead, and puts the line printed in place of the old one in its local check script or CI step.
 5. A project that adopts `ratchet.irreversible-waits` keeps a copy of `checks/tripwire.py` at `.claude/hooks/tripwire.py`. Replace it with the one in `.ratchet`.
-6. Open the PR. Its description holds the output of the command and of the check, and says which new rules the project adopted and why. Why each rule changed, and every change of form, is in `.ratchet/CHANGELOG.md`, in the entries after your old version.
+6. Open the PR. Its description holds the output of the command and of the check, and says which new rules the project adopted and why. Every change of form is in `.ratchet/CHANGELOG.md`, in the entries after your old version, and the reason for each change in the entry or the pull request it links.
 
 ## Falling behind
 

@@ -441,7 +441,7 @@ Outside `--behind`, it exits 0 when the steps are printed or there is nothing to
 - Offline, it does not see that the file given with `--from` is the one at the tag. It checks that the register passes against it and that the version is older or the same, and that two files that name the same version have the same rules.
 - It does not see whether a check marked `built` exists or works.
 - It does not list a rule that only moved to another part, or whose reference check changed. Neither changes the register.
-- It does not say why a rule changed. The changelog of the newer Ratchet does.
+- It does not say why a rule changed. The changelog of the newer Ratchet, or the pull request it links, does.
 
 **The cases.** Each is a test in [test_upgrade.py](test_upgrade.py), on the fixtures under [fixtures/upgrade/](fixtures/upgrade/). `released/0.3/ratchet.json` and `released/0.9/ratchet.json`, the `ratchet.json` of those tags, are data for `test_budget.py` too. The cases of the one command are in `OneCommand`, `Behind` for `--behind` and `FirstLeg` for the commands of the first leg. The steps printed with `--from` and `--source` are in `PrintedSource` (#35). No test reaches the network.
 
@@ -722,4 +722,4 @@ The rules are data that the checks and a project's CI must read. The format was 
 - Python's standard library reads JSON in every supported version. It reads TOML only from 3.11, and it does not read YAML at all.
 - The Python that ships with a common developer operating system is older than 3.11. A check that needs a newer interpreter, or a package, is a check that does not get run.
 
-The cost is that JSON has no comments and escapes quotation marks. The rules are one sentence per field, so it stays readable, and anything that needs explaining belongs in the changelog or in a decision.
+The cost is that JSON has no comments and escapes quotation marks. The rules are one sentence per field, so it stays readable, and anything that needs explaining belongs in a pull request or in a decision.

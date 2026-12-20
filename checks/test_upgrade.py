@@ -159,7 +159,8 @@ class Upgrade(FixtureTest):
             "Not adopted, so nothing to do: ratchet.changed-unadopted (changed), ratchet.dropped-unadopted (removed).",
             "Checked: with the steps above and no new rule adopted, register.json passes check_register.py against Ratchet 9.9, "
             'whether each removed rule is taken out or also moved to "own" with the entry printed.',
-            "The reasons for each change are in CHANGELOG.md of Ratchet 9.9, in the entries after 9.8.",
+            "The changes are in CHANGELOG.md of Ratchet 9.9, in the entries after 9.8, and their reasons in those entries or "
+            "the pull requests they link.",
         ):
             self.assertIn(line, output)
         self.assertNotIn("ratchet.keep", output, "a rule that did not change is not listed")
@@ -1079,8 +1080,8 @@ class RemovedRules(FixtureTest):
             'where its check stands, so the entry keeps its status and its "where".',
             'ratchet.dropped: removed. Remove it from "adopted". To keep it as a rule of the project\'s own, also add this entry '
             'to "own". Its key has the prefix "example", from the register\'s first own rule. The key "example.dropped" is '
-            'taken, so the entry has "example.dropped-2". The changelog of Ratchet 9.9 says why it was removed. When it was '
-            'merged into another rule, the register may adopt that rule in its place.',
+            'taken, so the entry has "example.dropped-2". The changelog of Ratchet 9.9 says it was removed, and it or the pull '
+            'request it links says why. When it was merged into another rule, the register may adopt that rule in its place.',
             'Checked: with the steps above and no new rule adopted, register.json passes check_register.py against Ratchet 9.9, '
             'whether each removed rule is taken out or also moved to "own" with the entry printed.',
         ):
