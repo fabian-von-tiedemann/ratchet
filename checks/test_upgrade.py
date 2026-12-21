@@ -157,8 +157,9 @@ class Upgrade(FixtureTest):
             "ratchet.added: new. The register may adopt it. To adopt it, add this entry to \"adopted\".",
             "ratchet.added-text: new. The register may adopt it. To adopt it, add this entry to \"adopted\".",
             "Not adopted, so nothing to do: ratchet.changed-unadopted (changed), ratchet.dropped-unadopted (removed).",
-            "Checked: with the steps above and no new rule adopted, register.json passes check_register.py against Ratchet 9.9, "
-            'whether each removed rule is taken out or also moved to "own" with the entry printed.',
+            "Checked: with the steps above and no new rule adopted, the data of register.json passes check_register.py against "
+            'Ratchet 9.9, whether each removed rule is taken out or also moved to "own" with the entry printed. The last '
+            "command above checks the files it names too.",
             "The changes are in CHANGELOG.md of Ratchet 9.9, in the entries after 9.8, and their reasons in those entries or "
             "the pull requests they link.",
         ):
@@ -1082,8 +1083,9 @@ class RemovedRules(FixtureTest):
             'to "own". Its key has the prefix "example", from the register\'s first own rule. The key "example.dropped" is '
             'taken, so the entry has "example.dropped-2". The changelog of Ratchet 9.9 says it was removed, and it or the pull '
             'request it links says why. When it was merged into another rule, the register may adopt that rule in its place.',
-            'Checked: with the steps above and no new rule adopted, register.json passes check_register.py against Ratchet 9.9, '
-            'whether each removed rule is taken out or also moved to "own" with the entry printed.',
+            'Checked: with the steps above and no new rule adopted, the data of register.json passes check_register.py against '
+            'Ratchet 9.9, whether each removed rule is taken out or also moved to "own" with the entry printed. The last '
+            'command above checks the files it names too.',
         ):
             self.assertIn(line, output)
         old = registry.rules_by_key(self.loaded("old.json"))
@@ -1149,8 +1151,9 @@ class RemovedRules(FixtureTest):
             "check_register.py. Adopt at least one rule of Ratchet 9.9: the new rules below come with their entries.",
             "New rules, which the register may adopt:",
             'ratchet.added: new. The register may adopt it. To adopt it, add this entry to "adopted".',
-            "Checked: with the steps above and the new rules adopted, register-only-removed.json passes check_register.py "
-            'against Ratchet 9.9, whether each removed rule is taken out or also moved to "own" with the entry printed.',
+            "Checked: with the steps above and the new rules adopted, the data of register-only-removed.json passes "
+            'check_register.py against Ratchet 9.9, whether each removed rule is taken out or also moved to "own" with the '
+            'entry printed. The last command above checks the files it names too.',
         ):
             self.assertIn(line, output)
         self.assertNotIn("no rules from Ratchet", output)
@@ -1172,7 +1175,7 @@ class RemovedRules(FixtureTest):
         for line in (
             "Adopt at least one rule of Ratchet 9.9: the rules to start with below come with their entries.",
             "Rules to start with, which templates/register.json of Ratchet 9.9 adopts:",
-            "Checked: with the steps above and the rules to start with adopted, register-only-removed.json passes",
+            "Checked: with the steps above and the rules to start with adopted, the data of register-only-removed.json passes",
         ):
             self.assertIn(line, output)
         self.assertNotIn("New rules", output)
@@ -1262,7 +1265,8 @@ class FromReleased(FixtureTest):
         self.assertNotIn("Traceback", output)
         self.assertIn("register.json is on Ratchet 0.12.", output)
         self.assertIn('1. Set "ratchet_version" to "%s".' % new["version"], output)
-        self.assertIn("passes check_register.py against Ratchet %s." % new["version"], output)
+        self.assertIn("Checked: with the steps above and no new rule adopted, the data of register.json passes check_register.py "
+                      "against Ratchet %s. The last command above checks the files it names too." % new["version"], output)
         self.assertIn("REGISTER.md is not there, which a register with rows adopted by reference may leave out", output)
         old_by, new_by = registry.rules_by_key(old), registry.rules_by_key(new)
         changed = [item["key"] for item in register["adopted"]
@@ -1287,6 +1291,38 @@ class FromReleased(FixtureTest):
                                 cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+
+    def test_326_the_pass_is_of_the_data_and_the_printed_check_finds_a_missing_file(self):
+        # #326: upgrade.py reads no file the register names. With the file that the rows by reference name removed, it
+        # still prints its steps, and says that the data passes, not the files. The check printed at the end of the steps,
+        # run as printed with the steps done, names the missing file. The same project with the file passes.
+        new = registry.load(os.path.join(ROOT, "ratchet.json"))
+        for missing in (True, False):
+            with self.subTest(missing=missing):
+                project = self.project()
+                if missing:
+                    os.remove(os.path.join(project, "AGENTS.md"))
+                old = upgrade.load_older(os.path.join(project, "from.json"))
+                register = registry.load_json(os.path.join(project, "register.json"))
+                code, output = in_project(project, os.path.join(HERE, "upgrade.py"), "register.json", "--from", "from.json")
+                self.assertEqual(code, 0, output)
+                self.assertIn("Checked: with the steps above and no new rule adopted, the data of register.json passes "
+                              "check_register.py against Ratchet %s. The last command above checks the files it names too."
+                              % new["version"], output)
+                self.assertIn("The old sha256 fails check_register.py from when \"ratchet_version\" is moved until it is "
+                              "set to the new one, and not before.", output)
+                _, after = upgrade.plan(register, old, new)
+                with open(os.path.join(project, "register.json"), "w", encoding="utf-8", newline="") as handle:
+                    handle.write(json.dumps(after, indent=2, ensure_ascii=False) + "\n")
+                printed = re.findall(r"(?m)^    (python3 \S.*)$", output)
+                self.assertEqual(printed, ["python3 %s -- register.json" % shlex.quote(os.path.join(HERE, "check_register.py"))])
+                result = subprocess.run(["/bin/sh", "-c", printed[0].replace("python3 ", shlex.quote(sys.executable) + " -B ", 1)],
+                                        cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+                if missing:
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertIn("AGENTS.md: the file is missing", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stdout)
 
 class UpgradingSteps(FixtureTest):
     """The steps in UPGRADING.md, run from the root of a project whose register is the one of 0.12 under RELEASED."""
