@@ -250,6 +250,45 @@ class Tripwire(FixtureTest):
             self.assertEqual(code, 2, command)
             self.assertIn("tripwire: delete-outside", message)
 
+    def test_327_the_working_tree_and_each_directory_above_it_are_never_deleted(self):
+        # #327: the exception for a directory from mktemp -d never covers the working tree or a directory above it. In
+        # the usual layout, and with the tree inside such a directory, the tree, its form with a trailing slash, the
+        # directory above it by .. and the directories that hold it are denied. A sibling of the tree inside the
+        # directory from mktemp -d still passes. Where the file system ignores case, another spelling of the tree and
+        # of a directory between it and the directory from mktemp -d is the same directory, and is denied too.
+        usual = os.path.dirname(self.tree)
+        for command in ("rm -rf {tree}", "rm -rf {tree}/", "rm -rf {tree}/..", "rm -rf {tree}/sub/../..",
+                        "rm -rf %s" % usual):
+            with self.subTest(layout="usual", command=command):
+                code, message = self.bash(command)
+                self.assertEqual(code, 2, command)
+                self.assertIn("tripwire: delete-outside", message)
+        made = os.path.realpath(subprocess.run(["mktemp", "-d"], stdout=subprocess.PIPE, universal_newlines=True,
+                                               check=True).stdout.strip())
+        self.addCleanup(shutil.rmtree, made, True)
+        self.assertRegex(os.path.basename(made), r"^tmp\.[A-Za-z0-9]{6,}$")
+        self.tree = os.path.join(made, "middle", "tree")
+        os.makedirs(os.path.join(self.tree, "sub"))
+        os.mkdir(os.path.join(made, "other"))
+        git(self.tree, "init", "-q")
+        git(self.tree, "commit", "-q", "--allow-empty", "-m", "first")
+        denied = ["rm -rf {tree}", "rm -rf {tree}/", "rm -rf {tree}/..", "rm -rf {tree}/sub/../..",
+                  "rm -rf %s/middle" % made, "rm -rf %s" % made]
+        other = {"tree": os.path.join(made, "middle", "TREE"), "middle": os.path.join(made, "MIDDLE")}
+        ignores_case = os.path.exists(other["tree"]) and os.path.samefile(other["tree"], self.tree)
+        if ignores_case:
+            denied += ["rm -rf %s" % other["tree"], "rm -rf %s" % other["middle"]]
+        else:
+            with self.subTest(layout="mktemp", spelling="other case"):
+                self.assertFalse(os.path.exists(other["tree"]) or os.path.exists(other["middle"]))
+        for command in denied:
+            with self.subTest(layout="mktemp", command=command):
+                code, message = self.bash(command)
+                self.assertEqual(code, 2, command)
+                self.assertIn("tripwire: delete-outside", message)
+        with self.subTest(layout="mktemp", command="sibling"):
+            self.assertEqual(self.bash("rm -rf %s/other" % made), (0, ""))
+
     def test_a_link_to_or_inside_a_directory_from_mktemp_is_never_followed(self):
         # The entry in the temporary directory, and every part after it, is read as written: a link there, "." or
         # "..", and the path is denied, even where the link or the ".." leads to another directory from mktemp -d.
@@ -314,6 +353,32 @@ class Tripwire(FixtureTest):
                               universal_newlines=True, check=True).stdout.strip()
         self.assertRegex(made, r"^%s/tmp\.[A-Za-z0-9]{10}$" % re.escape(root))
         return made
+
+    def test_327_another_spelling_of_the_tree_or_a_directory_above_it_is_denied_by_device_and_inode(self):
+        # #327: on a file system that ignores case, <tmp>/middle/TREE is the tree and <tmp>/MIDDLE the directory above
+        # it. CI runs on one that does not, so here os.stat in the hook gives those two spellings the device and inode
+        # of the tree and of <tmp>/middle, as such a file system would, and every other path its own. Both are denied,
+        # so the test is red where the hook compares only spellings, or compares with the tree and not the
+        # directories above it. A sibling of the tree's directory, <tmp>/other, still passes.
+        made = self.mktemp_in_tmp()
+        self.tree = os.path.join(made, "middle", "tree")
+        os.makedirs(os.path.join(self.tree, "sub"))
+        git(self.tree, "init", "-q")
+        real = os.stat
+        same = {os.path.join(made, "middle", "TREE"): self.tree, os.path.join(made, "MIDDLE"): os.path.join(made, "middle")}
+        os.mkdir(os.path.join(made, "other"))
+
+        def stat(path, *args, **kwargs):
+            return real(same.get(os.fspath(path), path), *args, **kwargs)
+
+        with mock.patch.object(tripwire.os, "stat", side_effect=stat):
+            for spelling in ("middle/TREE", "MIDDLE"):
+                with self.subTest(spelling=spelling):
+                    message = self.decide("rm -rf %s/%s" % (made, spelling))
+                    self.assertIsNotNone(message, spelling)
+                    self.assertIn("tripwire: delete-outside", message)
+            with self.subTest(spelling="other"):
+                self.assertIsNone(self.decide("rm -rf %s/other" % made))
 
     def test_the_second_root_is_tmp(self):
         # The tests above put a directory of their own in place of /tmp. The hook itself trusts /tmp, a constant that

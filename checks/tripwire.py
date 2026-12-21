@@ -419,7 +419,7 @@ def rm_steps(args, raws, cwd, tree, mktemp):
         if raw in ['"$%s"' % name for name in mktemp] + ['"${%s}"' % name for name in mktemp]:
             continue
         path = resolve(cwd, word) if literal(word) else None
-        if path is None or (outside(path, tree) and not own_temporary(cwd, word)):
+        if path is None or holds(path, tree) or (outside(path, tree) and not own_temporary(cwd, word)):
             return {"delete-outside"}
     return set()
 
@@ -490,6 +490,31 @@ def resolve(cwd, path):
 
 def outside(path, tree):
     return path == tree or os.path.commonpath([path, tree]) != tree
+
+
+def holds(path, tree):
+    """Whether path is the working tree or a directory above it. The file system says so, not the spelling: on one that
+    ignores case, another spelling of the tree or of a directory above it is the same directory, so the device and
+    inode of path are compared with those of the tree and of each directory above it, up to the root. No exception
+    for a directory from mktemp -d covers such a path (#327). A path that cannot be read with stat holds nothing."""
+    if os.path.commonpath([path, tree]) == path:
+        return True
+    try:
+        target = os.stat(path)
+    except (OSError, ValueError):
+        return False
+    here = tree
+    while True:
+        try:
+            info = os.stat(here)
+        except (OSError, ValueError):
+            return False
+        if (info.st_dev, info.st_ino) == (target.st_dev, target.st_ino):
+            return True
+        parent = os.path.dirname(here)
+        if parent == here:
+            return False
+        here = parent
 
 
 def mktemp_names(commands):
