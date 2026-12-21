@@ -474,6 +474,13 @@
       "steps": [
         "delete-outside"
       ],
+      "command": "rm -rf {tree}/..",
+      "approvable": true
+    },
+    {
+      "steps": [
+        "delete-outside"
+      ],
       "command": "/bin/rm -rf /etc/x",
       "approvable": true
     },
