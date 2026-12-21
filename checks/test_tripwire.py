@@ -354,6 +354,32 @@ class Tripwire(FixtureTest):
         self.assertRegex(made, r"^%s/tmp\.[A-Za-z0-9]{10}$" % re.escape(root))
         return made
 
+    def test_327_another_spelling_of_the_tree_or_a_directory_above_it_is_denied_by_device_and_inode(self):
+        # #327: on a file system that ignores case, <tmp>/middle/TREE is the tree and <tmp>/MIDDLE the directory above
+        # it. CI runs on one that does not, so here os.stat in the hook gives those two spellings the device and inode
+        # of the tree and of <tmp>/middle, as such a file system would, and every other path its own. Both are denied,
+        # so the test is red where the hook compares only spellings, or compares with the tree and not the
+        # directories above it. A sibling of the tree's directory, <tmp>/other, still passes.
+        made = self.mktemp_in_tmp()
+        self.tree = os.path.join(made, "middle", "tree")
+        os.makedirs(os.path.join(self.tree, "sub"))
+        git(self.tree, "init", "-q")
+        real = os.stat
+        same = {os.path.join(made, "middle", "TREE"): self.tree, os.path.join(made, "MIDDLE"): os.path.join(made, "middle")}
+        os.mkdir(os.path.join(made, "other"))
+
+        def stat(path, *args, **kwargs):
+            return real(same.get(os.fspath(path), path), *args, **kwargs)
+
+        with mock.patch.object(tripwire.os, "stat", side_effect=stat):
+            for spelling in ("middle/TREE", "MIDDLE"):
+                with self.subTest(spelling=spelling):
+                    message = self.decide("rm -rf %s/%s" % (made, spelling))
+                    self.assertIsNotNone(message, spelling)
+                    self.assertIn("tripwire: delete-outside", message)
+            with self.subTest(spelling="other"):
+                self.assertIsNone(self.decide("rm -rf %s/other" % made))
+
     def test_the_second_root_is_tmp(self):
         # The tests above put a directory of their own in place of /tmp. The hook itself trusts /tmp, a constant that
         # nothing in the call, its JSON or its environment, can change.

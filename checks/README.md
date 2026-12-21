@@ -673,7 +673,7 @@ Where the hook and the locks stand in this repo, with the dates they were tried 
 
 Every case in `deny.json` is denied, and names its steps and no other. With an entry for each of its steps and that exact command, an `approvable` case passes, and the same command with a space after it, with `true && ` before it or with `; true` after it is still denied. Every other case stays denied with such entries.
 
-The cases of the temporary directory of `delete-outside`, of the approvals file, of the other tools, of input it cannot read and of the settings are the other tests in [test_tripwire.py](test_tripwire.py). They assume that their scratch directories lie outside a directory from `mktemp -d`; with `TMPDIR` inside one, the cases that delete a path in it outside the working tree pass, as the exception allows.
+The cases of the temporary directory of `delete-outside`, of the approvals file, of the other tools, of input it cannot read and of the settings are the other tests in [test_tripwire.py](test_tripwire.py). The tests assume that their scratch directories lie outside a directory from `mktemp -d`; with `TMPDIR` inside one, the cases that delete a path in it outside the working tree pass, as the exception allows.
 
 **What it does not claim.**
 
