@@ -34,9 +34,9 @@ import run_pinned
 COMPARED = (("status", "the status"), ("enforcement", "the enforcement"), ("rule", "the rule"),
             ("ratchet", "the ratchet"), ("source", "the source"))
 # What the step for a removed rule that the register adopts adds. A rule may leave because it was merged into another,
-# or moved into Ratchet's own register, which ratchet.json does not show: the changelog does.
-MERGED = ("The changelog of Ratchet %s says why it was removed. When it was merged into another rule, the register may "
-          "adopt that rule in its place.")
+# or moved into Ratchet's own register, which ratchet.json does not show: the changelog and the pull requests it links do.
+MERGED = ("The changelog of Ratchet %s says it was removed, and it or the pull request it links says why. When it was "
+          "merged into another rule, the register may adopt that rule in its place.")
 # The workflow init.py writes for a new repo. Adopt mode writes none, and runs the check with run_pinned.py instead.
 WORKFLOW = ".github/workflows/ratchet.yml"
 # A release: a major and a minor version, as a tag names it after its "v".
@@ -468,7 +468,8 @@ def report(path, register, old, new, out, script, new_rules_form="line", source=
     either = ', whether each removed rule is taken out or also moved to "own" with the entry printed' if kept else ""
     print("Checked: with the steps above and %s, %s passes check_register.py against Ratchet %s%s." % (
         adopting, name, new["version"], either), file=out)
-    print("The reasons for each change are in CHANGELOG.md of Ratchet %s, in the entries after %s." % (new["version"], old["version"]), file=out)
+    print("The changes are in CHANGELOG.md of Ratchet %s, in the entries after %s, and their reasons in those entries or "
+          "the pull requests they link." % (new["version"], old["version"]), file=out)
     return 0
 
 
