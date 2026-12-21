@@ -1175,7 +1175,9 @@ class RemovedRules(FixtureTest):
         for line in (
             "Adopt at least one rule of Ratchet 9.9: the rules to start with below come with their entries.",
             "Rules to start with, which templates/register.json of Ratchet 9.9 adopts:",
-            "Checked: with the steps above and the rules to start with adopted, the data of register-only-removed.json passes",
+            "Checked: with the steps above and the rules to start with adopted, the data of register-only-removed.json passes "
+            'check_register.py against Ratchet 9.9, whether each removed rule is taken out or also moved to "own" with the '
+            'entry printed. The last command above checks the files it names too.',
         ):
             self.assertIn(line, output)
         self.assertNotIn("New rules", output)
