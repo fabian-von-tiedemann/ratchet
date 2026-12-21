@@ -170,8 +170,8 @@ def reference_text(before, rule):
                 "entry is as it was.")
     return ("It is adopted by reference, and its rule or its ratchet changed, so its sha256 no longer matches: the new sha256 "
             "is %s. Read the project's own wording in %s again against the new rule, and change it where it no longer says "
-            "what the rule says. check_register.py fails from when \"ratchet_version\" is moved until sha256 is set to the "
-            "new one, and not before.%s" % (new, before[check_register.STANDS_IN],
+            "what the rule says. The old sha256 fails check_register.py from when \"ratchet_version\" is moved until it is set "
+            "to the new one, and not before.%s" % (new, before[check_register.STANDS_IN],
                                             " It is adopted in part: read the clauses its \"where\" lists against the new rule "
                                             "too." if check_register.holds_part(before) else ""))
 
@@ -308,7 +308,8 @@ def put_in_place(script, path, option, target):
 
 
 def passes(name, register, old, out):
-    """Whether the register passes check_register.py against the version it states. Prints why when it does not."""
+    """Whether the register's data passes check_register.check against the version it states, with no file read. Prints why
+    when it does not."""
     problems, _ = check_register.check(register, old)
     if problems:
         for problem in problems:
@@ -466,7 +467,8 @@ def report(path, register, old, new, out, script, new_rules_form="line", source=
     else:
         adopting = "the rules to start with adopted"
     either = ', whether each removed rule is taken out or also moved to "own" with the entry printed' if kept else ""
-    print("Checked: with the steps above and %s, %s passes check_register.py against Ratchet %s%s." % (
+    print("Checked: with the steps above and %s, the data of %s passes check_register.py against Ratchet %s%s. The last "
+          "command above checks the files it names too." % (
         adopting, name, new["version"], either), file=out)
     print("The changes are in CHANGELOG.md of Ratchet %s, in the entries after %s, and their reasons in those entries or "
           "the pull requests they link." % (new["version"], old["version"]), file=out)
