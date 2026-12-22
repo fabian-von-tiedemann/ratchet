@@ -201,8 +201,8 @@ def environment(home):
                                **testing.identity("Ratchet test"))
 
 
-class Scan(unittest.TestCase):
-    """secret_scan.py run as a project runs it, on a small git repo."""
+class Repo(unittest.TestCase):
+    """A small git repo, and secret_scan.py run on it as a project runs it."""
 
     def setUp(self):
         self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="ratchet-test-"))
@@ -228,17 +228,24 @@ class Scan(unittest.TestCase):
     def allow(self, entries, raw=None):
         self.write({secret_scan.ALLOW: raw if raw is not None else json.dumps({"allow": entries})})
 
-    def scan(self, root=None, env=None):
-        result = subprocess.run([sys.executable, "-I", SCRIPT] + ([root] if root else []), cwd=self.repo,
+    def scan(self, root=None, env=None, flags=()):
+        result = subprocess.run([sys.executable, "-I", SCRIPT] + list(flags) + ([root] if root else []), cwd=self.repo,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, env=env or self.env)
         return result.returncode, result.stdout
 
-    def assertScan(self, status, *lines, root=None, env=None):
-        code, output = self.scan(root, env)
+    def assertScan(self, status, *lines, root=None, env=None, flags=()):
+        code, output = self.scan(root, env, flags)
         self.assertEqual(code, status, output)
         for line in lines:
             self.assertIn(line, output)
         return output
+
+    def assertHistory(self, status, *lines, root=None, env=None):
+        return self.assertScan(status, *lines, root=root, env=env, flags=("--history",))
+
+
+class Scan(Repo):
+    """The scan of the tree."""
 
     def test_each_subtype_fails_naming_the_file_the_line_and_the_kind_never_the_value(self):
         values = {}
@@ -388,6 +395,276 @@ class Scan(unittest.TestCase):
     def test_the_default_root_is_the_current_directory(self):
         self.write({"key.txt": value(SUBTYPES[0]) + "\n"})
         self.assertScan(1, "key.txt:1: github-token")
+
+
+class History(Repo):
+    """secret_scan.py --history (#335)."""
+
+    def setUp(self):
+        super().setUp()
+        self.commit("Start")
+
+    def commit(self, message):
+        return testing.commit(self.repo, message, self.env)
+
+    def test_a_value_that_a_later_commit_removed_is_found_in_the_history_and_not_in_the_tree(self):
+        each = value(SUBTYPES[0])
+        self.write({"src/config.txt": "key = %s\n" % each})
+        self.commit("Add")
+        blob = self.git("rev-parse", "HEAD:src/config.txt")
+        self.git("rm", "-q", "src/config.txt")
+        self.commit("Remove")
+        output = self.assertHistory(1, "secret_scan: blob %s: github-token, sha256 %s\n" % (blob, sha(each)),
+                                    "secret_scan: FAIL: 1 finding(s) and 0 stale entries in")
+        self.assertNotIn(each, output)
+        self.assertNotIn("config", output)
+        self.assertScan(0, "nothing found")
+
+    def test_a_history_with_nothing_in_it_passes_and_says_what_was_read(self):
+        # A blob, a commit and a tag, by two refs. A tree is not counted.
+        self.git("tag", "-a", "v1", "-m", "One")
+        self.assertHistory(0, "secret_scan: 3 blobs, commits and tags of 2 refs and HEAD read, nothing found\n")
+
+    def test_a_value_only_in_a_commit_message_is_found(self):
+        each = value(SUBTYPES[0])
+        commit = self.commit("Use %s" % each)
+        self.assertHistory(1, "secret_scan: commit %s: github-token, sha256 %s\n" % (commit, sha(each)))
+
+    def test_a_value_only_in_the_message_of_an_annotated_tag_is_found(self):
+        each = value(SUBTYPES[0])
+        self.git("tag", "-a", "v1", "-m", "Use %s" % each)
+        self.assertHistory(1, "secret_scan: tag %s: github-token, sha256 %s\n" % (self.git("rev-parse", "v1"), sha(each)),
+                           "FAIL: 1 finding(s)")
+
+    def test_a_value_that_only_the_head_of_a_pull_request_reaches_is_found(self):
+        each = value(SUBTYPES[0])
+        main = self.git("rev-parse", "HEAD")
+        self.write({"key.txt": each + "\n"})
+        head = self.commit("A pull request")
+        blob = self.git("rev-parse", "HEAD:key.txt")
+        self.git("reset", "-q", "--hard", main)
+        self.assertHistory(0, "nothing found")
+        self.git("update-ref", "refs/pull/1/head", head)
+        self.assertEqual(self.git("for-each-ref", "--contains", head, "--format=%(refname)"), "refs/pull/1/head")
+        self.assertHistory(1, "secret_scan: blob %s: github-token, sha256 %s\n" % (blob, sha(each)))
+
+    def test_a_commit_that_only_a_detached_head_reaches_is_read(self):
+        self.git("checkout", "-q", "--detach")
+        self.assertHistory(1, "secret_scan: commit %s: github-token" % self.commit("Use %s" % value(SUBTYPES[0])))
+
+    def test_one_object_at_two_paths_and_in_two_commits_is_one_finding(self):
+        each = value(SUBTYPES[0])
+        self.write({"a.txt": "%s\n%s\n" % (each, each)})
+        self.commit("One")
+        self.write({"docs/b.txt": "%s\n%s\n" % (each, each)})
+        self.commit("Two")
+        output = self.assertHistory(1, "FAIL: 1 finding(s)")
+        self.assertEqual(output.count(sha(each)), 1)
+
+    def test_an_object_is_read_as_it_is_stored_not_as_a_replacement_shows_it(self):
+        self.write({"a.txt": value(SUBTYPES[0]) + "\n", "b.txt": "nothing\n"})
+        self.commit("Both")
+        blob = self.git("rev-parse", "HEAD:a.txt")
+        self.git("replace", blob, self.git("rev-parse", "HEAD:b.txt"))
+        self.assertHistory(1, "secret_scan: blob %s: github-token" % blob)
+
+    def test_a_commit_that_a_graft_hides_is_read(self):
+        each = value(SUBTYPES[0])
+        self.write({"key.txt": each + "\n"})
+        self.commit("Add")
+        blob = self.git("rev-parse", "HEAD:key.txt")
+        self.git("rm", "-q", "key.txt")
+        head = self.commit("Remove")
+        os.makedirs(os.path.join(self.repo, ".git", "info"), exist_ok=True)
+        with open(os.path.join(self.repo, ".git", "info", "grafts"), "w") as handle:
+            handle.write(head + "\n")
+        self.assertEqual(self.git("rev-list", "--count", "HEAD"), "1")
+        self.assertHistory(1, "secret_scan: blob %s: github-token" % blob)
+
+    def test_a_shallow_clone_and_a_repo_with_no_commit_cannot_run(self):
+        self.commit("Two")
+        shallow, empty = os.path.join(self.scratch, "shallow"), os.path.join(self.scratch, "empty")
+        self.git("clone", "-q", "--depth", "1", "file://" + self.repo, shallow, directory=self.scratch)
+        self.assertHistory(2, "secret_scan: cannot run: the clone is shallow", root=shallow)
+        os.mkdir(empty)
+        self.git("init", "-q", directory=empty)
+        self.assertHistory(2, "secret_scan: cannot run: no ref reaches an object", root=empty)
+
+    def test_a_missing_object_cannot_run(self):
+        self.write({"gone.txt": "gone\n"})
+        self.commit("Add")
+        blob = self.git("rev-parse", "HEAD:gone.txt")
+        os.remove(os.path.join(self.repo, ".git", "objects", blob[:2], blob[2:]))
+        self.assertHistory(2, "secret_scan: cannot run: git rev-list failed")
+
+    def test_an_object_that_a_partial_clone_lacks_is_not_fetched_and_cannot_run(self):
+        self.git("config", "uploadpack.allowFilter", "true")
+        partial = os.path.join(self.scratch, "partial")
+        self.git("clone", "-q", "--no-checkout", "--filter=blob:none", "file://" + self.repo, partial, directory=self.scratch)
+        self.assertHistory(2, "secret_scan: cannot run: git ", root=partial)
+
+    def with_git(self, command, body):
+        """The environment in which git is a script that runs body when command is among its arguments, and git otherwise."""
+        directory = tempfile.mkdtemp(dir=self.scratch)
+        path = os.path.join(directory, "git")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("#!%s\nimport subprocess, sys\nargs = [%r] + sys.argv[1:]\nif %r in args:\n    %s\n"
+                         "sys.exit(subprocess.run(args).returncode)\n" % (sys.executable, shutil.which("git"), command, body))
+        os.chmod(path, 0o755)
+        return dict(self.env, PATH=directory + os.pathsep + self.env["PATH"])
+
+    def test_a_git_process_that_fails_or_an_answer_cut_short_cannot_run(self):
+        out = "sys.stdout.buffer.write(%s); sys.stdout.flush(); sys.exit(0)"
+        first = "sys.stdin.buffer.readline().strip()"
+        fails = "sys.exit(subprocess.run(args).returncode or 3)"
+        # Every object asked for is answered with an empty one of another id.
+        other = ("[(sys.stdout.buffer.write(b'0' * 40 + b' blob 0\\n\\n'), sys.stdout.flush()) for each in sys.stdin.buffer]; "
+                 "sys.exit(0)")
+        cases = (
+            ("rev-list", fails, "git rev-list failed"),
+            ("rev-list", out % "b'warning: something\\n'", "git rev-list gave a line that does not start with the id"),
+            ("for-each-ref", fails, "git for-each-ref failed"),
+            ("cat-file", fails, "git cat-file failed"),
+            ("cat-file", "sys.exit(0)", "git cat-file "),
+            ("cat-file", out % (first + " + b' missing\\n'"), "git cat-file did not give object"),
+            ("cat-file", other, "git cat-file did not give object"),
+            ("cat-file", out % (first + " + b' blob 500\\nshort'"), "git cat-file gave only a part of object"),
+        )
+        self.assertHistory(0, "nothing found", env=self.with_git("nothing", "pass"))
+        for command, body, message in cases:
+            with self.subTest(command=command, message=message):
+                output = self.assertHistory(2, "secret_scan: cannot run: " + message, env=self.with_git(command, body))
+                self.assertEqual(output.count("\n"), 1, output)
+
+    def lists(self, allow=(), history=()):
+        self.allow(None, raw=json.dumps({"allow": list(allow), "history": list(history)}))
+        self.commit("Allow")
+
+    def test_an_entry_of_either_list_lets_its_value_through_in_the_history(self):
+        first, second = value(SUBTYPES[0], seed=1), value(SUBTYPES[0], seed=2)
+        self.write({"old/a.txt": first + "\n", "b.txt": second + "\n"})
+        self.commit("Add")
+        self.git("rm", "-q", "b.txt")
+        self.git("mv", "old", "new")
+        entry = {"file": "new/a.txt", "kind": "github-token", "sha256": sha(first), "reason": "A revoked token"}
+        # The value of allow stands in the history under another path too, and in another object.
+        self.git("rm", "-q", "--cached", "new/a.txt")
+        self.write({"new/a.txt": "Longer now: %s\n" % first})
+        self.lists([entry])
+        output = self.assertHistory(1, "sha256 %s\n" % sha(second), "FAIL: 1 finding(s) and 0 stale entries")
+        self.assertNotIn(sha(first), output)
+        self.lists([entry], [{"kind": "github-token", "sha256": sha(second), "reason": "Removed and revoked"}])
+        self.assertHistory(0, "nothing found, 2 allowed by .secret-scan-allow.json")
+        self.assertScan(0, "nothing found, 1 allowed by .secret-scan-allow.json")
+
+    def test_an_entry_of_history_matches_one_kind_and_does_not_let_a_value_of_the_tree_through(self):
+        each = value(SUBTYPES[0])
+        self.write({"a.txt": each + "\n"})
+        self.lists(history=[{"kind": "github-token", "sha256": sha(each), "reason": "Removed, it says"}])
+        self.assertHistory(0, "1 allowed")
+        self.assertScan(1, "secret_scan: a.txt:1: github-token", "1 finding(s) and 0 stale entries")
+        self.lists(history=[{"kind": "openai-key", "sha256": sha(each), "reason": "Wrong kind"}])
+        self.assertHistory(1, "1 finding(s) and 1 stale entry in")
+
+    def test_an_entry_that_matches_nothing_fails_only_the_scan_that_uses_it(self):
+        self.lists(history=[{"kind": "github-token", "sha256": "a" * 64, "reason": "Never there"}])
+        self.assertHistory(1, "secret_scan: .secret-scan-allow.json: the history entry for github-token, sha256 %s, matches nothing "
+                           "in the history. Remove it" % ("a" * 64), "0 finding(s) and 1 stale entry in")
+        self.assertScan(0, "nothing found")
+        self.lists([{"file": "README.md", "kind": "github-token", "sha256": "a" * 64, "reason": "Never there"}])
+        self.assertHistory(0, "nothing found")
+        self.assertScan(1, "0 finding(s) and 1 stale entry in")
+
+    def test_a_malformed_list_cannot_run_in_either_mode(self):
+        good = {"kind": "github-token", "sha256": "a" * 64, "reason": "Removed and revoked"}
+        cases = {
+            "an unknown field": {"allow": [], "history": [dict(good, file="README.md")]},
+            "a missing field": {"allow": [], "history": [{"kind": "github-token", "sha256": "a" * 64}]},
+            "an entry twice": {"allow": [], "history": [good, dict(good, reason="Again")]},
+            "an unknown kind": {"allow": [], "history": [dict(good, kind="password")]},
+            "a sha256 too short": {"allow": [], "history": [dict(good, sha256="a" * 63)]},
+            "an empty reason": {"allow": [], "history": [dict(good, reason="")]},
+            "a field not text": {"allow": [], "history": [dict(good, sha256=1)]},
+            "history not a list": {"allow": [], "history": good},
+            "no allow": {"history": [good]},
+            "a malformed entry of allow": {"allow": [good], "history": []},
+        }
+        for name, data in cases.items():
+            with self.subTest(case=name):
+                self.allow(None, raw=json.dumps(data))
+                self.assertScan(2, "secret_scan: cannot run: .secret-scan-allow.json")
+                self.assertHistory(2, "secret_scan: cannot run: .secret-scan-allow.json")
+
+
+class Names(Repo):
+    """How a path is printed: a name can hold a value, and a line that a runner reads as a command (#335)."""
+
+    def test_a_path_that_may_not_be_printed_is_named_by_its_sha256_in_every_mode(self):
+        each, other = value(SUBTYPES[0], seed=1), value(SUBTYPES[0], seed=2)
+        for name in (each, "docs/%s.txt" % each, "a\n::error::text", "a ##[error]text", "a\rb", "caf\u00e9.txt", "a\tb", "\x1b[1m"):
+            with self.subTest(name=ascii(name)):
+                self.setUp()
+                self.write({name: other + "\n"})
+                tree = self.assertScan(1, "secret_scan: the path with sha256 %s:1: github-token, sha256 %s\n" % (sha(name), sha(other)))
+                self.git("commit", "-q", "-m", "Add")
+                history = self.assertHistory(1, "secret_scan: blob ")
+                os.remove(os.path.join(self.repo, *name.split("/")))
+                gone = self.assertScan(2, "secret_scan: cannot run: the path with sha256 %s is tracked" % sha(name))
+                for output in (tree, history, gone):
+                    for text in (name, each, "::", "##["):
+                        self.assertNotIn(text, output)
+                    for line in output.splitlines():
+                        self.assertTrue(line.startswith("secret_scan: "), line)
+
+    def test_no_error_quotes_the_allow_list_or_its_path(self):
+        each = value(SUBTYPES[0])
+        root = os.path.join(self.scratch, each)
+        os.mkdir(root)
+        self.git("init", "-q", directory=root)
+        path = os.path.join(root, ".secret-scan-allow.json")
+        entry = {"file": "README.md", "kind": "github-token", "sha256": "a" * 64, "reason": "Gone since"}
+        for text in (each, "##[error]x", "\n::error::x"):
+            # A key between two colons is refused as the name of a picture, and a | is refused anywhere.
+            reason = ":%s:" % text if text == each else text + "|"
+            for name, data in {
+                "a field twice": '{"allow": [], %s: 1, %s: 2}' % ((json.dumps(text),) * 2),
+                "a field it does not know": json.dumps({"allow": [], text: 1}),
+                "an entry's field it does not know": json.dumps({"allow": [dict(entry, **{text: "x"})]}),
+                "a reason": json.dumps({"allow": [dict(entry, reason=reason)]}),
+                "a file": json.dumps({"allow": [dict(entry, file="../" + text)]}),
+                "a kind": json.dumps({"allow": [dict(entry, kind=text)]}),
+                "a sha256": json.dumps({"allow": [dict(entry, sha256=text)]}),
+                "a history reason": json.dumps({"allow": [], "history": [{"kind": "github-token", "sha256": "a" * 64,
+                                                                           "reason": reason}]}),
+                "not JSON": text,
+                "a link to nothing": None,
+            }.items():
+                with self.subTest(case=name, text=ascii(text)):
+                    if os.path.lexists(path):
+                        os.remove(path)
+                    if data is None:
+                        os.symlink(os.path.join(root, "none"), path)
+                    else:
+                        with open(path, "w", encoding="utf-8") as handle:
+                            handle.write(data)
+                    for flags in ((), ("--history",)):
+                        output = self.assertScan(2, "secret_scan: cannot run: .secret-scan-allow.json", root=root, flags=flags)
+                        for hidden in (each, "##[", "::"):
+                            self.assertNotIn(hidden, output)
+                        self.assertEqual(output.count("\n"), 1, output)
+
+    def test_a_path_in_printable_ascii_is_printed_as_it_stands(self):
+        self.write({"docs/a b (1) [x]#.txt": value(SUBTYPES[0]) + "\n"})
+        self.assertScan(1, "secret_scan: docs/a b (1) [x]#.txt:1: github-token")
+
+    def test_the_file_of_a_stale_entry_and_the_root_follow_the_same_rule(self):
+        each = value(SUBTYPES[0])
+        self.allow([{"file": "docs/" + each, "kind": "github-token", "sha256": "a" * 64, "reason": "Gone since"}])
+        self.assertNotIn(each, self.assertScan(1, "the entry for the path with sha256 %s, github-token" % sha("docs/" + each)))
+        root = os.path.join(self.scratch, each)
+        self.assertNotIn(each, self.assertScan(2, "cannot run: the path with sha256 %s is not a directory" % sha(root), root=root))
+        os.mkdir(root)
+        self.assertNotIn(each, self.assertScan(2, "is not in a git work tree", root=root))
 
 
 class ThisRepo(unittest.TestCase):

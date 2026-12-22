@@ -1,6 +1,6 @@
 # Maintenance checks
 
-The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `form_age.py`, `start_rules.py` and `review_brief.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stay in [checks/](../checks/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model). They use Python's standard library only, and CI runs them on Python 3.9 and the newest Python 3.
+The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `scan_posts.py`, `nightly_run.py`, `form_age.py`, `start_rules.py` and `review_brief.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stay in [checks/](../checks/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model). They use Python's standard library only, and CI runs them on Python 3.9 and the newest Python 3.
 
 ## from_base.py
 
@@ -139,6 +139,40 @@ The watch updates only an open issue that it opened itself, as `github-actions[b
 - A name or a directory of a source upstream that has a capital or an `_` cannot be watched as it stands. The name is ours to choose; the directory is not.
 - The limit of 65536 is the one GitHub's answer to a body that is too long states. It is not in the REST reference.
 
+## scan_posts.py
+
+```sh
+GITHUB_REPOSITORY=owner/repo python3 maintain/scan_posts.py
+```
+
+The part of the nightly scan of `ratchet.no-secrets` that reads what is not in git (#335). [nightly-scan.yml](../.github/workflows/nightly-scan.yml) runs it once a day and by hand, after `secret_scan.py` on the tree and on the history with the head of every pull request. Each of the three runs whatever the ones before it did, and the run is red when one of them, or the fetch of those heads, fails.
+
+**What it claims.** It reads the title and body of every issue and pull request, open and closed, the body of every comment on them, and the body of every comment in a diff, and exits 1 on a value of a kind that [secret_scan.py](../checks/README.md#secret_scanpy) knows. It names a link, the field, the kind and the sha256, never the value. It has no exceptions: the text is edited instead. It exits 2 when a page fails, an answer or a record has a form it does not know, or a list goes on after 100 pages. A body that is null is empty.
+
+**Against which threat.** Mistakes: a key or a token pasted into an issue, a pull request or a comment.
+
+**Nothing from an answer is printed.** A link is built from the repository's name and checked numbers. An error gives the kind of the request and the status. The transport is that of [watch_sources.py](#watch_sourcespy), with a list of request paths of its own. No request writes.
+
+**What it does not claim.** It does not read the edit history of a text, the body of a review, a comment on a commit, a discussion, the logs of Actions, what a release holds, the wiki or a fork.
+
+The cases are in [test_scan_posts.py](../checks/test_scan_posts.py), against a fake of the API.
+
+## nightly_run.py
+
+```sh
+GITHUB_REPOSITORY=owner/repo python3 maintain/nightly_run.py
+```
+
+A scheduled job that stops gives no red run of its own. So the job `nightly` of [watch-sources.yml](../.github/workflows/watch-sources.yml), five hours after the scan is due, asks the API for the newest run of `nightly-scan.yml` on `main` that the schedule started.
+
+**What it claims.** It exits 1 when that run was created before the scan's time today, in UTC, is not completed or is not a success, when there is none, and when the API fails or gives an answer of a form it does not know. A run started by hand never counts. A failed run that is run again and passes does.
+
+**Against which threat.** Drift: a schedule that stops, or a red night that nobody sees.
+
+**What it does not claim.** When GitHub stops both schedules, nothing here is red. Run between midnight and the scan's time, it is red, since today's run is not there yet.
+
+The cases are in [test_nightly_run.py](../checks/test_nightly_run.py), which also holds both workflows to the form that was reviewed.
+
 ## generate.py
 
 ```sh
@@ -261,7 +295,7 @@ This one checks no rule. It is the report for criterion 1 of [D-2026-11-19-one-p
 
 1. **`ratchet.json`**: the fields at the top and the fields that at least one rule holds, read with `upgrade.load_older` and compared with `upgrade.form_changes`, as [upgrade.py](../checks/README.md#upgradepy) tells an adopter of a change of form. `load_older` reads as strictly as this version's own file and refuses a field it does not know, so a top field added or missing at a counted tag does not read.
 2. **`register.json` and `templates/register.json`**: the field paths they use, at the top, in a row of `adopted`, copied or by reference, in its `translation`, and in a row of `own`. The two files are each read with `registry.parse_json`, which refuses a field twice, a byte order mark, NaN and Infinity, and the form at a tag is the union of the two. The registers under `fixtures/` are not read: the failing ones hold faults on purpose.
-3. **The changelog's own record**: the entries of the two newer tags, as `CHANGELOG.md` at the newest tag holds them, have no line that is exactly `Changes of form:`, the line under which AGENTS.md ("How to write the changelog", point 3) lists every change of form. The entry of the oldest tag may: it is the change that started the count.
+3. **The changelog's own record**: the entries of the two newer tags, as `CHANGELOG.md` at the newest tag holds them, have no line that is exactly `Changes of form:`, the line under which MAINTAINING.md ("How to write the changelog", point 3) lists every change of form. The entry of the oldest tag may: it is the change that started the count.
 
 The date of a tag is the date in its heading, `## X.Y (YYYY-MM-DD)`, in `CHANGELOG.md` at the newest tag, as [released_text.py](#released_textpy) holds released entries to their tags. Every release from `v0.16` on up to the newest that this changelog dates must have its tag in ROOT, and git must list the tags without a warning, so that a tag not fetched, or one whose ref git cannot read and leaves out, never makes the two tags around it look like neighbours. It says:
 

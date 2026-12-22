@@ -25,3 +25,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 maintain/watch_sources.py --data sources.json
+
+  # The nightly secret scan's scheduled run of today is there and passed: see maintain/README.md, "nightly_run.py".
+  nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tell when today's nightly secret scan is missing or did not pass
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 maintain/nightly_run.py

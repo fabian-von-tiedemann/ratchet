@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22 (unreleased)
+
+In short: `secret_scan.py` can also read the whole history, where a key that was removed, or that stands only in a commit message, is still found. No rule changes, and no register changes form.
+
+### Added
+
+- `secret_scan.py --history` finds a key or token in every commit, file version and annotated tag that a ref reaches, and `.secret-scan-allow.json` takes an optional list `history` for values revoked and removed (`ratchet.no-secrets`, [#343](https://github.com/fabian-von-tiedemann/ratchet/pull/343)).
+
+<!-- generated:count -->
+Ratchet 0.22, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
+<!-- /generated -->
+
 ## 0.21 (2026-12-14)
 
 In short: six experimental rules change, from real use. Sending something outside the project now waits for the owner, and a two-person approval needs a test that refuses self-approval. No form changes. To upgrade, paste the entries `upgrade.py` prints, and in adopt mode copy `run_pinned.py` again. Adopting `ratchet.review-by-risk`? List the kinds of finding that block a merge.

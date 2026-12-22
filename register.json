@@ -1,6 +1,6 @@
 {
   "project": "Ratchet",
-  "ratchet_version": "0.21",
+  "ratchet_version": "0.22",
   "instructions": "AGENTS.md",
   "adopted": [
     {
@@ -69,7 +69,7 @@
       "ratchet": "Check: a secret scan in every PR and every night. An exception to the scan is added only in a reviewed PR, with the reason",
       "source": "",
       "status": "text only for now",
-      "where": "Not built. `checks/secret_scan.py` runs on every pull request: the job `base` runs the base's copy on every file of the merge, and the job `own` runs it through `checks/test_secret_scan.py`. No run every night is built. It becomes built when one is, the second pull request of the secret scan in HANDOVER.md"
+      "where": "Not built. `checks/secret_scan.py` runs on every pull request: the job `base` runs the base's copy on every file of the merge, and the job `own` runs it through `checks/test_secret_scan.py`. `.github/workflows/nightly-scan.yml` runs it every night on the tree and the history, with `maintain/scan_posts.py` on the text of issues and pull requests, and `maintain/nightly_run.py` is red when the day's run is missing or did not pass. It becomes built when a scheduled run on `main` has posted its result and the scan has failed on a seeded finding in the required path"
     },
     {
       "key": "ratchet.material-not-instructions",

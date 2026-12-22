@@ -1,0 +1,44 @@
+name: nightly-scan
+
+# The nightly secret scan of ratchet.no-secrets (#335): the tree, the history with the head of every pull request, and
+# the text of issues, pull requests and comments. The run is its own post. The job nightly in watch-sources.yml, some
+# hours later, is red when the day's scheduled run is missing or did not pass. See maintain/README.md, "nightly_run.py".
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: nightly-scan
+  cancel-in-progress: false
+
+jobs:
+  # Each step after the checkout runs whatever the ones before it did, and one that fails makes the job red.
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tree holds no key or token
+        if: always()
+        run: python3 checks/secret_scan.py
+      - name: Fetch the head of every pull request
+        if: always()
+        run: git fetch --quiet origin "+refs/pull/*/head:refs/pull/*/head"
+      - name: The history holds no key or token
+        if: always()
+        run: python3 checks/secret_scan.py --history
+      - name: The text of issues, pull requests and comments holds no key or token
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 maintain/scan_posts.py
