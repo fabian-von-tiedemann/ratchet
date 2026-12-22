@@ -34,8 +34,9 @@ SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
 FILE = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
 # The variables that name a repository from outside, as a git hook sets them. The scan reads ROOT, and only ROOT.
 LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
-# What git is told besides: an object is read as it is stored, not as refs/replace/ shows it, and none is fetched.
-AS_STORED = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1"}
+# What git is told besides: an object is read as it is stored, not as refs/replace/ or .git/info/grafts shows it, and none
+# is fetched.
+AS_STORED = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull, "GIT_NO_LAZY_FETCH": "1"}
 GITLINK = b"160000"
 LINK = b"120000"
 OBJECT_ID = re.compile(br"[0-9a-f]{40}(?:[0-9a-f]{24})?")
@@ -179,14 +180,17 @@ def found(data):
 
 def read_allow(top):
     """([(file, kind, sha256)], [(kind, sha256)]): the entries of allow, for a file of the tree, and of history, for a
-    value that only the history holds, each in its order. An absent list is empty."""
+    value that only the history holds, each in its order. An absent list is empty. No error quotes the file or its path:
+    either can hold a value, or a line that a runner reads as a command."""
     path = os.path.join(top, ALLOW)
     if not os.path.lexists(path):
         return [], []
     try:
         data = registry.load_json(path)
     except registry.RegistryError as error:
-        raise ScanError("%s: %s" % (ALLOW, error))
+        raise ScanError("%s: not a valid data file: it %s" % (ALLOW, (
+            "is not valid UTF-8" if isinstance(error.__context__, UnicodeDecodeError)
+            else "must be a regular file that holds strict JSON, with no field twice")))
     if not isinstance(data, dict) or sorted(data) not in (["allow"], ["allow", "history"]) \
             or not all(isinstance(entries, list) for entries in data.values()):
         raise ScanError('%s must be an object with the field "allow", a list, and no other but "history", a list' % ALLOW)
@@ -209,9 +213,8 @@ def read_entries(entries, name, fields):
             raise ScanError("%s: kind must be one of %s" % (where, ", ".join(NAMES)))
         if not SHA256.match(entry["sha256"]):
             raise ScanError("%s: sha256 must be 64 lowercase hex digits" % where)
-        problem = registry.text_problem(entry["reason"])
-        if problem or not registry.WORD.search(entry["reason"]):
-            raise ScanError("%s: reason %s" % (where, problem or "must say why, in words"))
+        if registry.text_problem(entry["reason"]) or not registry.WORD.search(entry["reason"]):
+            raise ScanError("%s: reason must say why, in words, on one line of the characters listed in checks/README.md" % where)
         key = tuple(entry[field] for field in fields if field != "reason")
         if key in keys:
             raise ScanError("%s names the same %s as an entry before it" % (where, " and ".join(fields[:-1])))

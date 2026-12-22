@@ -468,6 +468,19 @@ class History(Repo):
         self.git("replace", blob, self.git("rev-parse", "HEAD:b.txt"))
         self.assertHistory(1, "secret_scan: blob %s: github-token" % blob)
 
+    def test_a_commit_that_a_graft_hides_is_read(self):
+        each = value(SUBTYPES[0])
+        self.write({"key.txt": each + "\n"})
+        self.commit("Add")
+        blob = self.git("rev-parse", "HEAD:key.txt")
+        self.git("rm", "-q", "key.txt")
+        head = self.commit("Remove")
+        os.makedirs(os.path.join(self.repo, ".git", "info"), exist_ok=True)
+        with open(os.path.join(self.repo, ".git", "info", "grafts"), "w") as handle:
+            handle.write(head + "\n")
+        self.assertEqual(self.git("rev-list", "--count", "HEAD"), "1")
+        self.assertHistory(1, "secret_scan: blob %s: github-token" % blob)
+
     def test_a_shallow_clone_and_a_repo_with_no_commit_cannot_run(self):
         self.commit("Two")
         shallow, empty = os.path.join(self.scratch, "shallow"), os.path.join(self.scratch, "empty")
@@ -602,6 +615,43 @@ class Names(Repo):
                         self.assertNotIn(text, output)
                     for line in output.splitlines():
                         self.assertTrue(line.startswith("secret_scan: "), line)
+
+    def test_no_error_quotes_the_allow_list_or_its_path(self):
+        each = value(SUBTYPES[0])
+        root = os.path.join(self.scratch, each)
+        os.mkdir(root)
+        self.git("init", "-q", directory=root)
+        path = os.path.join(root, ".secret-scan-allow.json")
+        entry = {"file": "README.md", "kind": "github-token", "sha256": "a" * 64, "reason": "Gone since"}
+        for text in (each, "##[error]x", "\n::error::x"):
+            # A key between two colons is refused as the name of a picture, and a | is refused anywhere.
+            reason = ":%s:" % text if text == each else text + "|"
+            for name, data in {
+                "a field twice": '{"allow": [], %s: 1, %s: 2}' % ((json.dumps(text),) * 2),
+                "a field it does not know": json.dumps({"allow": [], text: 1}),
+                "an entry's field it does not know": json.dumps({"allow": [dict(entry, **{text: "x"})]}),
+                "a reason": json.dumps({"allow": [dict(entry, reason=reason)]}),
+                "a file": json.dumps({"allow": [dict(entry, file="../" + text)]}),
+                "a kind": json.dumps({"allow": [dict(entry, kind=text)]}),
+                "a sha256": json.dumps({"allow": [dict(entry, sha256=text)]}),
+                "a history reason": json.dumps({"allow": [], "history": [{"kind": "github-token", "sha256": "a" * 64,
+                                                                           "reason": reason}]}),
+                "not JSON": text,
+                "a link to nothing": None,
+            }.items():
+                with self.subTest(case=name, text=ascii(text)):
+                    if os.path.lexists(path):
+                        os.remove(path)
+                    if data is None:
+                        os.symlink(os.path.join(root, "none"), path)
+                    else:
+                        with open(path, "w", encoding="utf-8") as handle:
+                            handle.write(data)
+                    for flags in ((), ("--history",)):
+                        output = self.assertScan(2, "secret_scan: cannot run: .secret-scan-allow.json", root=root, flags=flags)
+                        for hidden in (each, "##[", "::"):
+                            self.assertNotIn(hidden, output)
+                        self.assertEqual(output.count("\n"), 1, output)
 
     def test_a_path_in_printable_ascii_is_printed_as_it_stands(self):
         self.write({"docs/a b (1) [x]#.txt": value(SUBTYPES[0]) + "\n"})
