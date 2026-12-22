@@ -1564,7 +1564,9 @@ class GeneratedText(RepoCopy, unittest.TestCase):
         # generator refuses the tree, which holds a link, before it reads anything.
         outside = scratch(self)
         with open(os.path.join(self.copy, "AGENTS.md"), "rb") as handle:
-            before = handle.read().replace(b"| ratchet.no-secrets | text only for now |", b"| ratchet.no-secrets | built |")
+            clean = handle.read()
+        before = clean.replace(b"`ratchet.no-secrets`, ", b"")
+        self.assertNotEqual(before, clean, "a write would have something to change")
         with open(os.path.join(outside, "AGENTS.md"), "wb") as handle:
             handle.write(before)
         os.symlink(outside, os.path.join(self.copy, "link"))
