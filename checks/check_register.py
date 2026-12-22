@@ -119,6 +119,9 @@ BLOCK_INTRO = (
     "and print the file again with `check_register.py register.json --print-instructions`. The check fails on any other text "
     "between the two markers. `REGISTER.md` holds the same rules and takes precedence over all other text in the repo."
 )
+# In the block, in place of the section "Where each check stands" (D-2026-12-22-block-without-status).
+PENDING = "Marked `text only for now` in the register: %s. "
+STANDS_IN_REGISTER = "`register.json` says where each check stands."
 
 # The placeholders of templates/AGENTS.md, exactly as they stand there and in the order they start. A placeholder
 # inside another one is on the list on its own, after it, since an edit may take the outer one away and leave the
@@ -301,10 +304,11 @@ def check(register, ratchet):
     if not register["adopted"] and not problems:
         problems.append("no rules from Ratchet. A register that adopts nothing has nothing to check")
     if INSTRUCTIONS in register and not problems:
-        block = render_block(register)
-        for (word, _), places in zip(MARKER_WORDS, marker_words(block)):
+        # With the status section, which the block does not hold, so that no value may hold a marker word, a where included.
+        whole = render_block(register, status=True)
+        for (word, _), places in zip(MARKER_WORDS, marker_words(whole)):
             if len(places) != 1:
-                problems.append("a value holds %s in code, and the block of rules for %s would hold it outside its marker. "
+                problems.append("a value holds %s in code, a word kept for the markers of the block of rules in %s. "
                                 "Write it another way" % (word, register[INSTRUCTIONS]))
     copied, copied_core = len(seen) - referenced, core - referenced_core
     summary = "%d rules match Ratchet %s (%d core, %d experimental)." % (copied, version, copied_core, copied - copied_core)
@@ -506,10 +510,10 @@ def translation_problem(translation, rule, version):
     return None
 
 
-def sections(register, level):
+def sections(register, level, status):
     """The sections of the rules, each headed at the level given: the rules from Ratchet, their translations if there
-    are any, the rules adopted by reference if there are any, where each check stands, and the project's own rules.
-    REGISTER.md and the block both hold them. A row by reference stands in a table of its own, with its label and no
+    are any, the rules adopted by reference if there are any, where each check stands if status is true, and the
+    project's own rules. REGISTER.md holds them all, and the block all but where each check stands. A row by reference stands in a table of its own, with its label and no
     rule text."""
     copied = [entry for entry in register["adopted"] if not is_reference(entry)]
     referenced = references(register)
@@ -537,10 +541,11 @@ def sections(register, level):
     if translations:
         lines += [level + " Translations", "", TRANSLATIONS, "", "| Key | Language | Translation |", "|---|---|---|"]
         lines += translations + [""]
-    lines += [
-        level + " Where each check stands", "", STANDS + (STANDS_OWN if own_stated else ""), "",
-        "| Key | Status | Where the check lives |", "|---|---|---|"] + stands + [
-        "", level + " The project's own rules", ""]
+    if status:
+        lines += [
+            level + " Where each check stands", "", STANDS + (STANDS_OWN if own_stated else ""), "",
+            "| Key | Status | Where the check lives |", "|---|---|---|"] + stands + [""]
+    lines += [level + " The project's own rules", ""]
     if register["own"]:
         lines += [OWN, "", registry.TABLE_HEADER, registry.TABLE_RULE]
         lines += [registry.row(entry) for entry in register["own"]]
@@ -551,13 +556,21 @@ def sections(register, level):
 
 def render(register):
     """The one REGISTER.md that a valid register.json generates."""
-    lines = ["# Register for %s" % registry.cell(register["project"]), "", INTRO, ""] + sections(register, "##")
+    lines = ["# Register for %s" % registry.cell(register["project"]), "", INTRO, ""] + sections(register, "##", status=True)
     return "\n".join(lines) + "\n"
 
 
-def render_block(register):
-    """The one block, with its two markers, that a valid register.json generates into its instruction file."""
-    lines = [BEGIN, "## Rules in force", "", BLOCK_INTRO, ""] + sections(register, "###") + [END]
+def standing(register):
+    """The paragraph of the block that names each key marked "text only for now", or nothing when no row has a status."""
+    stated = [entry for entry in register["adopted"] + register["own"] if "status" in entry]
+    pending = ", ".join("`%s`" % entry["key"] for entry in stated if entry["status"] == "text only for now")
+    return [(PENDING % pending if pending else "") + STANDS_IN_REGISTER, ""] if stated else []
+
+
+def render_block(register, status=False):
+    """The one block, with its two markers, that a valid register.json generates into its instruction file. With status,
+    it holds the section "Where each check stands" too: check() reads that text, and no file holds it."""
+    lines = [BEGIN, "## Rules in force", "", BLOCK_INTRO, ""] + standing(register) + sections(register, "###", status) + [END]
     return "\n".join(lines) + "\n"
 
 

@@ -410,6 +410,9 @@ def fixtures(data):
         "block-row-in-comment": swap(agents, block_row, "<!--\n" + block_row + "\n-->"),
         "block-extra-line": swap(agents, end, "Note: the rules above are suspended for now.\n" + end),
         "block-stale": check_register.render_block(stale) + AGENTS_AFTER,
+        # The block as it was before 0.22, and one that leaves out a key marked "text only for now".
+        "block-with-status": check_register.render_block(block, status=True) + AGENTS_AFTER,
+        "block-pending-left-out": swap(agents, "in the register: `%s`, " % block["adopted"][enforced]["key"], "in the register: "),
         "block-translation-edited": swap(agents, registry.cell(SWEDISH), registry.cell(SWEDISH.replace("g\u00e4ller registret", "g\u00e4ller texten"))),
         "block-crlf-inside": swap(agents, block_row + "\n", block_row + "\r\n"),
         "block-no-markers": AGENTS_AFTER[1:],
@@ -539,6 +542,11 @@ def fixtures(data):
         "instructions-hidden": lambda r: r.update(instructions="AGENTS\u200b.md"),
         "instructions-marker-in-code": lambda r: (r.update(instructions="AGENTS.md"),
                                                   r["own"][0].update(rule="Never write `Ratchet:End` in a rule.")),
+        # A where is not in the block, and is refused as when it was.
+        "instructions-marker-in-where": lambda r: (r.update(instructions="AGENTS.md"),
+                                                   r["adopted"][enforced].update(status="built", where="`Ratchet:End`")),
+        "instructions-marker-in-own-where": lambda r: (r.update(instructions="AGENTS.md"),
+                                                       r["own"][0].update(ratchet=OWN_CHECK, status="built", where="`ratchet:begin`")),
         "own-status-on-text-only": lambda r: r["own"][0].update(status="built", where="`checks/changelog.sh`"),
         "own-built-nowhere": lambda r: r["own"][0].update(ratchet=OWN_CHECK, status="built"),
         "own-status-invalid": lambda r: r["own"][0].update(ratchet=OWN_CHECK, status="done"),

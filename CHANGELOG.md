@@ -2,11 +2,15 @@
 
 ## 0.22 (unreleased)
 
-In short: `secret_scan.py` can also read the whole history, where a key that was removed, or that stands only in a commit message, is still found. No rule changes, and no register changes form.
+In short: the block of rules in your instruction file gets shorter: where each check stands is now in `REGISTER.md` and `register.json` alone. Print the block again when you upgrade, as before. `secret_scan.py` can also read the whole history. No rule changes, and no register changes form.
 
 ### Added
 
 - `secret_scan.py --history` finds a key or token in every commit, file version and annotated tag that a ref reaches, and `.secret-scan-allow.json` takes an optional list `history` for values revoked and removed (`ratchet.no-secrets`, [#343](https://github.com/fabian-von-tiedemann/ratchet/pull/343)).
+
+### Changed
+
+- The block that `check_register.py` generates leaves out "Where each check stands", which every session loaded, and names the rules marked `text only for now` in one line ([#347](https://github.com/fabian-von-tiedemann/ratchet/pull/347)).
 
 <!-- generated:count -->
 Ratchet 0.22, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.

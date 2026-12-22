@@ -172,7 +172,9 @@ FAILING_DATA = {
     "instructions-not-markdown": INSTRUCTIONS,
     "instructions-not-text": INSTRUCTIONS,
     "instructions-hidden": INSTRUCTIONS,
-    "instructions-marker-in-code": "a value holds ratchet:end in code, and the block of rules for AGENTS.md would hold it outside",
+    "instructions-marker-in-code": "a value holds ratchet:end in code, a word kept for the markers of the block of rules in AGENTS.md",
+    "instructions-marker-in-where": "a value holds ratchet:end in code, a word kept for the markers of the block of rules in AGENTS.md",
+    "instructions-marker-in-own-where": "a value holds ratchet:begin in code, a word kept for the markers of the block of rules in AGENTS.md",
     # An adopted rule may carry a translation, bound to the English rule by its sha256 (#77).
     "translation-wrong-hash": "ratchet.register-on-top: the translation is bound to sha256 ",
     "translation-hash-form": "ratchet.register-on-top: translation sha256 must be 64 characters 0 to 9 and a to f",
@@ -259,6 +261,8 @@ FAILING_BLOCK = {
     "block-row-in-comment": BLOCK_NOT_GENERATED,
     "block-extra-line": BLOCK_NOT_GENERATED,
     "block-stale": BLOCK_NOT_GENERATED,
+    "block-with-status": BLOCK_NOT_GENERATED,
+    "block-pending-left-out": BLOCK_NOT_GENERATED,
     "block-translation-edited": BLOCK_NOT_GENERATED,
     "block-crlf-inside": BLOCK_NOT_GENERATED,
     "block-no-markers": "AGENTS.md: holds no generated block, and register.json names it in instructions",
@@ -676,7 +680,38 @@ class RegisterBlock(FixtureTest):
                 self.assertIn("FAIL: 1 problem(s)", output, "a fixture carries exactly one fault")
                 self.assertNotIn("Traceback", output)
 
-    def test_the_block_shows_the_translation_the_english_rule_and_where_each_check_stands(self):
+    def test_the_block_names_the_rules_marked_text_only_for_now_and_leaves_out_where_each_check_stands(self):
+        # D-2026-12-22-block-without-status. REGISTER.md holds the section as before.
+        block = self.fixture_text("register/block-clean/AGENTS.md").split("<!-- ratchet:end -->\n")[0]
+        register = json.loads(self.fixture_text("register/block-clean/register.json"))
+        pending = [entry["key"] for entry in register["adopted"] + register["own"] if entry.get("status") == "text only for now"]
+        self.assertGreater(len(pending), 1)
+        self.assertIn("\n\nMarked `text only for now` in the register: %s. `register.json` says where each check stands.\n\n### "
+                      % ", ".join("`%s`" % key for key in pending), block)
+        for text in ("Where each check stands", "| Key | Status |", "`checks/changelog.sh` |"):
+            self.assertNotIn(text, block)
+            self.assertIn(text, self.fixture_text("register/block-clean/REGISTER.md"))
+
+    def test_the_line_on_checks_follows_the_status_of_every_row(self):
+        sys.path.insert(0, HERE)
+        import check_register
+        says = "`register.json` says where each check stands."
+        register = json.loads(self.fixture_text("register/block-clean/register.json"))
+        for entry in register["adopted"]:
+            if "status" in entry:
+                entry.update(status="built", where="`checks/run.sh`")
+        register["own"][0].update(status="text only for now")
+        self.assertIn("\n\nMarked `text only for now` in the register: `example.changelog`. %s\n\n" % says, check_register.render_block(register))
+        register["own"][0].update(status="built")
+        built = check_register.render_block(register)
+        self.assertIn("\n\n%s\n\n### " % says, built)
+        self.assertNotIn("Marked", built)
+        for entry in register["adopted"] + register["own"]:
+            entry.pop("status", None)
+            entry.pop("where", None)
+        self.assertNotIn(says, check_register.render_block(register))
+
+    def test_the_block_shows_the_translation_and_the_english_rule(self):
         text = self.fixture_text("register/block-clean/AGENTS.md")
         self.assertEqual(text.count("<!-- ratchet:begin -->\n"), 1)
         self.assertEqual(text.count("<!-- ratchet:end -->\n"), 1)
@@ -689,7 +724,7 @@ class RegisterBlock(FixtureTest):
             "Generated from `register.json` by Ratchet's `check_register.py`. Never edit this block by hand",
             registry.row(translated),
             "| %s | %s | %s |" % (translated["key"], translated["translation"]["language"], registry.cell(translated["translation"]["text"])),
-            "| example.changelog | built | `checks/changelog.sh` |",
+            registry.row(register["own"][0]),
         ):
             self.assertIn(line, block)
         self.assertIn("Varje regel", block, "Swedish letters stand as themselves")
@@ -1508,14 +1543,14 @@ class GeneratedText(RepoCopy, unittest.TestCase):
         code, output = run("check_register.py", os.path.join(self.copy, "register.json"))
         self.assertEqual(code, 0, output)
         self.assertIn("AGENTS.md: the block between the markers is what register.json generates", output)
-        self.edit("AGENTS.md", "| ratchet.no-secrets | text only for now |", "| ratchet.no-secrets | built |")
+        self.edit("AGENTS.md", "`ratchet.no-secrets`, ", "")
         code, output = run("check_register.py", os.path.join(self.copy, "register.json"))
         self.assertEqual(code, 1, output)
         self.assertIn("AGENTS.md: the block between the markers is not what register.json generates", output)
         self.assert_check_fails("AGENTS.md: generated text is out of date or was edited by hand")
 
     def test_generate_writes_the_block_of_this_repos_agents_md(self):
-        self.edit("AGENTS.md", "| ratchet.no-secrets | text only for now |", "| ratchet.no-secrets | built |")
+        self.edit("AGENTS.md", "`ratchet.no-secrets`, ", "")
         code, output = run("generate.py", root=self.copy)
         self.assertEqual(code, 0, output)
         self.assertIn("wrote AGENTS.md", output)

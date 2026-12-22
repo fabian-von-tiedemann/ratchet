@@ -3,6 +3,8 @@
 
 Generated from `register.json` by Ratchet's `check_register.py`. Never edit this block by hand: change `register.json` and print the file again with `check_register.py register.json --print-instructions`. The check fails on any other text between the two markers. `REGISTER.md` holds the same rules and takes precedence over all other text in the repo.
 
+Marked `text only for now` in the register: `ratchet.register-on-top`, `ratchet.protected-main`, `ratchet.decision-as-file`, `ratchet.owner-paths`, `ratchet.fresh-context`, `ratchet.root-cause`, `ratchet.no-secrets`, `ratchet.lesson-names-check`. `register.json` says where each check stands.
+
 ### Rules from Ratchet
 
 Ratchet version: 0.22. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
@@ -29,22 +31,6 @@ A translation is there for the people who read the rules in that language. The E
 | Key | Language | Translation |
 |---|---|---|
 | ratchet.register-on-top | sv | Varje regel som gäller står i en fil\, registret\, som går före all annan text i repot\. Där en text och registret skiljer sig åt\, gäller registret\. |
-
-### Where each check stands
-
-One row for each adopted rule whose ratchet starts with "Check:". The status is "built" or "text only for now". A built check says where it lives. Then one row for each of the project's own rules that has a status.
-
-| Key | Status | Where the check lives |
-|---|---|---|
-| ratchet.register-on-top | text only for now |  |
-| ratchet.protected-main | text only for now |  |
-| ratchet.decision-as-file | text only for now |  |
-| ratchet.owner-paths | text only for now |  |
-| ratchet.fresh-context | text only for now |  |
-| ratchet.root-cause | text only for now |  |
-| ratchet.no-secrets | text only for now |  |
-| ratchet.lesson-names-check | text only for now |  |
-| example.changelog | built | `checks/changelog.sh` |
 
 ### The project's own rules
 
