@@ -108,17 +108,21 @@ The register wins, then the decisions in force, then this file and the handbooks
 4. Run `python3 maintain/generate.py`. It rewrites the tables, the count, `templates/register.json`, `REGISTER.md`, the block at the start of this file and the registers under `checks/fixtures/register/`. It writes `REGISTER.md` and the block only when `register.json` matches `ratchet.json`, so step 3 comes first.
 5. Run the commands under "Before you say it is done".
 
+## How to write the changelog
+
+Read [the steps](MAINTAINING.md#how-to-write-the-changelog) before you change [CHANGELOG.md](CHANGELOG.md).
+
 ## How to release a version
 
 A release is a pull request of its own, merged only on the maintainer's word. It reads the first entry of the changelog once more as an adopter would, so that "In short" is true of the whole entry and no change stands twice. It replaces `(unreleased)` in the first heading of [CHANGELOG.md](CHANGELOG.md) with the date, records in the new version's entry of the changelog the steps and minutes to adopt Ratchet in an empty repo and to upgrade by one version (`ratchet.si-measure`, [D-2026-11-21-inventory-and-easy-upgrade](decisions/D-2026-11-21-inventory-and-easy-upgrade.md)), as a table, and moves the tag that the command in [README.md](README.md) fetches, and the version in the example map of [TRYING.md](TRYING.md), to the new version. Then run `python3 maintain/generate.py`, which writes the rest, among it the same command on the landing page, [docs/index.html](docs/index.html). `generate.py --check` fails until it has. The release workflow tags and releases the version when the pull request is merged. The control room proposes a release when a batch is ready, and a fix for a security fault is released at once. That is text only: no check counts releases.
 
-## Work that comes up seldom
+## How to change the values
 
-[MAINTAINING.md](MAINTAINING.md) holds the steps. Read its section before you start:
+Read [the steps](MAINTAINING.md#how-to-change-the-values) before you change [values.json](values.json).
 
-- [How to write the changelog](MAINTAINING.md#how-to-write-the-changelog)
-- [How to change the values](MAINTAINING.md#how-to-change-the-values)
-- [How to move a source's pin](MAINTAINING.md#how-to-move-a-sources-pin)
+## How to move a source's pin
+
+Read [the steps](MAINTAINING.md#how-to-move-a-sources-pin) before you change [sources.json](sources.json).
 
 ## How to change this repo's register
 
