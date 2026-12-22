@@ -16,10 +16,6 @@ The changelog is for people: someone who uses Ratchet and decides whether to upg
 
 Released entries stay as they were released. From 0.17 on, `generate.py --check` fails on an entry with no "In short", an "In short" over 60 words or a bullet over 40 (`repo.short-pages`). The rest of the form is text only.
 
-## How to release a version
-
-A release is a pull request of its own, merged only on the maintainer's word. It reads the first entry of the changelog once more as an adopter would, so that "In short" is true of the whole entry and no change stands twice. It replaces `(unreleased)` in the first heading of [CHANGELOG.md](CHANGELOG.md) with the date, records in the new version's entry of the changelog the steps and minutes to adopt Ratchet in an empty repo and to upgrade by one version (`ratchet.si-measure`, [D-2026-11-21-inventory-and-easy-upgrade](decisions/D-2026-11-21-inventory-and-easy-upgrade.md)), as a table, and moves the tag that the command in [README.md](README.md) fetches, and the version in the example map of [TRYING.md](TRYING.md), to the new version. Then run `python3 maintain/generate.py`, which writes the rest, among it the same command on the landing page, [docs/index.html](docs/index.html). `generate.py --check` fails until it has. The release workflow tags and releases the version when the pull request is merged. The control room proposes a release when a batch is ready, and a fix for a security fault is released at once. That is text only: no check counts releases.
-
 ## How to change the values
 
 The story, the four values and the lines around the principles stand in [values.json](values.json), and nowhere else. Edit it and run `python3 maintain/generate.py`, which writes them into [README.md](README.md) and [RATCHET.md](RATCHET.md), and the four values, in short form, into the landing page. They are text, not rules: no rule stands under a value, and a change to them is the maintainer's decision ([D-2026-11-23-values-and-principles](decisions/D-2026-11-23-values-and-principles.md)).
