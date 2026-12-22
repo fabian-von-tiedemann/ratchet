@@ -175,6 +175,36 @@
       "rules": [
         "repo.short-pages"
       ]
+    },
+    {
+      "id": "secret-scan-path-that-may-not-be-printed",
+      "file": "checks/secret_scan.py",
+      "find": "    if all(32 <= byte <= 126 for byte in path) and b\"##[\" not in path and not found(path):\n",
+      "replace": "    if all(32 <= byte <= 126 for byte in path) and b\"##[\" not in path:\n",
+      "tests": [
+        "test_secret_scan.Names.test_a_path_that_may_not_be_printed_is_named_by_its_sha256_in_every_mode"
+      ],
+      "why": "#335"
+    },
+    {
+      "id": "secret-scan-history-answer-cut-short",
+      "file": "checks/secret_scan.py",
+      "find": "                if len(data) != size + 1:\n",
+      "replace": "                if False:\n",
+      "tests": [
+        "test_secret_scan.History.test_a_git_process_that_fails_or_an_answer_cut_short_cannot_run"
+      ],
+      "why": "#335"
+    },
+    {
+      "id": "nightly-run-missed-night",
+      "file": "maintain/nightly_run.py",
+      "find": "    if at < now.replace(hour=STARTS[0], minute=STARTS[1], second=0, microsecond=0):\n",
+      "replace": "    if at < now - datetime.timedelta(hours=36):\n",
+      "tests": [
+        "test_nightly_run.Freshness.test_a_missed_night_is_red_that_day_and_green_after_the_next_good_one"
+      ],
+      "why": "#335"
     }
   ],
   "host_only": [

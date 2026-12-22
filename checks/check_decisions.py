@@ -254,7 +254,7 @@ def check(root, dir_name=None, excludes=()):
     for mode, name, path in entries:
         if under(name, dir_name) or any(under(name, exclude) for exclude in excludes):
             continue
-        shown = secret_scan.shown(path)
+        shown = path.decode("utf-8", "backslashreplace")
         if mode == secret_scan.GITLINK:
             notes.append("%s: a submodule, not read" % shown)
             continue

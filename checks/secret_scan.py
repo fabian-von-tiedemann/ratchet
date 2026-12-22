@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""A secret scan for ratchet.no-secrets: keys and tokens of a fixed list of kinds, in every file that git tracks.
+"""A secret scan for ratchet.no-secrets: keys and tokens of a fixed list of kinds, in every file that git tracks, or in
+the history.
 
     python3 checks/secret_scan.py [ROOT]
+    python3 checks/secret_scan.py --history [ROOT]
 
 See "secret_scan.py" in checks/README.md.
 """
@@ -26,13 +28,19 @@ import registry
 
 ALLOW = ".secret-scan-allow.json"
 ALLOW_FIELDS = ("file", "kind", "sha256", "reason")
+HISTORY_FIELDS = ("kind", "sha256", "reason")
 SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
 # A path in the allow list: parts of ASCII letters, digits, _, . and -, joined by /, none of them . or .. alone.
 FILE = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
 # The variables that name a repository from outside, as a git hook sets them. The scan reads ROOT, and only ROOT.
 LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+# What git is told besides: an object is read as it is stored, not as refs/replace/ shows it, and none is fetched.
+AS_STORED = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1"}
 GITLINK = b"160000"
 LINK = b"120000"
+OBJECT_ID = re.compile(br"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+# The line git cat-file --batch writes before an object: its id, its type and its size.
+OBJECT = re.compile(br"([0-9a-f]+) (blob|tree|commit|tag) ([0-9]+)\n")
 
 
 def token(prefix, body, alphabet):
@@ -69,16 +77,24 @@ class ScanError(Exception):
 
 
 def shown(path):
-    """A path as bytes, as text that can always be printed."""
-    return path.decode("utf-8", "backslashreplace")
+    """A path, as bytes or text, as it is printed. One that holds a value of a kind, a character outside printable ASCII
+    or ##[, which a runner of GitHub Actions reads as a command anywhere in a line, is named by its sha256."""
+    path = os.fsencode(path)
+    if all(32 <= byte <= 126 for byte in path) and b"##[" not in path and not found(path):
+        return path.decode("ascii")
+    return "the path with sha256 %s" % hashlib.sha256(path).hexdigest()
+
+
+def environment():
+    return dict({key: value for key, value in os.environ.items() if key not in LOCATION}, **AS_STORED)
 
 
 def git(root, *args):
-    env = {key: value for key, value in os.environ.items() if key not in LOCATION}
     try:
-        result = subprocess.run(["git", "-C", root] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        result = subprocess.run(["git", "-C", root] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                env=environment())
     except OSError as error:
-        raise ScanError("git could not run: %s" % error)
+        raise ScanError("git could not run: %s" % error.strerror)
     if result.returncode != 0:
         return None
     return result.stdout
@@ -87,13 +103,13 @@ def git(root, *args):
 def work_tree(root):
     """The real path of root, after checking that it is the top of a git work tree."""
     if not os.path.isdir(root):
-        raise ScanError("%s is not a directory" % root)
+        raise ScanError("%s is not a directory" % shown(root))
     top = git(root, "rev-parse", "--show-toplevel")
     if top is None or not top.strip():
-        raise ScanError("%s is not in a git work tree" % root)
+        raise ScanError("%s is not in a git work tree" % shown(root))
     top = top.rstrip(b"\n").decode("utf-8", "surrogateescape")
     if os.path.realpath(top) != os.path.realpath(root):
-        raise ScanError("%s is not the top of its git work tree, which is %s" % (root, top))
+        raise ScanError("%s is not the top of its git work tree, which is %s" % (shown(root), shown(top)))
     return os.path.realpath(root)
 
 
@@ -101,7 +117,7 @@ def tracked(top):
     """[(mode, path)] of every path that git tracks in top, as bytes, each once, in the index's order."""
     listed = git(top, "ls-files", "-s", "-z")
     if listed is None:
-        raise ScanError("git ls-files failed in %s" % top)
+        raise ScanError("git ls-files failed in %s" % shown(top))
     seen, entries = set(), []
     for record in listed.split(b"\0"):
         if not record:
@@ -162,24 +178,32 @@ def found(data):
 
 
 def read_allow(top):
-    """[(file, kind, sha256)] of the entries in the allow list, in its order. An absent list is empty."""
+    """([(file, kind, sha256)], [(kind, sha256)]): the entries of allow, for a file of the tree, and of history, for a
+    value that only the history holds, each in its order. An absent list is empty."""
     path = os.path.join(top, ALLOW)
     if not os.path.lexists(path):
-        return []
+        return [], []
     try:
         data = registry.load_json(path)
     except registry.RegistryError as error:
         raise ScanError("%s: %s" % (ALLOW, error))
-    if not isinstance(data, dict) or list(data) != ["allow"] or not isinstance(data["allow"], list):
-        raise ScanError('%s must be an object with one field, "allow", a list' % ALLOW)
-    entries = []
-    for number, entry in enumerate(data["allow"], 1):
-        where = "%s: entry %d" % (ALLOW, number)
-        if not isinstance(entry, dict) or sorted(entry) != sorted(ALLOW_FIELDS):
-            raise ScanError("%s must be an object with the fields %s, and no other" % (where, ", ".join(ALLOW_FIELDS)))
-        if not all(isinstance(entry[field], str) for field in ALLOW_FIELDS):
+    if not isinstance(data, dict) or sorted(data) not in (["allow"], ["allow", "history"]) \
+            or not all(isinstance(entries, list) for entries in data.values()):
+        raise ScanError('%s must be an object with the field "allow", a list, and no other but "history", a list' % ALLOW)
+    return (read_entries(data["allow"], "entry", ALLOW_FIELDS),
+            read_entries(data.get("history", []), "history entry", HISTORY_FIELDS))
+
+
+def read_entries(entries, name, fields):
+    """Each entry's fields but its reason, as a tuple, after checking the form of every one."""
+    keys = []
+    for number, entry in enumerate(entries, 1):
+        where = "%s: %s %d" % (ALLOW, name, number)
+        if not isinstance(entry, dict) or sorted(entry) != sorted(fields):
+            raise ScanError("%s must be an object with the fields %s, and no other" % (where, ", ".join(fields)))
+        if not all(isinstance(entry[field], str) for field in fields):
             raise ScanError("%s: every field must be text" % where)
-        if not FILE.match(entry["file"]) or any(part in (".", "..") for part in entry["file"].split("/")):
+        if "file" in fields and (not FILE.match(entry["file"]) or any(part in (".", "..") for part in entry["file"].split("/"))):
             raise ScanError("%s: file must be a plain path from the top of the repo, in ASCII letters, digits, _, . and -" % where)
         if entry["kind"] not in NAMES:
             raise ScanError("%s: kind must be one of %s" % (where, ", ".join(NAMES)))
@@ -188,17 +212,28 @@ def read_allow(top):
         problem = registry.text_problem(entry["reason"])
         if problem or not registry.WORD.search(entry["reason"]):
             raise ScanError("%s: reason %s" % (where, problem or "must say why, in words"))
-        key = (entry["file"], entry["kind"], entry["sha256"])
-        if key in entries:
-            raise ScanError("%s names the same file, kind and sha256 as an entry before it" % where)
-        entries.append(key)
-    return entries
+        key = tuple(entry[field] for field in fields if field != "reason")
+        if key in keys:
+            raise ScanError("%s names the same %s as an entry before it" % (where, " and ".join(fields[:-1])))
+        keys.append(key)
+    return keys
+
+
+def failed(findings, stale, read):
+    """The last line of a scan that fails."""
+    return ("secret_scan: FAIL: %d finding(s) and %d stale entr%s in %s, in %s. A value is never printed. A real secret is "
+            "revoked first, then removed" % (findings, stale, "y" if stale == 1 else "ies", ALLOW, read))
+
+
+def passed(read, allowed):
+    """The last line of a scan that passes."""
+    return "secret_scan: %s read, nothing found%s" % (read, ", %d allowed by %s" % (allowed, ALLOW) if allowed else "")
 
 
 def scan(root):
     """(lines to print, exit status) for the work tree at root."""
     top = work_tree(root)
-    allowed = read_allow(top)
+    allowed, _ = read_allow(top)
     used, findings, lines, count = set(), 0, [], 0
     for mode, path in tracked(top):
         if mode == GITLINK:
@@ -217,23 +252,91 @@ def scan(root):
     stale = [entry for entry in allowed if entry not in used]
     for file, kind, digest in stale:
         lines.append("secret_scan: %s: the entry for %s, %s, sha256 %s, matches nothing in the tree. Remove it"
-                     % (ALLOW, file, kind, digest))
+                     % (ALLOW, shown(file), kind, digest))
+    read = "%d tracked files" % count
     if findings or stale:
-        lines.append("secret_scan: FAIL: %d finding(s) and %d stale entr%s in %s, in %d tracked files. A value is never "
-                     "printed. A real secret is revoked first, then removed" % (findings, len(stale), "y" if len(stale) == 1 else "ies",
-                                                                                 ALLOW, count))
-        return lines, 1
-    lines.append("secret_scan: %d tracked files read, nothing found%s" % (
-        count, ", %d allowed by %s" % (len(used), ALLOW) if used else ""))
-    return lines, 0
+        return lines + [failed(findings, len(stale), read)], 1
+    return lines + [passed(read, len(used))], 0
+
+
+def reachable(top):
+    """The id of every object that a ref in top, or HEAD, reaches, as bytes, each once."""
+    if git(top, "rev-parse", "--is-shallow-repository") != b"false\n":
+        raise ScanError("the clone is shallow, or git cannot say, so a part of the history is not there. Fetch all of it first")
+    listed = git(top, "rev-list", "--all", "--objects")
+    if listed is None:
+        raise ScanError("git rev-list failed: a ref is broken, or an object is missing")
+    # The id stands before the first space. The name after it is not read, and may hold any byte but a newline.
+    ids = [line.partition(b" ")[0] for line in listed.split(b"\n") if line]
+    if not ids:
+        raise ScanError("no ref reaches an object, so there is no history to read")
+    if not all(OBJECT_ID.fullmatch(each) for each in ids):
+        raise ScanError("git rev-list gave a line that does not start with the id of an object")
+    return ids
+
+
+def stored(top, ids):
+    """(id, type, bytes) of each object, in order, through one git cat-file --batch, one object at a time."""
+    try:
+        with subprocess.Popen(["git", "-C", top, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env=environment()) as process:
+            for each in ids:
+                process.stdin.write(each + b"\n")
+                process.stdin.flush()
+                header = OBJECT.fullmatch(process.stdout.readline())
+                if not header or header.group(1) != each:
+                    raise ScanError("git cat-file did not give object %s" % each.decode("ascii"))
+                size = int(header.group(3))
+                data = process.stdout.read(size + 1)
+                if len(data) != size + 1:
+                    raise ScanError("git cat-file gave only a part of object %s" % each.decode("ascii"))
+                yield each, header.group(2).decode("ascii"), data[:-1]
+            process.stdin.close()
+            if process.wait() != 0:
+                raise ScanError("git cat-file failed")
+    except OSError:
+        raise ScanError("git cat-file stopped before every object was read")
+
+
+def scan_history(root):
+    """(lines to print, exit status) for every blob, commit and annotated tag that a ref in root, or HEAD, reaches."""
+    top = work_tree(root)
+    tree, history = read_allow(top)
+    refs = git(top, "for-each-ref", "--format=%(objectname)")
+    if refs is None:
+        raise ScanError("git for-each-ref failed in %s" % shown(top))
+    allowed = set(history) | {(kind, digest) for _, kind, digest in tree}
+    used, findings, lines, count = set(), 0, [], 0
+    for name, form, data in stored(top, reachable(top)):
+        if form == "tree":
+            continue
+        count += 1
+        # A value that stands twice in one object is one finding: no line number tells the two apart here.
+        for kind, digest in dict.fromkeys((kind, hashlib.sha256(value).hexdigest()) for _, kind, value in found(data)):
+            if (kind, digest) in allowed:
+                used.add((kind, digest))
+                continue
+            findings += 1
+            lines.append("secret_scan: %s %s: %s, sha256 %s" % (form, name.decode("ascii"), kind, digest))
+    stale = [entry for entry in history if entry not in used]
+    for kind, digest in stale:
+        lines.append("secret_scan: %s: the history entry for %s, sha256 %s, matches nothing in the history. Remove it"
+                     % (ALLOW, kind, digest))
+    read = "%d blobs, commits and tags of %d refs and HEAD" % (count, len(refs.splitlines()))
+    if findings or stale:
+        return lines + [failed(findings, len(stale), read)], 1
+    return lines + [passed(read, len(used))], 0
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Scan every file that git tracks for keys and tokens of a fixed list of kinds.")
+    parser = argparse.ArgumentParser(description="Scan every file that git tracks, or the history, for keys and tokens of a "
+                                                 "fixed list of kinds.")
+    parser.add_argument("--history", action="store_true", help="read every blob, commit and annotated tag that a ref reaches, "
+                                                               "instead of the files of the tree")
     parser.add_argument("root", nargs="?", default=".", help="the top of a git work tree, the current directory by default")
     args = parser.parse_args(argv)
     try:
-        lines, status = scan(args.root)
+        lines, status = (scan_history if args.history else scan)(args.root)
     except ScanError as error:
         print("secret_scan: cannot run: %s" % error)
         return 2

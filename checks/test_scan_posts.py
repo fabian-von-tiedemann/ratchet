@@ -1,0 +1,208 @@
+"""maintain/scan_posts.py finds a value in each text it reads, and prints nothing from an answer (#335).
+
+    python3 -m unittest discover -s checks -v
+
+The API is a fake that answers in pages as the GitHub REST API does and records every call. No test reaches the
+network: the transport is watch_sources.py's, and its tests are in test_watch_sources.py. Every value of a kind is built
+when the test runs, by test_secret_scan.py's own functions. Standard library only.
+"""
+
+import contextlib
+import io
+import json
+import os
+import sys
+import unittest
+import urllib.parse
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import testing  # noqa: E402
+
+# The scripts of Ratchet's own maintenance stand in maintain/, beside checks/ (D-2026-11-27-maintain-apart).
+sys.path.insert(0, testing.MAINTAIN)
+import scan_posts  # noqa: E402
+import watch_sources  # noqa: E402
+from test_secret_scan import SUBTYPES, sha, value  # noqa: E402
+
+TARGET = "example/ratchet"
+REPO = "https://api.github.com/repos/" + TARGET
+PAGE = "https://github.com/" + TARGET
+SECRET = value(SUBTYPES[0], seed=1)
+TOKEN = value(SUBTYPES[3], seed=2)
+FOUND = "github-token, sha256 " + sha(SECRET)
+
+
+def issue(number, title="A title", body="A body", state="open", **more):
+    return dict({"number": number, "title": title, "body": body, "state": state}, **more)
+
+
+def comment(number, under, body="A comment"):
+    return {"id": number, "body": body, "issue_url": "%s/issues/%d" % (REPO, under)}
+
+
+def review_comment(number, under, body="A comment"):
+    return {"id": number, "body": body, "pull_request_url": "%s/pulls/%d" % (REPO, under)}
+
+
+class FakeGitHub:
+    """Answers the three lists in pages, the open issues only unless every state is asked for, as GitHub does. fail maps
+    (the list, the page) to an answer, or to an error to raise."""
+
+    def __init__(self, issues=(), comments=(), reviews=(), fail=None):
+        self.lists = {"/issues": list(issues), "/issues/comments": list(comments), "/pulls/comments": list(reviews)}
+        self.fail = fail or {}
+        self.calls = []
+
+    def __call__(self, method, url, headers, body):
+        self.calls.append((method, url, dict(headers), body))
+        path, _, query = url[len(REPO):].partition("?")
+        query = {key: values[0] for key, values in urllib.parse.parse_qs(query, strict_parsing=True).items()}
+        size, page = int(query["per_page"]), int(query["page"])
+        if (path, page) in self.fail:
+            outcome = self.fail[(path, page)]
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        records = [each for each in self.lists[path] if path != "/issues" or query.get("state", "open") in ("all", each.get("state", "open"))]
+        return 200, json.dumps(records[(page - 1) * size:page * size]).encode("utf-8")
+
+
+class Base(unittest.TestCase):
+    def scan(self, github, target=TARGET, token=TOKEN):
+        environ = {key: text for key, text in (("GITHUB_REPOSITORY", target), ("GITHUB_TOKEN", token)) if text is not None}
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = scan_posts.main([], environ, github)
+        for text in (SECRET, TOKEN, "::", "##["):
+            self.assertNotIn(text, output.getvalue())
+        return status, output.getvalue()
+
+    def assertScan(self, status, output, github, **given):
+        self.assertEqual(self.scan(github, **given), (status, output))
+
+
+class Finds(Base):
+    def test_a_value_in_each_text_is_found_and_named_by_a_link_its_kind_and_its_sha256(self):
+        text = "Use %s now" % SECRET
+        for where, lists in (("issues/7: the title", {"issues": [issue(7, title=text)]}),
+                             ("issues/7: the body", {"issues": [issue(7, body=text)]}),
+                             ("issues/7#issuecomment-5000000001: the body", {"comments": [comment(5000000001, 7, text)]}),
+                             ("pull/8#discussion_r5000000002: the body", {"reviews": [review_comment(5000000002, 8, text)]})):
+            with self.subTest(where=where):
+                status, output = self.scan(FakeGitHub(**lists))
+                self.assertEqual(status, 1, output)
+                self.assertEqual(output.split("\n")[0], "scan_posts: %s/%s: %s" % (PAGE, where, FOUND))
+                self.assertIn("scan_posts: FAIL: 1 finding(s) in ", output)
+
+    def test_a_closed_issue_and_a_merged_pull_request_are_read(self):
+        for state in ("closed", "open"):
+            with self.subTest(state=state):
+                status, output = self.scan(FakeGitHub([issue(7, body=SECRET, state=state, pull_request={"merged_at": "2026-12-01"})]))
+                self.assertEqual(status, 1, output)
+
+    def test_a_value_on_the_second_page_of_each_list_is_found(self):
+        for lists in ({"issues": [issue(n) for n in range(1, 101)] + [issue(101, body=SECRET)]},
+                      {"comments": [comment(n, 1) for n in range(1, 101)] + [comment(101, 1, SECRET)]},
+                      {"reviews": [review_comment(n, 1) for n in range(1, 101)] + [review_comment(101, 1, SECRET)]}):
+            with self.subTest(list=list(lists)):
+                status, output = self.scan(FakeGitHub(**lists))
+                self.assertEqual(status, 1, output)
+                self.assertIn(FOUND, output)
+
+    def test_a_page_with_fewer_records_than_asked_for_does_not_end_a_list(self):
+        github = FakeGitHub([issue(1)], fail={("/issues", 2): (200, json.dumps([issue(2, body=SECRET)]).encode("utf-8"))})
+        self.assertEqual(self.scan(github)[0], 1)
+
+    def test_nothing_found_passes_and_says_how_much_was_read(self):
+        github = FakeGitHub([issue(1), issue(2)], [comment(5, 1)])
+        self.assertScan(0, "scan_posts: 2 issues and pull requests, 1 comments, 0 comments in diffs read, nothing found\n", github)
+        self.assertEqual({(method, headers["Authorization"], body) for method, _, headers, body in github.calls},
+                         {("GET", "Bearer " + TOKEN, None)})
+
+    def test_a_body_that_is_null_is_skipped(self):
+        github = FakeGitHub([issue(1, body=None)], [comment(5, 1, None)], [review_comment(6, 1, None)])
+        self.assertEqual(self.scan(github)[0], 0)
+
+    def test_a_text_that_is_not_valid_unicode_is_read(self):
+        self.assertEqual(self.scan(FakeGitHub([issue(1, body="\ud800 " + SECRET)]))[0], 1)
+
+
+class CannotRun(Base):
+    def test_a_record_of_another_form_cannot_run(self):
+        def without(record, field):
+            return {key: each for key, each in record.items() if key != field}
+
+        issues = [without(issue(7), "body"), without(issue(7), "title"), issue(7, title=None), issue(7, body=5), "text"]
+        issues += [issue(number) for number in (None, "7", True, 0, -1, 7.5, SECRET)]
+        comments = [without(comment(5, 7), "body"), without(comment(5, 7), "issue_url"), dict(comment(5, 7), id="5"),
+                    dict(comment(5, 7), issue_url=REPO + "/issues/7/" + SECRET), dict(comment(5, 7), issue_url="https://example.com/issues/7")]
+        cases = [{"fail": {("/issues", 1): (200, json.dumps([record]).encode("utf-8"))}} for record in issues]
+        cases += [{"comments": [record]} for record in comments]
+        cases += [{"reviews": [dict(review_comment(5, 7), pull_request_url=REPO + "/issues/7")]}]
+        for case in cases:
+            with self.subTest(case=str(case)):
+                status, output = self.scan(FakeGitHub(**case))
+                self.assertEqual(status, 2, output)
+                self.assertTrue(output.startswith("scan_posts: cannot run: "), output)
+                self.assertNotIn("an error it does not know", output)
+
+    def test_an_answer_that_is_not_a_list_cannot_run(self):
+        for answer in ({"message": SECRET}, None, "text", {}):
+            with self.subTest(answer=answer):
+                self.assertScan(2, "scan_posts: cannot run: page 1 of the comments is not a list of records\n",
+                                FakeGitHub(fail={("/issues/comments", 1): (200, json.dumps(answer).encode("utf-8"))}))
+
+    def test_a_page_that_fails_cannot_run_and_nothing_from_the_answer_is_printed(self):
+        text = "\n::error::%s ##[error]%s\n" % (SECRET, SECRET)
+        for path, what in (("/issues", "issues and pull requests"), ("/issues/comments", "comments"), ("/pulls/comments", "comments in diffs")):
+            for page in (1, 2):
+                for outcome, said in (((500, text.encode("utf-8")), " gave 500"), ((302, b"[]"), " gave 302"),
+                                      ((200, text.encode("utf-8")), " gave an answer that is not JSON"),
+                                      (OSError(text), " failed before an answer came")):
+                    with self.subTest(path=path, page=page, said=said):
+                        github = FakeGitHub([issue(1)], [comment(5, 1)], [review_comment(6, 1)], fail={(path, page): outcome})
+                        self.assertScan(2, "scan_posts: cannot run: reading page %d of the %s%s\n" % (page, what, said), github)
+
+    def test_an_error_the_scan_does_not_know_is_named_by_its_kind_only(self):
+        self.assertScan(2, "scan_posts: cannot run: an error it does not know, KeyError\n",
+                        FakeGitHub(fail={("/issues", 1): KeyError(SECRET)}))
+
+    def test_a_list_with_more_pages_than_the_scan_reads_cannot_run(self):
+        with mock.patch.object(scan_posts, "PAGES", 1):
+            self.assertScan(2, "scan_posts: cannot run: the list of issues and pull requests goes on after page 1, and the scan "
+                               "reads no further\n", FakeGitHub([issue(1)]))
+
+    def test_a_repository_that_is_not_owner_and_repo_cannot_run_and_sends_nothing(self):
+        for target in (None, "", "ratchet", "example/..", "example/ratchet/issues", "example/ratchet?x", SECRET):
+            with self.subTest(target=target):
+                github = FakeGitHub()
+                self.assertScan(2, "scan_posts: cannot run: GITHUB_REPOSITORY is not set, or is not of the form owner/repo\n",
+                                github, target=target)
+                self.assertEqual(github.calls, [])
+
+
+class Transport(Base):
+    def test_only_the_three_lists_are_requested_and_no_other_path_is_sent(self):
+        github = FakeGitHub()
+        self.scan(github)
+        tail = "sort=created&direction=asc&per_page=100&page=1"
+        self.assertEqual([url for _, url, _, _ in github.calls],
+                         [REPO + "/issues?state=all&" + tail, REPO + "/issues/comments?" + tail, REPO + "/pulls/comments?" + tail])
+        client = watch_sources.GitHub(github, None, scan_posts.PATHS)
+        for path in ("/issues", "/issues/7", "/issues?state=all&" + tail + "0000", "/issues/comments?" + tail + "&x=1"):
+            with self.subTest(path=path):
+                with self.assertRaises(watch_sources.WatchError):
+                    client.get("/repos/" + TARGET + path, "reading a thing")
+        self.assertEqual(len(github.calls), 3)
+
+    def test_the_transport_is_the_one_of_watch_sources(self):
+        github = FakeGitHub([issue(7, body=SECRET)])
+        with mock.patch.object(watch_sources, "urllib_http", github):
+            self.assertEqual(self.scan(None)[0], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -102,15 +102,17 @@ def urllib_http(method, url, headers, body):
 
 class GitHub:
     """Calls the REST API through an injected HTTP function. An error names the kind of the call, as the caller
-    wrote it, and the status, and nothing else: no path, no URL, and nothing from the answer."""
+    wrote it, and the status, and nothing else: no path, no URL, and nothing from the answer. paths is the list of
+    request paths it sends: another script here that reads the API brings its own."""
 
-    def __init__(self, http, token):
+    def __init__(self, http, token, paths=PATHS):
         self.http = http
         self.token = token
+        self.paths = paths
 
     def call(self, method, path, what, payload=None, expect=(200,)):
         """what is fixed text and the source's name or the title, such as "source pstack: reading the pinned commit"."""
-        if not any(form.fullmatch(path) for form in PATHS):
+        if not any(form.fullmatch(path) for form in self.paths):
             raise WatchError("%s: the watch does not build such a request" % what)
         headers = {
             "Accept": "application/vnd.github+json",

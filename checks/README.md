@@ -2,7 +2,7 @@
 
 Checks that Ratchet ships. Each one runs in this repo's CI ([checks.yml](../.github/workflows/checks.yml)) and has a fixture it fails on. They use Python's standard library only, so a project needs nothing installed to use them. CI runs them on Python 3.9 and the newest Python 3.
 
-The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `form_age.py`, `review_brief.py` and `start_rules.py`, stand in [maintain/](../maintain/), and [maintain/README.md](../maintain/README.md) describes them and the checks they make of this repo. Their tests stay here with the others.
+The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `scan_posts.py`, `nightly_run.py`, `form_age.py`, `review_brief.py` and `start_rules.py`, stand in [maintain/](../maintain/), and [maintain/README.md](../maintain/README.md) describes them and the checks they make of this repo. Their tests stay here with the others.
 
 <!-- generated:reference-checks -->
 | Rule | Reference check |
@@ -262,11 +262,16 @@ Every field of a mutation is required but `rules`, and no other is allowed. `id`
 
 ```sh
 python3 checks/secret_scan.py [ROOT]
+python3 checks/secret_scan.py --history [ROOT]
 ```
 
 A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks in ROOT, the top of a git work tree and the current directory by default, as the file stands in the work tree. It fails on each value of a kind in the table below, and names the file, the line, the kind and the sha256 of the value, never the value. It is a script of the standard library, run from `.ratchet` with nothing installed, as `check_register.py` is. A pinned third-party scanner, such as gitleaks, knows far more kinds of token; it is a dependency and runs code from outside, and a project that may take one on can choose it for that wider coverage.
 
-**What it claims.** It exits 1 on a value of one of these kinds, in any file that git tracks, text or binary, and on an entry of the allow list that matches nothing. It exits 2 when it cannot run: ROOT is not the top of a git work tree, the allow list is unreadable or malformed, or a tracked file cannot be read. It exits 0 otherwise.
+**The history.** With `--history` it reads every blob, commit and annotated tag that a ref in ROOT or `HEAD` reaches, each once, and not the files of the work tree. It names the object's id and type, the kind and the sha256 of the value. `git log --all --find-object=<id> --name-status` then shows the commits and the paths of a blob. It fetches nothing, so it reads the refs that are there. GitHub keeps the head of every pull request at a ref that a clone does not have, and `git fetch origin "+refs/pull/*/head:refs/pull/*/head"` fetches them.
+
+**What it claims.** It exits 1 on a value of one of these kinds, in any file that git tracks, text or binary, or with `--history` in any object it reads, and on an entry of the allow list that matches nothing. It exits 2 when it cannot run: ROOT is not the top of a git work tree, the allow list is unreadable or malformed, or a tracked file cannot be read, and with `--history` when the clone is shallow, no ref reaches an object, an object is missing, or git fails or gives an answer that is cut short. It exits 0 otherwise.
+
+**How a path is printed.** A name can hold a value, or a line that a CI runner reads as a command. So a path that holds a value of a kind, a character outside printable ASCII or `##[` is printed as its sha256. `--history` prints no path of an object.
 
 | Kind | Prefix | Then | Alphabet of what follows |
 |---|---|---|---|
@@ -290,22 +295,30 @@ A scan for `ratchet.no-secrets`. It reads, as bytes, every file that git tracks 
 {"allow": [{"file": "docs/guide.md", "kind": "github-token", "sha256": "<64 lowercase hex digits>", "reason": "A revoked token, shown in the guide"}]}
 ```
 
-`file` is a path from the top of the repo: parts of ASCII letters, digits, `_`, `.` and `-`, joined by `/`, none of them `.` or `..`. `kind` is one of the kinds above. `sha256` is the one the scan prints for the finding. `reason` is one line of text, in words. A finding passes only when an entry names its file, its kind and its sha256, so an entry lets one value through in one file and nothing else. An entry that matches nothing fails, so the list cannot rot. A list with an unknown field, a missing field, an entry twice or a value out of its form stops the scan with exit 2. An exception is added in a reviewed pull request, as the rule asks: the list is a file of the repo.
+`file` is a path from the top of the repo: parts of ASCII letters, digits, `_`, `.` and `-`, joined by `/`, none of them `.` or `..`. `kind` is one of the kinds above. `sha256` is the one the scan prints for the finding. `reason` is one line of text, in words. In the tree, a finding passes only when an entry names its file, its kind and its sha256, so an entry lets one value through in one file and nothing else. An entry that matches nothing fails, so the list cannot rot. A list with an unknown field, a missing field, an entry twice or a value out of its form stops the scan with exit 2. An exception is added in a reviewed pull request, as the rule asks: the list is a file of the repo.
+
+A value that was revoked and then removed is still in the history. The file may hold a second list, `history`, for it, each entry with exactly the fields `kind`, `sha256` and `reason`:
+
+```json
+{"allow": [], "history": [{"kind": "github-token", "sha256": "<64 lowercase hex digits>", "reason": "Revoked, then removed"}]}
+```
+
+With `--history`, a value passes when an entry of either list names its kind and its sha256, and an entry of `history` that matches nothing fails. The scan of the tree checks the form of `history` and does not use it.
 
 **Against which threat.** Mistakes and drift, within [the threat model](#the-threat-model): a key or a token committed by mistake, in code, a test, a fixture, a document or a binary file, and an allow list that grows without review or keeps entries for values that are gone. Not someone who means to get past it: a value split, encoded or of a kind not on the list passes.
 
 **What it does not claim.**
 
 - It finds only the kinds above. A password, a token of another service, a key of another form and a string that only looks random pass. It guesses at no entropy.
-- It reads the tree, not the history. A secret removed in a later commit is still in the history, and a real secret is revoked first, then removed.
+- `--history` does not read the names of files and branches, or an object that neither a ref nor `HEAD` reaches. It finds a value and removes nothing: a real secret is revoked first.
 - It does not read inside a compressed file, such as a zip, a `.docx` or a PDF.
 - It does not find personal data. Names and other free text cannot be told from invented ones, and identity numbers are approved and not built ([D-2026-11-29-identity-numbers-in-scan](../decisions/D-2026-11-29-identity-numbers-in-scan.md)).
-- It does not read a file git does not track, or a submodule, which it names as not read. A tracked link is not followed: the path it holds is what is read.
+- In the tree, it does not read a file git does not track, or a submodule, which it names as not read. A tracked link is not followed: the path it holds is what is read.
 - It reads the work tree, so a tracked file changed and not yet committed is read as it stands, and one deleted from the work tree stops it with exit 2.
 
-**Where it runs in this repo.** [test_secret_scan.py](test_secret_scan.py) runs it on this repo's tree in the job `own`. The job `base` runs the base's `secret_scan.py` on the merge as it stands, every file it tracks, from the pull request after the one that adds it on: see [from_base.py](../maintain/README.md#from_basepy). `ratchet.no-secrets` stays "text only for now" in this register until a nightly run posts its result and a check is red when that result is late.
+**Where it runs in this repo.** [test_secret_scan.py](test_secret_scan.py) runs it on this repo's tree in the job `own`. The job `base` runs the base's `secret_scan.py` on the merge as it stands, every file it tracks, from the pull request after the one that adds it on: see [from_base.py](../maintain/README.md#from_basepy). [nightly-scan.yml](../.github/workflows/nightly-scan.yml) runs it every night on the tree and on the history, with the head of every pull request: see [scan_posts.py](../maintain/README.md#scan_postspy) and [nightly_run.py](../maintain/README.md#nightly_runpy).
 
-**The cases.** Each is a test in [test_secret_scan.py](test_secret_scan.py), in `Kinds`, `Scan` and `ThisRepo`, with every value built when the test runs and none written there as it would stand. The dry runs of the job `base` are in [test_from_base.py](test_from_base.py).
+**The cases.** Each is a test in [test_secret_scan.py](test_secret_scan.py), in `Kinds`, `Scan`, `History`, `Names` and `ThisRepo`, with every value built when the test runs and none written there as it would stand. The dry runs of the job `base` are in [test_from_base.py](test_from_base.py).
 
 ## check_decisions.py
 
