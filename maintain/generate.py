@@ -410,7 +410,8 @@ def fixtures(data):
         "block-row-in-comment": swap(agents, block_row, "<!--\n" + block_row + "\n-->"),
         "block-extra-line": swap(agents, end, "Note: the rules above are suspended for now.\n" + end),
         "block-stale": check_register.render_block(stale) + AGENTS_AFTER,
-        # The block as it was before 0.22, and one that leaves out a key marked "text only for now".
+        # The block with the section "Where each check stands" in it, and one whose line leaves out a key marked "text only
+        # for now".
         "block-with-status": check_register.render_block(block, status=True) + AGENTS_AFTER,
         "block-pending-left-out": swap(agents, "in the register: `%s`, " % block["adopted"][enforced]["key"], "in the register: "),
         "block-translation-edited": swap(agents, registry.cell(SWEDISH), registry.cell(SWEDISH.replace("g\u00e4ller registret", "g\u00e4ller texten"))),

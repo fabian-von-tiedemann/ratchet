@@ -29,7 +29,7 @@ To start, run the three commands under [Start here](#start-here) in a new repo, 
 ## The principles
 
 <!-- generated:principle-list -->
-1. Before a session ends\, write down what the next one needs\. Give every decision and rule one home in the repo\.
+1. Before a session ends\, write down what the next one needs\. Give every decision and rule one home in the project\.
 2. Merge only when the checks pass and a reviewer with fresh eyes approves\.
 3. The agent finds the facts\. The owner makes the decisions\. What cannot be undone waits for the owner\'s yes\.
 4. Done means the run that proves it is shown\, with its output\. Silence from a scheduled job is a failure\.

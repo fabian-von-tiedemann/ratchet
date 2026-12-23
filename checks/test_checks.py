@@ -711,6 +711,28 @@ class RegisterBlock(FixtureTest):
             entry.pop("where", None)
         self.assertNotIn(says, check_register.render_block(register))
 
+    def test_the_line_on_checks_names_an_adopted_row_and_an_own_rule_in_one_register(self):
+        sys.path.insert(0, HERE)
+        import check_register
+        register = json.loads(self.fixture_text("register/block-clean/register.json"))
+        adopted = [entry["key"] for entry in register["adopted"] if entry.get("status") == "text only for now"]
+        self.assertTrue(adopted)
+        register["own"][0].update(status="text only for now")
+        self.assertIn("\n\nMarked `text only for now` in the register: %s. `register.json` says"
+                      % ", ".join("`%s`" % key for key in adopted + ["example.changelog"]), check_register.render_block(register))
+
+    def test_the_block_labels_a_row_adopted_in_part_and_names_it(self):
+        sys.path.insert(0, HERE)
+        import check_register
+        register = json.loads(self.fixture_text("register/ref-part-one/register.json"))
+        entry = next(entry for entry in register["adopted"] if entry.get("where", "").startswith("Not stated here: "))
+        self.assertEqual(entry["status"], "text only for now")
+        block = check_register.render_block(register)
+        row = next(line for line in block.splitlines() if line.startswith("| %s | `%s` | " % (entry["key"], entry["stands_in"])))
+        self.assertIn("Adopted in part", row)
+        line = next(line for line in block.splitlines() if line.startswith("Marked `text only for now`"))
+        self.assertIn("`%s`" % entry["key"], line)
+
     def test_the_block_shows_the_translation_and_the_english_rule(self):
         text = self.fixture_text("register/block-clean/AGENTS.md")
         self.assertEqual(text.count("<!-- ratchet:begin -->\n"), 1)

@@ -1,7 +1,7 @@
 # D-2026-11-23-values-and-principles: four values over the principles, and eleven principles of one or two sentences
 
 <!-- generated:status -->
-Status: amended by D-2026-11-24-landing-page-pass (the principles stand on the landing page)
+Status: amended by D-2026-11-24-landing-page-pass (the principles stand on the landing page); amended by D-2026-12-21-one-home-in-the-project (principle 1 says "in the project" and not "in the repo")
 <!-- /generated:status -->
 
 - Date: 2026-11-23

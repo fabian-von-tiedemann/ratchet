@@ -11,6 +11,7 @@ In short: the block of rules in your instruction file gets shorter: where each c
 ### Changed
 
 - The block that `check_register.py` generates leaves out "Where each check stands", which every session loaded, and names the rules marked `text only for now` in one line ([#347](https://github.com/fabian-von-tiedemann/ratchet/pull/347)).
+- Principle 1 asks for one home in the project, not in the repo, so a copy in another of the project's repos is a second home ([#336](https://github.com/fabian-von-tiedemann/ratchet/issues/336)).
 
 <!-- generated:count -->
 Ratchet 0.22, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.

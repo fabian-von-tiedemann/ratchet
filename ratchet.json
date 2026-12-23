@@ -16,7 +16,7 @@
   "principles": [
     {
       "key": "principle.keep-one-place",
-      "title": "Before a session ends, write down what the next one needs. Give every decision and rule one home in the repo.",
+      "title": "Before a session ends, write down what the next one needs. Give every decision and rule one home in the project.",
       "text": "Where is this rule, this state or this decision written, and is that the one place the next session reads?"
     },
     {
