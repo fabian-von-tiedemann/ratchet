@@ -167,9 +167,10 @@ class ThisRatchet(unittest.TestCase):
 
     def test_the_eleven_principles_are_the_approved_sentences_in_order(self):
         # D-2026-11-23-values-and-principles: the text the maintainer approved word for word, each with its question.
+        # D-2026-12-21-one-home-in-the-project: principle 1 says "in the project", not "in the repo".
         data = registry.load(os.path.join(ROOT, "ratchet.json"))
         self.assertEqual([(p["key"], p["title"]) for p in data["principles"]], [
-            ("principle.keep-one-place", "Before a session ends, write down what the next one needs. Give every decision and rule one home in the repo."),
+            ("principle.keep-one-place", "Before a session ends, write down what the next one needs. Give every decision and rule one home in the project."),
             ("principle.independent-gate", "Merge only when the checks pass and a reviewer with fresh eyes approves."),
             ("principle.wait-for-the-owner", "The agent finds the facts. The owner makes the decisions. What cannot be undone waits for the owner's yes."),
             ("principle.show-the-run", "Done means the run that proves it is shown, with its output. Silence from a scheduled job is a failure."),

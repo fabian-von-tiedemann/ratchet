@@ -25,7 +25,7 @@ That is\, while there is value in the items on the right\, we value the items on
 Eleven principles, with every rule under one of them: eight for every project, and three, the last three below, for an application with users in production, over the rules of the product module in [PRODUCT.md](PRODUCT.md). Each principle is followed by a question to ask when no rule fits. A principle is an aim, and so is a value above: guidance and text only. It names no check and claims no protection. What is checked is the rules under it, each with its own ratchet, and a project's register adopts rules, not principles or values, with the status of each. The principles stand in [ratchet.json](ratchet.json), the story, the values and the lines around the principles in [values.json](values.json), and these sections are generated from them (`D-2026-11-20-principles-and-obligations`, `D-2026-11-22-second-redraw`, `D-2026-11-23-values-and-principles`). The six parts below are unchanged, and a rule is listed in its part as before.
 
 <!-- generated:principles -->
-### 1. Before a session ends\, write down what the next one needs\. Give every decision and rule one home in the repo\.
+### 1. Before a session ends\, write down what the next one needs\. Give every decision and rule one home in the project\.
 
 Where is this rule\, this state or this decision written\, and is that the one place the next session reads\?
 
