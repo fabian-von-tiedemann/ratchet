@@ -216,20 +216,21 @@ class ThisRepo(RepoCopy, unittest.TestCase):
 
     def test_write_mode_writes_what_is_valid_and_exits_1(self):
         # Case 9: as for a problem of the hand-written text, the valid outputs are written and the run exits 1.
-        # A where of register.json that cites the ended decision: the JSON value, and the generated register and block.
+        # A where of register.json that cites the ended decision: the JSON value and the generated register. The block of
+        # AGENTS.md holds no where (D-2026-12-22-block-without-status).
         self.edit("register.json", "D-2026-11-16-code-owner", "D-2026-11-22-standing-approval")
         # It reads the text as it stands before the write: the data file is named, and the generated text is written.
         code, output = run("generate.py", root=self.copy)
         self.assertEqual(code, 1, output)
         with open(os.path.join(self.copy, "register.json"), encoding="utf-8") as handle:
             line = [number for number, text in enumerate(handle.read().split("\n"), 1) if "standing-approval" in text]
-        self.assertIn("wrote AGENTS.md\nwrote REGISTER.md\nregister.json:%d: cites %s." % (line[0], self.STALE), output)
+        self.assertIn("wrote REGISTER.md\nregister.json:%d: cites %s." % (line[0], self.STALE), output)
         self.assertIn("FAIL: 1 problem(s) in the hand-written text", output)
-        # Then --check names the generated register and block too, in their escaped form, and writes nothing.
+        # Then --check names the generated register too, in its escaped form, and writes nothing.
         code, output = run("generate.py", "--check", root=self.copy)
         self.assertEqual(code, 1, output)
         named = sorted(set(line.split(":")[0] for line in output.split("\n") if "cites " + self.STALE in line))
-        self.assertEqual(named, ["AGENTS.md", "REGISTER.md", "register.json"])
+        self.assertEqual(named, ["REGISTER.md", "register.json"])
         self.assertIn("FAIL: 0 file(s) out of date", output)
 
 

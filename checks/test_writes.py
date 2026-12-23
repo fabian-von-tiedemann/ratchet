@@ -709,10 +709,12 @@ class Trees(FixtureTest):
 
     def stale(self, path):
         # Swap the first status in the file, whichever there is: since step 3 of D-2026-11-22-second-redraw this repo's
-        # register has no entry that is built. A file left unchanged would let the tests pass for the wrong reason.
+        # register has no entry that is built. The block of an instruction file has no row with a status, but a line that
+        # says where they stand. A file left unchanged would let the tests pass for the wrong reason.
         with open(path, "rb") as handle:
             data = handle.read()
-        for old, new in ((b"| built |", b"| text only for now |"), (b"| text only for now |", b"| built |")):
+        for old, new in ((b"| built |", b"| text only for now |"), (b"| text only for now |", b"| built |"),
+                         (b"says where each check stands.", b"says where each check stood.")):
             if old in data:
                 changed = data.replace(old, new, 1)
                 break

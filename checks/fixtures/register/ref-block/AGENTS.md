@@ -3,6 +3,8 @@
 
 Generated from `register.json` by Ratchet's `check_register.py`. Never edit this block by hand: change `register.json` and print the file again with `check_register.py register.json --print-instructions`. The check fails on any other text between the two markers. `REGISTER.md` holds the same rules and takes precedence over all other text in the repo.
 
+Marked `text only for now` in the register: `ratchet.register-on-top`, `ratchet.protected-main`, `ratchet.decision-as-file`, `ratchet.owner-paths`, `ratchet.fresh-context`, `ratchet.root-cause`, `ratchet.no-secrets`, `ratchet.lesson-names-check`. `register.json` says where each check stands.
+
 ### Rules from Ratchet
 
 Ratchet version: 0.22. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
@@ -26,21 +28,6 @@ Ratchet version: 0.22. Each row below names a rule of Ratchet at that version an
 |---|---|---|
 | ratchet.fresh-context | `RULES.md` | Adopted by reference\, the weaker mode\. The wording in force is the project\'s own\, in the file named\. The check sees a marker\, not the words\. The wording is not guarded against softening\. |
 | ratchet.evidence-before-done | `RULES.md` | Adopted by reference\, the weaker mode\. The wording in force is the project\'s own\, in the file named\. The check sees a marker\, not the words\. The wording is not guarded against softening\. |
-
-### Where each check stands
-
-One row for each adopted rule whose ratchet starts with "Check:". The status is "built" or "text only for now". A built check says where it lives.
-
-| Key | Status | Where the check lives |
-|---|---|---|
-| ratchet.register-on-top | text only for now |  |
-| ratchet.protected-main | text only for now |  |
-| ratchet.decision-as-file | text only for now |  |
-| ratchet.owner-paths | text only for now |  |
-| ratchet.fresh-context | text only for now |  |
-| ratchet.root-cause | text only for now |  |
-| ratchet.no-secrets | text only for now |  |
-| ratchet.lesson-names-check | text only for now |  |
 
 ### The project's own rules
 
