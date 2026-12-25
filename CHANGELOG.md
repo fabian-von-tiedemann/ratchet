@@ -18,6 +18,17 @@ In short: no rule changes, and no register changes form. The block of rules that
 - `tripwire.py` refuses `rm -r` of the working tree, or of a directory that holds it, even when the tree lies inside a directory from `mktemp -d` (`ratchet.irreversible-waits`, [#338](https://github.com/fabian-von-tiedemann/ratchet/pull/338)).
 - `upgrade.py` says that it checks the register's data, and that the last command it prints checks the files the register names ([#337](https://github.com/fabian-von-tiedemann/ratchet/pull/337)).
 
+### Cost to adopt and upgrade
+
+| Path | Steps | Minutes to run the commands | Owner's minutes (estimate) |
+|---|---|---|---|
+| Adopt in an empty repo | 4 | under 0.1 | 2 |
+| Adopt a repo with an instruction file of its own | 9 | under 0.1 | 9 |
+| Upgrade from 0.21 | 7, or 8 with the block in an instruction file | under 0.1 | 1 |
+| Map only, to the first red check | 11 | under 0.1 | 3, judging not counted |
+
+How this was measured is in [#PRNUM](https://github.com/fabian-von-tiedemann/ratchet/pull/PRNUM).
+
 <!-- generated:count -->
 Ratchet 0.22, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
 <!-- /generated -->
