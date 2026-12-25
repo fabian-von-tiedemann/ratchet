@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.22 (unreleased)
+## 0.22 (2026-12-25)
 
-In short: the block of rules in your instruction file gets shorter: where each check stands is now in `REGISTER.md` and `register.json` alone. Print the block again when you upgrade, as before. `secret_scan.py` can also read the whole history. No rule changes, and no register changes form.
+In short: no rule changes, and no register changes form. The block of rules that a register generates into an instruction file gets shorter: print it again if you have one. `secret_scan.py` can also read the whole history. Replace your copy of `tripwire.py`, if you keep one: it now refuses `rm -r` of a working tree inside a temporary directory.
 
 ### Added
 
@@ -11,7 +11,12 @@ In short: the block of rules in your instruction file gets shorter: where each c
 ### Changed
 
 - The block that `check_register.py` generates leaves out "Where each check stands", which every session loaded, and names the rules marked `text only for now` in one line ([#347](https://github.com/fabian-von-tiedemann/ratchet/pull/347)).
-- Principle 1 asks for one home in the project, not in the repo, so a copy in another of the project's repos is a second home ([#336](https://github.com/fabian-von-tiedemann/ratchet/issues/336)).
+- Principle 1 asks for one home in the project, not in the repo, so a copy in another of the project's repos is a second home ([#336](https://github.com/fabian-von-tiedemann/ratchet/issues/336), [#349](https://github.com/fabian-von-tiedemann/ratchet/pull/349)).
+
+### Fixed
+
+- `tripwire.py` refuses `rm -r` of the working tree, or of a directory that holds it, even when the tree lies inside a directory from `mktemp -d` (`ratchet.irreversible-waits`, [#338](https://github.com/fabian-von-tiedemann/ratchet/pull/338)).
+- `upgrade.py` says that it checks the register's data, and that the last command it prints checks the files the register names ([#337](https://github.com/fabian-von-tiedemann/ratchet/pull/337)).
 
 <!-- generated:count -->
 Ratchet 0.22, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
