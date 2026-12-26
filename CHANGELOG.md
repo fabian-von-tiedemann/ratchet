@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.22 (2026-12-25)
+## 0.22 (2026-12-26)
 
 In short: no rule changes, and no register changes form. The block of rules that a register generates into an instruction file gets shorter: print it again if you have one. `secret_scan.py` can also read the whole history. Replace your copy of `tripwire.py`, if you keep one: it now refuses `rm -r` of a working tree inside a temporary directory.
 
