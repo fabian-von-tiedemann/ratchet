@@ -62,15 +62,17 @@ def link(target, record, what, parent, form, shape):
 
 
 def records(github, target, path, query, what):
-    """Every record of a list, page by page, up to the first page that holds none."""
-    for page in range(1, PAGES + 1):
+    """Every record of a list, page by page, up to the first page that holds none. The page after the last one read is
+    asked for too, since only an empty one shows that the list ended there."""
+    for page in range(1, PAGES + 2):
         _, answer = github.get("/repos/%s" % target + path + QUERY % (query, page), "reading page %d of the %s" % (page, what))
         if not isinstance(answer, list) or not all(isinstance(record, dict) for record in answer):
             raise PostsError("page %d of the %s is not a list of records" % (page, what))
         if not answer:
             return
+        if page > PAGES:
+            raise PostsError("the list of %s goes on after page %d, and the scan reads no further" % (what, PAGES))
         yield from answer
-    raise PostsError("the list of %s goes on after page %d, and the scan reads no further" % (what, PAGES))
 
 
 def scan(github, target):

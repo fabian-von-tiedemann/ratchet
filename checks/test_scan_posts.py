@@ -173,7 +173,31 @@ class CannotRun(Base):
     def test_a_list_with_more_pages_than_the_scan_reads_cannot_run(self):
         with mock.patch.object(scan_posts, "PAGES", 1):
             self.assertScan(2, "scan_posts: cannot run: the list of issues and pull requests goes on after page 1, and the scan "
-                               "reads no further\n", FakeGitHub([issue(1)]))
+                               "reads no further\n", FakeGitHub([issue(number) for number in range(1, 102)]))
+
+    def test_a_list_that_ends_on_the_last_page_read_passes_and_one_record_more_cannot_run(self):
+        # #344: a list that ended on page 100 was reported as going on after it.
+        for count in (9900, 9901, 10000):
+            with self.subTest(count=count):
+                self.assertScan(0, "scan_posts: %d issues and pull requests, 0 comments, 0 comments in diffs read, nothing found\n" % count,
+                                FakeGitHub([issue(number) for number in range(1, count + 1)]))
+        self.assertScan(2, "scan_posts: cannot run: the list of issues and pull requests goes on after page 100, and the scan "
+                           "reads no further\n", FakeGitHub([issue(number) for number in range(1, 10002)]))
+
+    def test_a_value_in_the_last_record_of_the_last_page_read_is_found(self):
+        github = FakeGitHub([issue(number) for number in range(1, 10000)] + [issue(10000, body=SECRET)])
+        status, output = self.scan(github)
+        self.assertEqual(status, 1, output)
+        self.assertEqual(output.split("\n")[0], "scan_posts: %s/issues/10000: the body: %s" % (PAGE, FOUND))
+
+    def test_the_page_after_the_last_one_read_must_be_an_empty_list(self):
+        goes_on = "the list of issues and pull requests goes on after page 1, and the scan reads no further"
+        form = "page 2 of the issues and pull requests is not a list of records"
+        for answer, said in (((200, json.dumps([issue(2)]).encode("utf-8")), goes_on), ((200, b"null"), form), ((200, b"{}"), form),
+                             ((500, b"[]"), "reading page 2 of the issues and pull requests gave 500")):
+            with self.subTest(said=said, answer=answer):
+                with mock.patch.object(scan_posts, "PAGES", 1):
+                    self.assertScan(2, "scan_posts: cannot run: %s\n" % said, FakeGitHub([issue(1)], fail={("/issues", 2): answer}))
 
     def test_a_repository_that_is_not_owner_and_repo_cannot_run_and_sends_nothing(self):
         for target in (None, "", "ratchet", "example/..", "example/ratchet/issues", "example/ratchet?x", SECRET):
