@@ -125,6 +125,8 @@ python3 checks/check_register.py register.json --markdown REGISTER.md
 python3 -m unittest discover -s checks
 ```
 
+While you work, run the tests for what you changed. Run the full suite once, at the head that goes to review, and again only when the head moves. A change to a check, or a bug that is hard to reproduce, gets as many runs as it needs ([D-2026-12-26-how-much-to-test](decisions/D-2026-12-26-how-much-to-test.md)).
+
 Show the commands and their results in the PR (`ratchet.evidence-before-done`).
 
 ## Writing
