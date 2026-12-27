@@ -1721,24 +1721,36 @@ init.pinned_blobs = pinned_blobs""")
         self.assertEqual(code, 2, output)
         self.assertIn("templates/AGENTS.md in .ratchet is not the file that its commit holds", output)
 
-    def test_a_checkout_with_crlf_runs_and_a_lone_carriage_return_does_not(self):
+    def test_a_checkout_with_crlf_runs(self):
         checkout = self.path(".ratchet")
         git(checkout, "config", "core.autocrlf", "true")
         shutil.rmtree(self.path(".ratchet", "templates"))
         os.remove(self.path(".ratchet", "ratchet.json"))
         git(checkout, "checkout", "-q", "--", "templates", "ratchet.json")
-        with open(self.path(".ratchet", "templates", "AGENTS.md"), "rb") as handle:
-            data = handle.read()
-        self.assertIn(b"\r\n", data)
+        for name in ("ratchet.json", os.path.join("templates", "AGENTS.md")):
+            with open(self.path(".ratchet", name), "rb") as handle:
+                self.assertIn(b"\r\n", handle.read(), name)
         code, output = self.init()
         self.assertEqual(code, 0, output)
         self.assertNotIn("\r", self.text("AGENTS.md"))
-        self.project = self.make_project("lone")
-        git(self.path(".ratchet"), "update-index", "--assume-unchanged", "templates/AGENTS.md")
-        with open(self.path(".ratchet", "templates", "AGENTS.md"), "wb") as handle:
-            handle.write(data.replace(b"\r\n", b"\r\r\n", 1))
-        code, output = self.init()
-        self.assertEqual(code, 2, output)
+
+    def test_a_lone_carriage_return_is_a_difference_from_the_commit(self):
+        # Review of #365: on the second line, since the first of templates/AGENTS.md is held to its title too, and by the
+        # message, since another refusal also exits 2.
+        for name in ("ratchet.json", "templates/AGENTS.md"):
+            with self.subTest(name=name):
+                self.project = self.make_project("lone-" + os.path.basename(name).replace(".", "-"))
+                checkout, path = self.path(".ratchet"), self.path(".ratchet", *name.split("/"))
+                git(checkout, "update-index", "--assume-unchanged", name)
+                with open(path, "rb") as handle:
+                    first, second, rest = handle.read().split(b"\n", 2)
+                with open(path, "wb") as handle:
+                    handle.write(first + b"\n" + second + b"\r\r\n" + rest)
+                self.assertEqual(git(checkout, "status", "--porcelain", "--untracked-files=no").strip(), "", "the change shows")
+                code, output = self.init()
+                self.assertEqual(code, 2, output)
+                self.assertIn("init: cannot run: %s in .ratchet is not the file that its commit holds" % name, output)
+                self.assertEqual(snapshot(self.project), {})
 
     def test_the_files_held_to_the_commit_hold_no_carriage_return(self):
         # One before LF is read as LF, so the file would never match its own commit. The bytes on the disk are the
