@@ -1586,7 +1586,8 @@ os.link = link
                 self.assertEqual(init.remote_repo(self.project), ("origin", "shop"))
         for value, name in (("/srv/my repos/my shop.git", "my shop"), ("git@example.invalid:shop.git", "shop"),
                             ("https://example.invalid/team/shop/", "shop"), ("https://example.invalid/team/shop.git\f", "shop.git\f"),
-                            ("https://example.invalid/team/shop.git\x85", "shop.git\x85")):
+                            ("https://example.invalid/team/shop.git\x85", "shop.git\x85"),
+                            ("https://example.invalid/team\x85/shop.git", "shop")):
             with self.subTest(value=value):
                 self.configured('[remote "origin"]\n\turl = %s\n' % value)
                 self.assertEqual(init.remote_repo(self.project), ("origin", name))
