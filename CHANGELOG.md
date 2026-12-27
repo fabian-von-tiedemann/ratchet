@@ -6,12 +6,12 @@ In short: one core rule gets stricter: an agent may not weaken a test, a check o
 
 ### Changed
 
-- An agent never gets a pass by weakening a test, a check or an acceptance criterion, unless the owner has asked for it, and says what is still open instead (`ratchet.evidence-before-done`, [#362](https://github.com/fabian-von-tiedemann/ratchet/issues/362)).
+- An agent never gets a pass by weakening a test, a check or an acceptance criterion, unless the owner has asked for it, and says what is still open instead (`ratchet.evidence-before-done`, [#362](https://github.com/fabian-von-tiedemann/ratchet/issues/362), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
 
 ### Fixed
 
-- `init.py` no longer names a project after a comment, a query or a fragment in the git remote's url ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363)).
-- `init.py` refuses to run when a file it copies is not the one in the commit it pins, even when `git status` does not show the change ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363)).
+- `init.py` no longer names a project after a comment, a query or a fragment in the git remote's url ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
+- `init.py` refuses to run when a file it copies is not the one in the commit it pins, even when `git status` does not show the change ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
 
 <!-- generated:count -->
 Ratchet 0.23, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
