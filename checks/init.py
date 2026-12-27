@@ -42,6 +42,9 @@ IGNORED = (b".ratchet/", b"/.ratchet/")
 NAME = re.compile(r"^[A-Za-z0-9]+(?:[-._ ][A-Za-z0-9]+)*\Z")
 NAME_LENGTH = 100
 COMMIT = re.compile(r"^[0-9a-f]{40}\Z")
+# The one form of a line in the project's git config that a remote's url is read from: the value alone or in one pair of
+# double quotes, with no character that starts a comment, an escape, a query or a fragment (#363).
+REMOTE_URL = re.compile(rb'url[ \t]*=[ \t]*("?)([^"\\#;?\x00-\x1f\x7f]+)\1\Z', re.I)
 TEAM = ("<!-- team -->\n", "<!-- /team -->\n")
 # What the plan says of a file it judges and cannot read. Such a file fails the run, with exit 1, as a register that does
 # not pass does, in --check and in a real run alike (#162).
@@ -161,11 +164,14 @@ def names_remote(root):
 
 def remote_repo(root):
     """(the remote, the repo's name in its url) for the remote origin, or else the first remote with a url, in
-    git_config, or None. The name is the last part of the url's path, without ".git": a worktree's folder, such as one a
-    tool names at random, is not the project's name, and the remote's url names the repo (finding from a real adoption)."""
-    remotes, current = [], None
+    git_config, or None. The name is what follows the last "/" or ":" of the url, without ".git": a worktree's folder,
+    such as one a tool names at random, is not the project's name, and the remote's url names the repo (finding from a
+    real adoption). The name is None when the line of the url is not in the form of REMOTE_URL, or follows a line that
+    ends with a backslash, which git may read it as a part of: git may then read another url than the line shows (#363)."""
+    remotes, current, continued = [], None, False
     for raw in git_config(root).split(b"\n"):
-        line = raw.strip()
+        line, follows = raw.strip(), continued
+        continued = line.endswith(b"\\")
         section = re.match(rb'\[remote[ \t]+"([^"\\]*)"\]\Z', line)
         if section:
             current = section.group(1).decode("utf-8", "replace")
@@ -173,11 +179,14 @@ def remote_repo(root):
         if line.startswith(b"["):
             current = None
             continue
-        url = re.match(rb'url[ \t]*=[ \t]*"?([^"]*?)"?\Z', line, re.I)
-        if current is not None and url and current not in [remote for remote, _ in remotes]:
-            remotes.append((current, url.group(1).decode("utf-8", "replace")))
+        if current is None or not re.match(rb"url[ \t]*(=|\Z)", line, re.I) or current in [remote for remote, _ in remotes]:
+            continue
+        url = None if follows else REMOTE_URL.match(line)
+        remotes.append((current, url and url.group(2).decode("utf-8", "replace")))
     remotes.sort(key=lambda remote: remote[0] != "origin")
     for remote, url in remotes:
+        if url is None:
+            return remote, None
         name = re.split(r"[/:]", url.rstrip("/"))[-1]
         name = name[:-4] if name.endswith(".git") else name
         if name:
@@ -201,6 +210,8 @@ def project_name(root, given):
         found = remote_repo(root)
     except OSError as error:
         return folder, "the folder's name, since %s" % unknown_remote(error)
+    if found and found[1] is None:
+        return folder, "the folder's name, since the url of the git remote %s is not in the plain form init.py reads" % found[0]
     if found and not name_problem(found[1]):
         return found[1], "the repo's name in the url of the git remote %s" % found[0]
     if found:
@@ -252,10 +263,34 @@ def ratchet_commit():
     return commit
 
 
+# The names of the blobs the pinned commit holds, by path from the root of the Ratchet checkout. main() fills it before
+# the first template is read. None outside a run, when a test calls a function here on its own.
+_PINNED = None
+
+
+def pinned_blobs(commit):
+    """{path: the name of its blob} for ratchet.json and every file in templates/ in the commit, with replace refs off."""
+    code, listed = git("--no-replace-objects", "ls-tree", "-r", "-z", commit, "--", "ratchet.json", "templates")
+    entries = [re.match(r"[0-7]{6} blob ([0-9a-f]{40})\t(.+)\Z", entry, re.S) for entry in listed.split("\0") if entry]
+    if code != 0 or not entries or None in entries:
+        raise InitError("cannot list the files of commit %s in %s" % (commit, typed(RATCHET)))
+    return {entry.group(2): entry.group(1) for entry in entries}
+
+
+def hold_to_commit(path, text):
+    """Refuse a file of the Ratchet checkout whose text, with CRLF read as LF, is not the pinned commit's. git status does
+    not show every such change: a file under assume-unchanged or core.ignorestat is one (#363). The text is the one the
+    run goes on to use, so the file is not read twice."""
+    if _PINNED is not None and run_pinned.blob_hash(text.encode("utf-8")) != _PINNED.get(path):
+        raise InitError("%s in %s is not the file that its commit holds, whatever git status says, so the pin would name other "
+                        "files than the ones init.py reads. Fetch Ratchet again" % (path, typed(RATCHET)))
+
+
 def template(name):
     text = registry.read(os.path.join(RATCHET, "templates", name))
     if text is None:
         raise InitError("templates/%s is missing from %s" % (name, typed(RATCHET)))
+    hold_to_commit("templates/" + name, text)
     return text
 
 
@@ -570,6 +605,7 @@ def here():
 
 
 def main(argv=None, out=None):
+    global _PINNED
     out = out or sys.stdout
     parser = argparse.ArgumentParser(description="Start a project on Ratchet: write AGENTS.md, CLAUDE.md, register.json, "
                                                  "REGISTER.md, the workflow and .gitignore, never overwriting a file.")
@@ -601,8 +637,10 @@ def main(argv=None, out=None):
         if problem:
             hint = "" if args.name is not None else ". It is %s: give one with --name" % origin
             raise InitError("%s cannot be the project name: %s%s" % (json.dumps(name), problem, hint))
-        ratchet = registry.load(os.path.join(RATCHET, "ratchet.json"))
+        ratchet, read_bytes = registry.load_with_bytes(os.path.join(RATCHET, "ratchet.json"))
         commit = ratchet_commit()
+        _PINNED = pinned_blobs(commit)
+        hold_to_commit("ratchet.json", read_bytes.decode("utf-8").replace("\r\n", "\n"))
         adopting = adopt_mode(root)
         if args.adopt and not adopting:
             raise InitError("--adopt is for adopt mode, a repo with an instruction file of its own, and this run is a start")

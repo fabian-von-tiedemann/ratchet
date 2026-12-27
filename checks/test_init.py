@@ -1563,6 +1563,142 @@ os.link = link
         self.assertIn('init: project name "demo-project", the folder\'s name, since the repo\'s name in the url of the '
                       'git remote upstream, "www.bad", cannot be one: it would be shown as a link\n', output)
 
+    def test_a_url_of_the_remote_not_in_the_plain_form_gives_the_folders_name_and_says_so(self):
+        # #363: a comment, a query or a fragment in the line gave the project the name after its last slash.
+        plain = "https://example.invalid/team/shop.git"
+        config = self.text(".git", "config")
+        why = ("the folder's name, since the url of the git remote origin is not in the plain form init.py reads")
+        for line in ("url = %s # moved/old" % plain, "url = %s ; moved/old" % plain, "url = %s#x/y" % plain,
+                     "url = %s?path=/widgets" % plain, 'url = "%s" ; note/old' % plain, 'url = "%s' % plain,
+                     "url = %s\\" % plain, "url = https://example.invalid/team/a\\tb", "url =", "url", 'url = ""',
+                     "fetch = abc\\\n\turl = https://example.invalid/team/old.git\n\turl = %s" % plain):
+            with self.subTest(line=line):
+                self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\t%s\n' % line)
+                self.assertEqual(init.remote_repo(self.project), ("origin", None))
+                self.assertEqual(init.project_name(self.project, None), ("demo-project", why))
+        for line, name in (("url = %s" % plain, "shop"), ('url="%s"' % plain, "shop"), ("URL\t=\t%s  " % plain, "shop"),
+                           ("url = /srv/my repos/my shop.git", "my shop"), ('url = "/srv/my repos/my shop.git"', "my shop"),
+                           ("url = git@example.invalid:shop.git", "shop"),
+                           ("url = %s\n\turl = https://example.invalid/team/second.git # b/c" % plain, "shop"),
+                           ("fetch = +refs/heads/*:refs/remotes/origin/*\n\turl = %s" % plain, "shop")):
+            with self.subTest(line=line):
+                self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\t%s\n' % line)
+                self.assertEqual(init.remote_repo(self.project), ("origin", name))
+        self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\turl = %s # moved/old\n' % plain)
+        code, output = self.init("--check")
+        self.assertEqual(code, 0, output)
+        self.assertIn('init: project name "demo-project", %s\n' % why, output)
+
+    def test_an_origin_not_in_the_plain_form_does_not_give_the_name_of_another_remote(self):
+        config = self.text(".git", "config")
+        self.write(os.path.join(".git", "config"), config + '[remote "upstream"]\n\turl = https://example.invalid/a/other.git\n'
+                   '[remote "origin"]\n\turl = https://example.invalid/a/shop.git # b/c\n')
+        self.assertEqual(init.remote_repo(self.project), ("origin", None))
+
+    def hidden_change(self, how, name):
+        """A project whose Ratchet checkout holds a change to the file name that git status does not show."""
+        self.project = self.make_project("%s-%s" % (how, os.path.basename(name).replace(".", "-")))
+        checkout = self.path(".ratchet")
+        if how == "ignorestat":
+            git(checkout, "config", "core.ignorestat", "true")
+            git(checkout, "update-index", "--really-refresh")
+            os.remove(self.path(".ratchet", *name.split("/")))
+            git(checkout, "checkout", "-q", "--", name)
+        else:
+            git(checkout, "update-index", "--assume-unchanged", name)
+        with open(self.path(".ratchet", *name.split("/")), "a", encoding="utf-8") as handle:
+            handle.write("\n")
+        self.assertEqual(git(checkout, "status", "--porcelain", "--untracked-files=no").strip(), "", "the change shows")
+
+    def test_a_file_that_differs_from_the_pinned_commit_unseen_by_git_status_does_not_run(self):
+        # #363: the change was copied into the project, and the commit without it pinned.
+        start = ("ratchet.json", "templates/AGENTS.md", "templates/CLAUDE.md", "templates/register.json",
+                 "templates/ratchet-checks.yml")
+        cases = [("assume", name, ()) for name in start] + [("assume", "templates/AGENTS.md", ("--check",)),
+                                                          ("ignorestat", "templates/AGENTS.md", ())]
+        for at, (how, name, arguments) in enumerate(cases):
+            with self.subTest(how=how, name=name, arguments=arguments):
+                self.hidden_change("%s%d" % (how, at) if how == "assume" else how, name)
+                code, output = self.init(*arguments)
+                self.assertEqual(code, 2, output)
+                self.assertIn("init: cannot run: %s in .ratchet is not the file that its commit holds" % name, output)
+                self.assertIn("init: nothing was written\n", output)
+                self.assertEqual(snapshot(self.project), {})
+
+    def test_adopt_mode_holds_the_files_it_uses_to_the_pinned_commit_and_no_other(self):
+        for name, code_wanted in (("ratchet.json", 2), ("templates/register.json", 2), ("templates/AGENTS.md", 0)):
+            with self.subTest(name=name):
+                self.hidden_change("adopt", name)
+                self.write("AGENTS.md", self.SWEDISH + "<!-- ratchet:rule ratchet.no-secrets -->\n")
+                code, output = self.init("--adopt", "ratchet.no-secrets")
+                self.assertEqual(code, code_wanted, output)
+                self.assertEqual("is not the file that its commit holds" in output, code_wanted == 2, output)
+                self.assertEqual(os.path.exists(self.path("register.json")), code_wanted == 0)
+
+    def test_a_template_left_out_of_the_checkout_does_not_run(self):
+        git(self.path(".ratchet"), "update-index", "--skip-worktree", "templates/CLAUDE.md")
+        os.remove(self.path(".ratchet", "templates", "CLAUDE.md"))
+        code, output = self.init()
+        self.assertEqual(code, 2, output)
+        self.assertIn("templates/CLAUDE.md is missing from .ratchet", output)
+        self.assertEqual(snapshot(self.project), {})
+
+    def test_what_is_held_to_the_commit_is_what_is_copied(self):
+        # Review of the plan: a file changed after the commit's files were listed, and before it is read.
+        code, output = self.run_patched("""
+real = init.pinned_blobs
+def pinned_blobs(commit):
+    found = real(commit)
+    with open(os.path.join('.ratchet', 'templates', 'AGENTS.md'), 'a') as handle:
+        handle.write('late')
+    return found
+init.pinned_blobs = pinned_blobs""")
+        self.assertEqual(code, 2, output)
+        self.assertIn("templates/AGENTS.md in .ratchet is not the file that its commit holds", output)
+        self.assertEqual(snapshot(self.project), {})
+
+    def test_a_replaced_commit_does_not_stand_for_the_pinned_one(self):
+        # With a replace ref, git shows another commit's files under the pinned commit's name.
+        checkout = self.path(".ratchet")
+        pinned = git(checkout, "rev-parse", "HEAD").strip()
+        with open(self.path(".ratchet", "templates", "AGENTS.md"), "a", encoding="utf-8") as handle:
+            handle.write("\nIn the other commit alone.\n")
+        git(checkout, "commit", "-q", "-a", "-m", "other")
+        other = git(checkout, "rev-parse", "HEAD").strip()
+        git(checkout, "update-ref", "HEAD", pinned)
+        git(checkout, "replace", pinned, other)
+        self.assertEqual(git(checkout, "status", "--porcelain", "--untracked-files=no").strip(), "")
+        code, output = self.init()
+        self.assertEqual(code, 2, output)
+        self.assertIn("templates/AGENTS.md in .ratchet is not the file that its commit holds", output)
+
+    def test_a_checkout_with_crlf_runs_and_a_lone_carriage_return_does_not(self):
+        checkout = self.path(".ratchet")
+        git(checkout, "config", "core.autocrlf", "true")
+        shutil.rmtree(self.path(".ratchet", "templates"))
+        os.remove(self.path(".ratchet", "ratchet.json"))
+        git(checkout, "checkout", "-q", "--", "templates", "ratchet.json")
+        with open(self.path(".ratchet", "templates", "AGENTS.md"), "rb") as handle:
+            data = handle.read()
+        self.assertIn(b"\r\n", data)
+        code, output = self.init()
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("\r", self.text("AGENTS.md"))
+        self.project = self.make_project("lone")
+        git(self.path(".ratchet"), "update-index", "--assume-unchanged", "templates/AGENTS.md")
+        with open(self.path(".ratchet", "templates", "AGENTS.md"), "wb") as handle:
+            handle.write(data.replace(b"\r\n", b"\r\r\n", 1))
+        code, output = self.init()
+        self.assertEqual(code, 2, output)
+
+    def test_the_files_held_to_the_commit_hold_no_carriage_return(self):
+        # One would be read as LF when it stands before LF, and the file would then never match its own commit.
+        names = ["ratchet.json"] + [os.path.join("templates", name) for name in ("AGENTS.md", "CLAUDE.md", "register.json",
+                                                                                 "ratchet-checks.yml")]
+        for name in names:
+            with open(os.path.join(ROOT, name), "rb") as handle:
+                self.assertNotIn(b"\r", handle.read().replace(b"\r\n", b"\n"), name)
+
     def test_the_instruction_files_that_switch_to_adopt_mode(self):
         # .claude/CLAUDE.md alone counts; AGENTS.md is named before CLAUDE.md; a file reached through a link in a parent
         # folder does not count; a workflow that is a dangling link keeps the run out of adopt mode.
