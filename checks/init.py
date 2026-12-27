@@ -42,9 +42,6 @@ IGNORED = (b".ratchet/", b"/.ratchet/")
 NAME = re.compile(r"^[A-Za-z0-9]+(?:[-._ ][A-Za-z0-9]+)*\Z")
 NAME_LENGTH = 100
 COMMIT = re.compile(r"^[0-9a-f]{40}\Z")
-# The one form of a line in the project's git config that a remote's url is read from: the value alone or in one pair of
-# double quotes, with no character that starts a comment, an escape, a query or a fragment (#363).
-REMOTE_URL = re.compile(rb'url[ \t]*=[ \t]*("?)([^"\\#;?\x00-\x1f\x7f]+)\1\Z', re.I)
 TEAM = ("<!-- team -->\n", "<!-- /team -->\n")
 # What the plan says of a file it judges and cannot read. Such a file fails the run, with exit 1, as a register that does
 # not pass does, in --check and in a real run alike (#162).
@@ -78,6 +75,10 @@ class InitError(Exception):
 
 class Changed(Exception):
     """A file changed between the plan and the write. It was left as it is."""
+
+
+class NoName(Exception):
+    """Why the project's name cannot be taken from its git remote, in words that follow "since". The run goes on."""
 
 
 def name_problem(name):
@@ -162,37 +163,40 @@ def names_remote(root):
     return re.search(rb'(?im)^[ \t]*\[remote[ \t]+"', git_config(root)) is not None
 
 
+def remote_urls(root):
+    """[(remote, its first url)] in git_config, in the file's order, as git reads the file. git gets the bytes on standard
+    input and runs in the Ratchet checkout, never in the project's repo, follows no include and runs nothing the file
+    names. Read line by line here, a line could give another url than the one git reads (#363). Its exit code comes first:
+    git prints what it read before a line it cannot read."""
+    code, listed = git_bytes(["config", "--file", "-", "--no-includes", "--list", "-z"], git_config(root))
+    if code != 0:
+        raise NoName("git failed to read the repo's git config")
+    urls = {}
+    for entry in listed.split(b"\0"):
+        key, _, url = entry.partition(b"\n")  # a key holds no line feed, and one with no value stands alone
+        remote = re.match(rb"remote\.(.*)\.url\Z", key, re.S)
+        if remote:
+            urls.setdefault(remote.group(1).decode("utf-8", "replace"), url.decode("utf-8", "replace"))
+    return list(urls.items())
+
+
 def remote_repo(root):
-    """(the remote, the repo's name in its url) for the remote origin, or else the first remote with a url, in
-    git_config, or None. The name is what follows the last "/" or ":" of the url, without ".git": a worktree's folder,
-    such as one a tool names at random, is not the project's name, and the remote's url names the repo (finding from a
-    real adoption). The name is None when the line of the url is not in the form of REMOTE_URL, or follows a line that
-    ends with a backslash, which git may read it as a part of: git may then read another url than the line shows (#363)."""
-    remotes, current, continued = [], None, False
-    for raw in git_config(root).split(b"\n"):
-        # Only what git takes away around a line: a form feed after the url is a part of the url to git (review of #365).
-        line, follows = raw.strip(b" \t\r"), continued
-        continued = line.endswith(b"\\")
-        section = re.match(rb'\[remote[ \t]+"([^"\\]*)"\]\Z', line)
-        if section:
-            current = section.group(1).decode("utf-8", "replace")
-            continue
-        if line.startswith(b"["):
-            current = None
-            continue
-        if current is None or not re.match(rb"url[ \t]*(=|\Z)", line, re.I) or current in [remote for remote, _ in remotes]:
-            continue
-        url = None if follows else REMOTE_URL.match(line)
-        remotes.append((current, url and url.group(2).decode("utf-8", "replace")))
-    remotes.sort(key=lambda remote: remote[0] != "origin")
-    for remote, url in remotes:
-        if url is None:
-            return remote, None
-        name = re.split(r"[/:]", url.rstrip("/"))[-1]
-        name = name[:-4] if name.endswith(".git") else name
-        if name:
-            return remote, name
-    return None
+    """(the remote, the repo's name in its url) for the remote origin, or else the first remote with a url, or None when
+    there is none. The name is what follows the last "/" or ":" of the url, without ".git": a worktree's folder, such as
+    one a tool names at random, is not the project's name, and the remote's url names the repo (finding from a real
+    adoption). NoName when that url gives no name, and then no other remote is asked: after a "?" or a "#" the last "/"
+    may stand in a query or a fragment (#363)."""
+    urls = sorted(remote_urls(root), key=lambda found: found[0] != "origin")
+    if not urls:
+        return None
+    remote, url = urls[0]
+    if "?" in url or "#" in url:
+        raise NoName('the url of the git remote %s holds a "?" or a "#"' % remote)
+    name = re.split(r"[/:]", url.rstrip("/"))[-1]
+    name = name[:-4] if name.endswith(".git") else name
+    if not name:
+        raise NoName("the url of the git remote %s names no repo" % remote)
+    return remote, name
 
 
 def unknown_remote(error):
@@ -211,8 +215,8 @@ def project_name(root, given):
         found = remote_repo(root)
     except OSError as error:
         return folder, "the folder's name, since %s" % unknown_remote(error)
-    if found and found[1] is None:
-        return folder, "the folder's name, since the url of the git remote %s is not in the plain form init.py reads" % found[0]
+    except NoName as why:
+        return folder, "the folder's name, since %s" % why
     if found and not name_problem(found[1]):
         return found[1], "the repo's name in the url of the git remote %s" % found[0]
     if found:
@@ -221,18 +225,24 @@ def project_name(root, given):
     return folder, "the folder's name, since the repo's git config names no remote with a url"
 
 
-def git(*args):
-    """Run git in the Ratchet checkout, and only there. Returns (exit code, output)."""
+def git_bytes(args, given=b""):
+    """Run git in the Ratchet checkout, and only there, with given on its standard input. Returns (exit code, output)."""
     env = dict(os.environ, LC_ALL="C")
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
                  "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM"):
         env.pop(name, None)
     try:
-        result = subprocess.run(["git", "-C", RATCHET, "-c", "core.fsmonitor=false"] + list(args), env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        result = subprocess.run(["git", "-C", RATCHET, "-c", "core.fsmonitor=false"] + list(args), env=env, input=given,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
         raise InitError("cannot run git: %s" % error)
-    return result.returncode, result.stdout.strip()
+    return result.returncode, result.stdout
+
+
+def git(*args):
+    """git_bytes with its output as text, without the space around it."""
+    code, output = git_bytes(args)
+    return code, os.fsdecode(output).strip()
 
 
 def typed(path):

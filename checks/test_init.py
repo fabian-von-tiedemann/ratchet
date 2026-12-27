@@ -1563,38 +1563,85 @@ os.link = link
         self.assertIn('init: project name "demo-project", the folder\'s name, since the repo\'s name in the url of the '
                       'git remote upstream, "www.bad", cannot be one: it would be shown as a link\n', output)
 
-    def test_a_url_of_the_remote_not_in_the_plain_form_gives_the_folders_name_and_says_so(self):
-        # #363: a comment, a query or a fragment in the line gave the project the name after its last slash.
-        plain = "https://example.invalid/team/shop.git"
-        config = self.text(".git", "config")
-        why = ("the folder's name, since the url of the git remote origin is not in the plain form init.py reads")
-        for line in ("url = %s # moved/old" % plain, "url = %s ; moved/old" % plain, "url = %s#x/y" % plain,
-                     "url = %s?path=/widgets" % plain, 'url = "%s" ; note/old' % plain, 'url = "%s' % plain,
-                     "url = %s\\" % plain, "url = https://example.invalid/team/a\\tb", "url =", "url", 'url = ""',
-                     "url = %s\f" % plain, "url = %s\v" % plain, "url = %s\x01" % plain,
-                     "fetch = abc\\\n\turl = https://example.invalid/team/old.git\n\turl = %s" % plain):
-            with self.subTest(line=line):
-                self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\t%s\n' % line)
-                self.assertEqual(init.remote_repo(self.project), ("origin", None))
-                self.assertEqual(init.project_name(self.project, None), ("demo-project", why))
-        for line, name in (("url = %s" % plain, "shop"), ('url="%s"' % plain, "shop"), ("URL\t=\t%s  " % plain, "shop"),
-                           ("url = /srv/my repos/my shop.git", "my shop"), ('url = "/srv/my repos/my shop.git"', "my shop"),
-                           ("url = git@example.invalid:shop.git", "shop"),
-                           ("url = %s\n\turl = https://example.invalid/team/second.git # b/c" % plain, "shop"),
-                           ("fetch = +refs/heads/*:refs/remotes/origin/*\n\turl = %s" % plain, "shop")):
-            with self.subTest(line=line):
-                self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\t%s\n' % line)
+    def configured(self, lines):
+        """Write lines after the project's own git config. What they hold is what a hand or a tool can leave there."""
+        self.write(os.path.join(".git", "config"), self.plain_config + lines)
+
+    def test_the_project_name_is_read_from_the_url_that_git_reads(self):
+        # #363 and the reviews of #365: read line by line here, each of these gave the project another name, or none.
+        self.plain_config = self.text(".git", "config")
+        url = "https://example.invalid/team/shop.git"
+        for lines in ('[remote "origin"]\n\turl = %s # moved/old\n', '[remote "origin"]\n\turl = %s ; moved/old\n',
+                      '[remote "origin"]\n\turl = %s#x/y\n', '[remote "origin"]\n\turl = "%s" ; note/old\n',
+                      '[remote "origin"]\n\turl="%s"\n', '[remote "origin"]\n\tURL\t=\t%s  \n',
+                      '[remote "origin"] # comment\n\turl = %s\n', '[remote "origin"] url = %s\n',
+                      '[REMOTE "origin"]\n\turl = %s\n', '[remote "origin"]\r\n\turl = %s\r\n',
+                      '[remote "origin"]\n\turl = %s\n\turl = https://example.invalid/team/second.git\n',
+                      '[remote "origin"]\n\tfetch = abc\\\n\turl = https://example.invalid/team/old.git\n\turl = %s\n',
+                      '[remote "origin"]\n\turl = \\\n%s\n',
+                      '[remote "origin"]\n\tpushurl = https://example.invalid/team/push.git\n\turl = %s\n',
+                      '[remote "upstream"]\n\turl = https://example.invalid/team/other.git\n[remote "origin"]\n\turl = %s\n'):
+            with self.subTest(lines=lines):
+                self.configured(lines % url)
+                self.assertEqual(init.remote_repo(self.project), ("origin", "shop"))
+        for value, name in (("/srv/my repos/my shop.git", "my shop"), ("git@example.invalid:shop.git", "shop"),
+                            ("https://example.invalid/team/shop/", "shop"), ("https://example.invalid/team/shop.git\f", "shop.git\f"),
+                            ("https://example.invalid/team/shop.git\x85", "shop.git\x85")):
+            with self.subTest(value=value):
+                self.configured('[remote "origin"]\n\turl = %s\n' % value)
                 self.assertEqual(init.remote_repo(self.project), ("origin", name))
-        self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\turl = %s # moved/old\n' % plain)
+        self.configured('[remote "team.fork"]\n\turl = %s\n' % url)
+        self.assertEqual(init.remote_repo(self.project), ("team.fork", "shop"))
+        self.configured('[remote]\n\turl = %s\n' % url)
+        self.assertIsNone(init.remote_repo(self.project))
+
+    def test_a_url_that_gives_no_name_gives_the_folders_name_and_says_why(self):
+        # The second remote is not asked: its repo is another one.
+        self.plain_config = self.text(".git", "config")
+        mark = 'the url of the git remote origin holds a "?" or a "#"'
+        none = "the url of the git remote origin names no repo"
+        for line, why in (("url = https://example.invalid/team/shop.git?path=/widgets", mark),
+                          ('url = "https://example.invalid/team/shop.git#x/y"', mark), ("url =", none), ("url", none),
+                          ('url = ""\n\turl = https://example.invalid/team/shop.git', none),
+                          ("url\n\turl = https://example.invalid/team/shop.git", none), ("url = /", none)):
+            for other in ("", '[remote "upstream"]\n\turl = https://example.invalid/team/other.git\n'):
+                with self.subTest(line=line, other=other):
+                    self.configured('%s[remote "origin"]\n\t%s\n' % (other, line))
+                    self.assertEqual(init.project_name(self.project, None), ("demo-project", "the folder's name, since " + why))
+        code, output = self.init("--check")
+        self.assertEqual(code, 0, output)
+        self.assertIn('init: project name "demo-project", the folder\'s name, since %s\n' % none, output)
+
+    def test_a_git_config_that_git_cannot_read_gives_the_folders_name_and_says_so(self):
+        # git prints the remote it read before it fails on the open quote, so its exit code decides and not its output.
+        self.plain_config = self.text(".git", "config")
+        broken = '[remote "origin"]\n\turl = https://example.invalid/team/shop.git\n[core]\n\teditor = "open\n'
+        why = "the folder's name, since git failed to read the repo's git config"
+        self.configured(broken)
         code, output = self.init("--check")
         self.assertEqual(code, 0, output)
         self.assertIn('init: project name "demo-project", %s\n' % why, output)
+        # A folder's name that cannot be the project's stops the run, and --name gets past it.
+        self.project = self.make_project("demo--project")
+        self.configured(broken)
+        code, output = self.init()
+        self.assertEqual(code, 2, output)
+        self.assertIn(". It is %s: give one with --name\n" % why, output)
+        self.assertEqual(snapshot(self.project), {})
+        code, output = self.init("--name", "Shop")
+        self.assertEqual(code, 0, output)
+        self.assertIn('init: project name "Shop", given with --name\n', output)
 
-    def test_an_origin_not_in_the_plain_form_does_not_give_the_name_of_another_remote(self):
-        config = self.text(".git", "config")
-        self.write(os.path.join(".git", "config"), config + '[remote "upstream"]\n\turl = https://example.invalid/a/other.git\n'
-                   '[remote "origin"]\n\turl = https://example.invalid/a/shop.git # b/c\n')
-        self.assertEqual(init.remote_repo(self.project), ("origin", None))
+    def test_reading_the_git_config_runs_nothing_it_names_and_follows_no_include(self):
+        self.plain_config = self.text(".git", "config")
+        ran, included = self.path("..", "ran"), self.path("..", "included")
+        with open(included, "w", encoding="utf-8") as handle:
+            handle.write('[remote "origin"]\n\turl = https://example.invalid/team/included.git\n')
+        self.configured('[include]\n\tpath = "%s"\n[core]\n\tfsmonitor = "touch \'%s\'"\n\tpager = "touch \'%s\'"\n'
+                        '[alias]\n\tconfig = "!touch \'%s\'"\n[remote "origin"]\n\turl = https://example.invalid/team/shop.git\n'
+                        % (included, ran, ran, ran))
+        self.assertEqual(init.remote_repo(self.project), ("origin", "shop"))
+        self.assertFalse(os.path.exists(ran), "a program that the config names ran")
 
     def hidden_change(self, how, name):
         """A project whose Ratchet checkout holds a change to the file name that git status does not show."""

@@ -10,7 +10,7 @@ In short: one core rule gets stricter: an agent may not weaken a test, a check o
 
 ### Fixed
 
-- `init.py` no longer names a project after a comment, a query or a fragment in the git remote's url ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
+- `init.py` reads the git remote's url as git does, so it no longer names a project after a comment, a query or a fragment there ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
 - `init.py` refuses to run when a file it copies is not the one in the commit it pins, even when `git status` does not show the change ([#363](https://github.com/fabian-von-tiedemann/ratchet/issues/363), [#365](https://github.com/fabian-von-tiedemann/ratchet/pull/365)).
 
 <!-- generated:count -->
