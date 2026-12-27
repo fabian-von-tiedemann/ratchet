@@ -170,7 +170,8 @@ def remote_repo(root):
     ends with a backslash, which git may read it as a part of: git may then read another url than the line shows (#363)."""
     remotes, current, continued = [], None, False
     for raw in git_config(root).split(b"\n"):
-        line, follows = raw.strip(), continued
+        # Only what git takes away around a line: a form feed after the url is a part of the url to git (review of #365).
+        line, follows = raw.strip(b" \t\r"), continued
         continued = line.endswith(b"\\")
         section = re.match(rb'\[remote[ \t]+"([^"\\]*)"\]\Z', line)
         if section:

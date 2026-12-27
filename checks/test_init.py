@@ -1571,6 +1571,7 @@ os.link = link
         for line in ("url = %s # moved/old" % plain, "url = %s ; moved/old" % plain, "url = %s#x/y" % plain,
                      "url = %s?path=/widgets" % plain, 'url = "%s" ; note/old' % plain, 'url = "%s' % plain,
                      "url = %s\\" % plain, "url = https://example.invalid/team/a\\tb", "url =", "url", 'url = ""',
+                     "url = %s\f" % plain, "url = %s\v" % plain, "url = %s\x01" % plain,
                      "fetch = abc\\\n\turl = https://example.invalid/team/old.git\n\turl = %s" % plain):
             with self.subTest(line=line):
                 self.write(os.path.join(".git", "config"), config + '[remote "origin"]\n\t%s\n' % line)
@@ -1692,12 +1693,13 @@ init.pinned_blobs = pinned_blobs""")
         self.assertEqual(code, 2, output)
 
     def test_the_files_held_to_the_commit_hold_no_carriage_return(self):
-        # One would be read as LF when it stands before LF, and the file would then never match its own commit.
+        # One before LF is read as LF, so the file would never match its own commit. The bytes on the disk are the
+        # commit's, unless this checkout turns LF into CRLF, and then this fails too.
         names = ["ratchet.json"] + [os.path.join("templates", name) for name in ("AGENTS.md", "CLAUDE.md", "register.json",
                                                                                  "ratchet-checks.yml")]
         for name in names:
             with open(os.path.join(ROOT, name), "rb") as handle:
-                self.assertNotIn(b"\r", handle.read().replace(b"\r\n", b"\n"), name)
+                self.assertNotIn(b"\r", handle.read(), name)
 
     def test_the_instruction_files_that_switch_to_adopt_mode(self):
         # .claude/CLAUDE.md alone counts; AGENTS.md is named before CLAUDE.md; a file reached through a link in a parent
