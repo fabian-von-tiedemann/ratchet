@@ -77,6 +77,10 @@ class Changed(Exception):
     """A file changed between the plan and the write. It was left as it is."""
 
 
+class NoName(Exception):
+    """Why the project's name cannot be taken from its git remote, in words that follow "since". The run goes on."""
+
+
 def name_problem(name):
     """Why name cannot be the project's name, or None."""
     if not NAME.match(name):
@@ -159,30 +163,40 @@ def names_remote(root):
     return re.search(rb'(?im)^[ \t]*\[remote[ \t]+"', git_config(root)) is not None
 
 
+def remote_urls(root):
+    """[(remote, its first url)] in git_config, in the file's order, as git reads the file. git gets the bytes on standard
+    input and runs in the Ratchet checkout, never in the project's repo, follows no include and runs nothing the file
+    names. Read line by line here, a line could give another url than the one git reads (#363). Its exit code comes first:
+    git prints what it read before a line it cannot read."""
+    code, listed = git_bytes(["config", "--file", "-", "--no-includes", "--list", "-z"], git_config(root))
+    if code != 0:
+        raise NoName("git failed to read the repo's git config")
+    urls = {}
+    for entry in listed.split(b"\0"):
+        key, _, url = entry.partition(b"\n")  # a key holds no line feed, and one with no value stands alone
+        remote = re.match(rb"remote\.(.*)\.url\Z", key, re.S)
+        if remote:
+            urls.setdefault(remote.group(1).decode("utf-8", "replace"), url.decode("utf-8", "replace"))
+    return list(urls.items())
+
+
 def remote_repo(root):
-    """(the remote, the repo's name in its url) for the remote origin, or else the first remote with a url, in
-    git_config, or None. The name is the last part of the url's path, without ".git": a worktree's folder, such as one a
-    tool names at random, is not the project's name, and the remote's url names the repo (finding from a real adoption)."""
-    remotes, current = [], None
-    for raw in git_config(root).split(b"\n"):
-        line = raw.strip()
-        section = re.match(rb'\[remote[ \t]+"([^"\\]*)"\]\Z', line)
-        if section:
-            current = section.group(1).decode("utf-8", "replace")
-            continue
-        if line.startswith(b"["):
-            current = None
-            continue
-        url = re.match(rb'url[ \t]*=[ \t]*"?([^"]*?)"?\Z', line, re.I)
-        if current is not None and url and current not in [remote for remote, _ in remotes]:
-            remotes.append((current, url.group(1).decode("utf-8", "replace")))
-    remotes.sort(key=lambda remote: remote[0] != "origin")
-    for remote, url in remotes:
-        name = re.split(r"[/:]", url.rstrip("/"))[-1]
-        name = name[:-4] if name.endswith(".git") else name
-        if name:
-            return remote, name
-    return None
+    """(the remote, the repo's name in its url) for the remote origin, or else the first remote with a url, or None when
+    there is none. The name is what follows the last "/" or ":" of the url, without ".git": a worktree's folder, such as
+    one a tool names at random, is not the project's name, and the remote's url names the repo (finding from a real
+    adoption). NoName when that url gives no name, and then no other remote is asked: after a "?" or a "#" the last "/"
+    may stand in a query or a fragment (#363)."""
+    urls = sorted(remote_urls(root), key=lambda found: found[0] != "origin")
+    if not urls:
+        return None
+    remote, url = urls[0]
+    if "?" in url or "#" in url:
+        raise NoName('the url of the git remote %s holds a "?" or a "#"' % remote)
+    name = re.split(r"[/:]", url.rstrip("/"))[-1]
+    name = name[:-4] if name.endswith(".git") else name
+    if not name:
+        raise NoName("the url of the git remote %s names no repo" % remote)
+    return remote, name
 
 
 def unknown_remote(error):
@@ -201,6 +215,8 @@ def project_name(root, given):
         found = remote_repo(root)
     except OSError as error:
         return folder, "the folder's name, since %s" % unknown_remote(error)
+    except NoName as why:
+        return folder, "the folder's name, since %s" % why
     if found and not name_problem(found[1]):
         return found[1], "the repo's name in the url of the git remote %s" % found[0]
     if found:
@@ -209,18 +225,24 @@ def project_name(root, given):
     return folder, "the folder's name, since the repo's git config names no remote with a url"
 
 
-def git(*args):
-    """Run git in the Ratchet checkout, and only there. Returns (exit code, output)."""
+def git_bytes(args, given=b""):
+    """Run git in the Ratchet checkout, and only there, with given on its standard input. Returns (exit code, output)."""
     env = dict(os.environ, LC_ALL="C")
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
                  "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM"):
         env.pop(name, None)
     try:
-        result = subprocess.run(["git", "-C", RATCHET, "-c", "core.fsmonitor=false"] + list(args), env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        result = subprocess.run(["git", "-C", RATCHET, "-c", "core.fsmonitor=false"] + list(args), env=env, input=given,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
         raise InitError("cannot run git: %s" % error)
-    return result.returncode, result.stdout.strip()
+    return result.returncode, result.stdout
+
+
+def git(*args):
+    """git_bytes with its output as text, without the space around it."""
+    code, output = git_bytes(args)
+    return code, os.fsdecode(output).strip()
 
 
 def typed(path):
@@ -252,10 +274,34 @@ def ratchet_commit():
     return commit
 
 
+# The names of the blobs the pinned commit holds, by path from the root of the Ratchet checkout. main() fills it before
+# the first template is read. None outside a run, when a test calls a function here on its own.
+_PINNED = None
+
+
+def pinned_blobs(commit):
+    """{path: the name of its blob} for ratchet.json and every file in templates/ in the commit, with replace refs off."""
+    code, listed = git("--no-replace-objects", "ls-tree", "-r", "-z", commit, "--", "ratchet.json", "templates")
+    entries = [re.match(r"[0-7]{6} blob ([0-9a-f]{40})\t(.+)\Z", entry, re.S) for entry in listed.split("\0") if entry]
+    if code != 0 or not entries or None in entries:
+        raise InitError("cannot list the files of commit %s in %s" % (commit, typed(RATCHET)))
+    return {entry.group(2): entry.group(1) for entry in entries}
+
+
+def hold_to_commit(path, text):
+    """Refuse a file of the Ratchet checkout whose text, with CRLF read as LF, is not the pinned commit's. git status does
+    not show every such change: a file under assume-unchanged or core.ignorestat is one (#363). The text is the one the
+    run goes on to use, so the file is not read twice."""
+    if _PINNED is not None and run_pinned.blob_hash(text.encode("utf-8")) != _PINNED.get(path):
+        raise InitError("%s in %s is not the file that its commit holds, whatever git status says, so the pin would name other "
+                        "files than the ones init.py reads. Fetch Ratchet again" % (path, typed(RATCHET)))
+
+
 def template(name):
     text = registry.read(os.path.join(RATCHET, "templates", name))
     if text is None:
         raise InitError("templates/%s is missing from %s" % (name, typed(RATCHET)))
+    hold_to_commit("templates/" + name, text)
     return text
 
 
@@ -570,6 +616,7 @@ def here():
 
 
 def main(argv=None, out=None):
+    global _PINNED
     out = out or sys.stdout
     parser = argparse.ArgumentParser(description="Start a project on Ratchet: write AGENTS.md, CLAUDE.md, register.json, "
                                                  "REGISTER.md, the workflow and .gitignore, never overwriting a file.")
@@ -601,8 +648,10 @@ def main(argv=None, out=None):
         if problem:
             hint = "" if args.name is not None else ". It is %s: give one with --name" % origin
             raise InitError("%s cannot be the project name: %s%s" % (json.dumps(name), problem, hint))
-        ratchet = registry.load(os.path.join(RATCHET, "ratchet.json"))
+        ratchet, read_bytes = registry.load_with_bytes(os.path.join(RATCHET, "ratchet.json"))
         commit = ratchet_commit()
+        _PINNED = pinned_blobs(commit)
+        hold_to_commit("ratchet.json", read_bytes.decode("utf-8").replace("\r\n", "\n"))
         adopting = adopt_mode(root)
         if args.adopt and not adopting:
             raise InitError("--adopt is for adopt mode, a repo with an instruction file of its own, and this run is a start")

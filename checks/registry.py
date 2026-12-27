@@ -189,7 +189,12 @@ def strict_loads(text, field=repr):
 
 
 def load_json(path):
-    """Read a JSON data file strictly: valid UTF-8, no field twice in one object, no NaN or Infinity.
+    """Read a JSON data file strictly: valid UTF-8, no field twice in one object, no NaN or Infinity."""
+    return parse_json(data_bytes(path))
+
+
+def data_bytes(path):
+    """The bytes of a data file.
 
     The path is opened without blocking and read only when it is a regular file, as inventory.py's guarded reader
     does, so a FIFO, a device or a folder in the place of a data file is refused and never waited on. A link is
@@ -211,7 +216,7 @@ def load_json(path):
         raise RegistryError("not a valid data file: %s" % error)
     finally:
         os.close(handle)
-    return parse_json(b"".join(chunks))
+    return b"".join(chunks)
 
 
 def parse_json(data, field=repr):
@@ -565,14 +570,21 @@ def compare(name, current, expected, source):
 
 def load(path=SOURCE):
     """Return the parsed registry, or raise RegistryError listing every problem."""
+    return load_with_bytes(path)[0]
+
+
+def load_with_bytes(path):
+    """(the parsed registry as load returns it, the bytes it was read from), for a caller that holds the file to a
+    commit: the file is read once, so the bytes are the ones the registry came from."""
     try:
-        data = load_json(path)
+        read_bytes = data_bytes(path)
+        data = parse_json(read_bytes)
     except RegistryError as error:
         raise RegistryError("%s: %s" % (path, error))
     problems = validate(data, os.path.dirname(os.path.abspath(path)))
     if problems:
         raise RegistryError("\n".join("%s: %s" % (os.path.basename(path), p) for p in problems))
-    return data
+    return data, read_bytes
 
 
 def validate(data, root, older=False):

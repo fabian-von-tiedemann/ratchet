@@ -1,6 +1,6 @@
 {
   "project": "the example project",
-  "ratchet_version": "0.22",
+  "ratchet_version": "0.23",
   "adopted": [
     {
       "key": "ratchet.register-on-top",
@@ -46,7 +46,7 @@
     {
       "key": "ratchet.evidence-before-done",
       "stands_in": "RULES.md",
-      "sha256": "10d814e6604d12abb5d9a88f5aecfb14e42f000012878c05efd7f4e20569de70",
+      "sha256": "c4eb780f3ce116fec0764c86108adf4f622715d21813c6a520cfb0de79befda2",
       "status": "text only for now",
       "where": "Not stated here: a change to the register is reviewed before it is merged."
     },
