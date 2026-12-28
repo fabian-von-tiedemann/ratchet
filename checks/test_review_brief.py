@@ -47,6 +47,8 @@ CI = ("The job `own` runs the full suite and the mutations, so run only what you
       "Name each check that is not finished, and say why each red one failed.",
       "For `base`, say whether it is red only because the base's tests do not know what this pull request changes on "
       "purpose, or for another reason.")
+# The steps of the job own that the assignment leans on.
+OWN = ("python3 checks/expected_tests.py", "python3 checks/mutate.py")
 # The words of the template, counted as it stands, with its placeholders (D-2026-12-27-short-review-brief).
 CAP = 500
 REFUSED = "review_brief: refused: "
@@ -67,6 +69,24 @@ def kinds_in(register):
 def ground(text):
     """The lines under "Ground rules" in an assignment."""
     return text.split("\n## Ground rules\n\n", 1)[1].split("\n\n## What to read\n", 1)[0].split("\n")
+
+
+def own_job_problems(workflow):
+    """Why the job own of checks.yml does not run the suite and the mutations every time, or may fail and pass, each as
+    a line."""
+    lines = [line for line in workflow.split("\n") if line.strip()]
+    if lines.count("  own:") != 1:
+        return ["the workflow has no job own, once"]
+    job = []
+    for line in lines[lines.index("  own:") + 1:]:
+        if not line.startswith("   "):
+            break
+        job.append(line)
+    problems = ["the job own does not run %s once, as a step" % command for command in OWN
+                if job.count("        run: %s" % command) != 1]
+    if [line for line in job if line.strip().startswith(("if:", "- if:")) or "continue-on-error" in line]:
+        problems.append("the job own has a condition, so a step may not run or not fail")
+    return problems
 
 
 def snapshot(root):
@@ -200,11 +220,32 @@ class Assignment(Brief):
                     self.assertIn(line, text)
                 for command in ("unittest discover", "expected_tests.py", "mutate.py"):
                     self.assertNotIn(command, text)
-        # What the assignment says of the job own is what the workflow has it run.
+
+    def test_the_job_own_runs_what_every_assignment_says_it_runs(self):
+        # What CI says of the job own holds of the workflow, and stops holding in each case below.
         with open(os.path.join(ROOT, ".github", "workflows", "checks.yml"), encoding="utf-8") as handle:
-            own = handle.read().split("\n  own:\n", 1)[1].split("\n  released:\n", 1)[0]
-        for command in ("python3 checks/expected_tests.py", "python3 checks/mutate.py"):
-            self.assertIn("        run: %s\n" % command, own)
+            workflow = handle.read()
+        self.assertEqual(own_job_problems(workflow), [])
+        cases = [("no job own", "  own:\n", "  other:\n", "no job own"),
+                 ("own only on a push", "  own:\n", "  own:\n    if: github.event_name == 'push'\n", "has a condition"),
+                 ("own may fail and pass", "  own:\n", "  own:\n    continue-on-error: true\n", "has a condition")]
+        for command in OWN:
+            run = "        run: %s\n" % command
+            name = [line for line in workflow.split(run)[0].split("\n") if line][-1] + "\n"
+            cases += [("taken out: " + command, name + run, "", "does not run " + command),
+                      ("in a comment: " + command, name + run, "#" + name + "#" + run, "does not run " + command),
+                      ("its failure dropped: " + command, run, run.rstrip() + " || true\n", "does not run " + command),
+                      ("only on a push: " + command, name + run,
+                       name + "        if: github.event_name == 'push'\n" + run, "has a condition"),
+                      ("only on a push, said last: " + command, run,
+                       run + "        if: github.event_name == 'push'\n", "has a condition"),
+                      ("may fail and pass: " + command, run, run + "        continue-on-error: true\n",
+                       "has a condition")]
+        for case, old, new, problem in cases:
+            with self.subTest(case=case):
+                self.assertEqual(workflow.count(old), 1, old)
+                problems = own_job_problems(workflow.replace(old, new))
+                self.assertTrue([line for line in problems if problem in line], problems)
 
     def test_the_template_stays_under_its_cap_of_words(self):
         with open(TEMPLATE, encoding="utf-8") as handle:
