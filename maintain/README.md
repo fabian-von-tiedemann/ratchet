@@ -380,6 +380,7 @@ The control room runs it to start a review of a pull request of this repo in a f
 - It does not check that a findings file holds only a reviewer's findings and not the author's account of a fix: the control room copies the earlier review's own words, and that is text only.
 - It does not see an assignment written into another directory: a second `--out` gets past the lock, so one assignment per head and model holds only for the one directory the control room uses.
 - It fetches nothing, so it does not check that the head is the pull request's.
+- It does not check that the job `own` still runs the suite and the mutations, as the assignment says. The job `base`, as long as the workflow runs it, is red on any change to `checks.yml` ([from_base.py](#from_basepy)), and the maintainer reads every such change.
 - Of [The review script](../RATCHET.md#the-review-script) in RATCHET.md: the script does not itself refuse a base that is not the pull request's own; the reviewer checks it, and a reviewer that skips the check is not seen. The script does not count the diff; the reviewer states its size. "Record" and "Refuse" are not built.
 - When the merge-base changes after the assignment is written, the reviewer stops, and the lock refuses a second assignment for that pull request, head and reviewer, whatever its base: the control room tells the maintainer rather than working around the lock.
 - Plan reviews and reviews in other repos are outside it.
