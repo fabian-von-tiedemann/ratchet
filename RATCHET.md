@@ -214,11 +214,11 @@ How lessons travel from a project back to Ratchet is in [SELF-IMPROVEMENT.md](SE
 <!-- generated:sources -->
 | Name | Repo | Commit | License |
 |---|---|---|---|
-| google\/elephant\-goldfish\-model | https\:\/\/github\.com\/google\/elephant\-goldfish\-model | `3eeb6e990fce6b160e68811fb7534247c6a26a80` | Apache\-2\.0 |
-| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `6634aff3416b6cd9cc6ac825ab68349096ff35eb` | MIT |
-| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `6e5454d3122958dd6a90e7299668a37cf2440ec3` | MIT |
+| google\/elephant\-goldfish\-model | https\:\/\/github\.com\/google\/elephant\-goldfish\-model | `b60338cdfbccfd2783ada25473513f3b2a20ac5f` | Apache\-2\.0 |
+| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `a4351dd7ce7ab86cc94a183efb05abaccbae2470` | MIT |
+| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1` | MIT |
 | obra\/superpowers | https\:\/\/github\.com\/obra\/superpowers | `522986dabe61efd8bee711a6ffe30df679cf6195` | MIT |
-| sprocketlab\/slop\-code\-bench | https\:\/\/github\.com\/SprocketLab\/slop\-code\-bench | `de70a479acce7b565d2d0c772f48d7c881c15510` | MIT |
+| sprocketlab\/slop\-code\-bench | https\:\/\/github\.com\/SprocketLab\/slop\-code\-bench | `590b23a8b462dc4d060b195b9ba48f8e6dda7adf` | MIT |
 <!-- /generated -->
 
 The table is generated from [sources.json](sources.json), and a rule cites a source by its name there. Ratchet restates ideas from these sources in its own words and credits them rule by rule. It copies no files or passages from them. A project that wants a skill copies it from the source itself, together with its license.
