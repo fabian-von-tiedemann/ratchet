@@ -198,8 +198,11 @@ class Assignment(Brief):
                 self.assertIn("- The checks GitHub ran: %s. " % (CHECK_RUNS % HEAD), text)
                 for line in CI:
                     self.assertIn(line, text)
-                for command in ("unittest discover", "expected_tests.py", "mutate.py"):
-                    self.assertNotIn(command, text)
+        # Read in the template itself, so that the parts that only some assignments keep are read too.
+        with open(TEMPLATE, encoding="utf-8") as handle:
+            template = handle.read()
+        for command in ("unittest", "expected_tests.py", "mutate.py"):
+            self.assertNotIn(command, template)
 
     def test_the_template_stays_under_its_cap_of_words(self):
         with open(TEMPLATE, encoding="utf-8") as handle:
