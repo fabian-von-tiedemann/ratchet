@@ -2033,7 +2033,12 @@ class StartPath(unittest.TestCase):
     def test_check_register_fails_on_the_placeholders_of_the_agents_template(self):
         import check_register
         register = os.path.join(ROOT, "templates", "register.json")
-        code, output = run("check_register.py", register, "--agents", os.path.join(ROOT, "templates", "AGENTS.md"))
+        # The template, and the two placeholders it held before 0.24, which a project may still have to fill in (#385).
+        path = os.path.join(scratch(self), "AGENTS.md")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(read("templates", "AGENTS.md")
+                         + "`<the directory your agent tool reads skills from>` and `<skills directory>/<name>/`\n")
+        code, output = run("check_register.py", register, "--agents", path)
         self.assertEqual(code, 1, output)
         for placeholder in check_register.PLACEHOLDERS:
             self.assertIn("still holds the template's placeholder %s" % placeholder, output)

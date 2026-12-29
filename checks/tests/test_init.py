@@ -484,7 +484,7 @@ class Init(unittest.TestCase):
                 self.assertIn(left[-1], failed[0])
                 self.assertIn("FAIL: 1 problem(s)", failed[0])
 
-    def test_solo_leaves_out_the_control_room_and_the_skills(self):
+    def test_solo_leaves_out_the_control_room(self):
         code, output = self.init("--solo")
         self.assertEqual(code, 0, output)
         agents = self.text("AGENTS.md")
@@ -502,13 +502,14 @@ class Init(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertRegex(output, r"(?m)^skip +AGENTS\.md: it exists and differs")
 
-    def test_without_solo_the_control_room_and_the_skills_stay(self):
+    def test_without_solo_the_control_room_stays(self):
         code, output = self.init()
         self.assertEqual(code, 0, output)
         agents = self.text("AGENTS.md")
         self.assertIn("\n\nThe control room also reads its handbook, after the register.\n\n## What", agents)
-        self.assertIn("\n\n## Skills\n", agents)
-        self.assertNotIn("<!--", agents)
+        # The section on skills left the template in 0.24 (#385).
+        for text in ("## Skills", "| Situation |", "<!--"):
+            self.assertNotIn(text, agents)
 
     def test_team_markers_that_are_not_in_pairs_are_refused(self):
         for text in ("a\n<!-- team -->\nb\n", "a\n<!-- /team -->\nb\n", "<!-- team -->\n<!-- team -->\n<!-- /team -->\n",
@@ -1126,19 +1127,21 @@ os.link = link
 
     def test_the_list_of_placeholders_is_the_templates(self):
         # Every part of templates/AGENTS.md in angle brackets, a part nested in another one included, is on the fixed
-        # list that check_register.py --agents fails on, in the order the parts start in the template. The exceptions
-        # are <name>, which stands for any skill's name, and the lines that mark what --solo leaves out. The parts are
-        # found by pairing each ">" with the "<" before it, so a placeholder inside another one is found on its own.
+        # list that check_register.py --agents fails on, in the order the parts start in the template. The exception
+        # is the lines that mark what --solo leaves out. The parts are found by pairing each ">" with the "<" before
+        # it, so a placeholder inside another one is found on its own. The two that the template held before 0.24 stand
+        # last on the list and not in the template (#385).
         import check_register
         text = read_template("AGENTS.md")
-        for placeholder in check_register.PLACEHOLDERS:
+        before = ["<the directory your agent tool reads skills from>", "<skills directory>"]
+        parts = bracketed(without_markers(text))
+        for placeholder in parts:
             with self.subTest(placeholder=placeholder):
                 self.assertEqual(text.count(placeholder), 1)
-        parts = [part for part in bracketed(without_markers(text)) if part != "<name>"]
         self.assertIn("<n>", parts)
-        self.assertEqual(parts, list(check_register.PLACEHOLDERS))
+        self.assertEqual(parts + before, list(check_register.PLACEHOLDERS))
         self.assertEqual(check_register.placeholders(filled_in(text)), [])
-        self.assertEqual(check_register.placeholders(text), list(check_register.PLACEHOLDERS))
+        self.assertEqual(check_register.placeholders(text), parts)
 
     def test_bracketed_finds_nested_parts_and_refuses_unpaired_brackets(self):
         self.assertEqual(bracketed("a <b (#<n>)> c <d>"), ["<b (#<n>)>", "<n>", "<d>"])

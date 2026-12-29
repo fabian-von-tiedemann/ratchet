@@ -17,7 +17,7 @@ Every step after the three commands under [Start here](README.md#start-here) in 
 | Option | What it does |
 |---|---|
 | `--name` | Sets the project's name. Without it, the name is the repo's name in the url of its git remote, or else the folder's name, and `init.py` says which. |
-| `--solo` | For one agent and no control room. Leaves the control room and the skills out of `AGENTS.md`. |
+| `--solo` | For one agent and no control room. Leaves the control room out of `AGENTS.md`. |
 
 Then it names what is left: the placeholders in `AGENTS.md`, the jobs to require in the protection of `main`, and, when the repo has no remote yet, the adopted rules that wait for one. Last it runs the register check. See [checks/README.md](checks/README.md#initpy).
 

@@ -504,7 +504,7 @@ class Triage(RepoCopy, FixtureTest):
             self.assertEqual((own[key]["rule"], own[key]["ratchet"]), (old[was]["rule"], old[was]["ratchet"]), key)
         handbook = read(os.path.join("templates", "CONTROL-ROOM-HANDBOOK.md"))
         # R1: the interview before the work, with what the rule asked of it.
-        for words in ("Before a new project or a large work package: interview the owner with `grilling`",
+        for words in ("Before a new project or a large work package: interview the owner, in rounds of at most five questions",
                       "with a recommended answer for each question, until no decision is left as an unstated assumption."):
             self.assertIn(words, handbook)
         # M5: the four letters.

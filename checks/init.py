@@ -306,8 +306,8 @@ def template(name):
 
 
 def team_parts(text, solo):
-    """text without the lines that mark the parts for a team, the control room and the skills, and with solo without
-    those parts too. Each mark is a line of its own, they stand in pairs, one pair at least, and none is inside another."""
+    """text without the lines that mark the parts for a team, such as the line on the control room, and with solo
+    without those parts too. Each mark is a line of its own, they stand in pairs, one pair at least, and none is inside another."""
     kept, inside, pairs = [], False, 0
     for line in text.splitlines(True):
         if line == TEAM[0] and not inside:
@@ -623,7 +623,7 @@ def main(argv=None, out=None):
     parser.add_argument("--check", action="store_true", help="say what would be written and what is skipped, write nothing")
     parser.add_argument("--name", help="the project's name (default: the name of the current folder)")
     parser.add_argument("--solo", action="store_true", help="one agent and no control room: leave the control room's line "
-                                                            "and the skills out of AGENTS.md")
+                                                            "out of AGENTS.md")
     parser.add_argument("--adopt", action="append", default=[], metavar="KEY",
                         help="adopt mode only: write register.json with a row by reference for this rule, pointing at the "
                              "project's instruction file, which must hold the rule's marker line. May be given more than once")

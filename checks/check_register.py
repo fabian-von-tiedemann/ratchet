@@ -126,7 +126,8 @@ STANDS_IN_REGISTER = "`register.json` says where each check stands."
 # The placeholders of templates/AGENTS.md, exactly as they stand there and in the order they start. A placeholder
 # inside another one is on the list on its own, after it, since an edit may take the outer one away and leave the
 # inner one. test_init.py fails when the template holds a part in angle brackets, nested or not, that is not on this
-# list, other than <name>, which stands for any skill.
+# list. The last two are from the section on skills, which the template held before 0.24: a project that started then
+# may still have them to fill in.
 PLACEHOLDERS = (
     "<project>",
     "<One to three sentences: what the project is for and for whom.>",
@@ -140,7 +141,7 @@ PLACEHOLDERS = (
 
 
 def placeholders(text):
-    """The placeholders of templates/AGENTS.md that text still holds, in the order of PLACEHOLDERS."""
+    """The placeholders of templates/AGENTS.md, now or before 0.24, that text still holds, in the order of PLACEHOLDERS."""
     return [placeholder for placeholder in PLACEHOLDERS if placeholder in text]
 
 
@@ -898,7 +899,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Check a project's register.json against Ratchet. It writes nothing.")
     parser.add_argument("register", nargs="?", help="path to the project's register.json")
     parser.add_argument("--markdown", metavar="REGISTER.md", help="also fail unless this file is what the register generates")
-    parser.add_argument("--agents", metavar="AGENTS.md", help="also fail while this file holds a placeholder of templates/AGENTS.md")
+    parser.add_argument("--agents", metavar="AGENTS.md", help="also fail while this file holds a placeholder of "
+                                                            "templates/AGENTS.md, now or before 0.24")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--print-markdown", action="store_true",
                        help="print REGISTER.md as the register generates it, and nothing else")
