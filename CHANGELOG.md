@@ -2,7 +2,7 @@
 
 ## 0.24 (unreleased)
 
-In short: no rule changes, and no register changes form. The templates for a new project no longer name skills from other repos. A project that has already started keeps its `AGENTS.md` as it is.
+In short: no rule changes, and no register changes form. The instructions for new projects no longer prescribe skills from other repos. A project that has already started keeps its `AGENTS.md` as it is.
 
 ### Changed
 
