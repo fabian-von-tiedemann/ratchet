@@ -36,7 +36,7 @@ Same form as Ratchet's. The keys use the project's own prefix, never `ratchet.`.
 | Key | Rule | Ratchet | Source |
 |---|---|---|---|
 | repo.rules-as-data | A rule is written in `ratchet.json` and nowhere else\. The rule tables\, the count of rules\, `templates/register.json` and the registers under `checks/fixtures/register/` are generated from it and never edited by hand\. | Check\: `maintain/generate.py --check`\, run by `.github/workflows/checks.yml` | D\-2026\-11\-16\-scope |
-| repo.checks-fail-on-fixtures | A reference check has a fixture for every fault it claims to catch\, and for every way that has been found to hide a fault from it\, and a test that it fails on that fixture for that reason\. | Check\: `checks/test_checks.py`\, run by `.github/workflows/checks.yml` | — |
+| repo.checks-fail-on-fixtures | A reference check has a fixture for every fault it claims to catch\, and for every way that has been found to hide a fault from it\, and a test that it fails on that fixture for that reason\. | Check\: `checks/tests/test_checks.py`\, run by `.github/workflows/checks.yml` | — |
 | repo.strict-forms | A check reads a data file\, read strictly\, and fails on what it does not know\. It never looks for rules in free Markdown\. What people read is generated from the data and compared with it exactly\. | Text only\: a check cannot tell how another check reads its input\. The fixtures under `checks/fixtures/` hold what has been tried | D\-2026\-11\-16\-strict\-forms |
 | repo.kinds-apart | Keep four kinds of statement apart and label them\: decision \(D\)\, proposal \(P\)\, outside observation \(O\) and open question \(Q\)\. | Text only\: a check cannot tell a proposal from a decision | D\-2026\-11\-22\-second\-redraw |
 | repo.glossary | The project has a glossary\: each canonical term with its meaning and the terms to avoid in its place\. The register\, the working rules and the handbooks use the canonical terms\. | Check\: a lint that fails on the glossary\'s terms to avoid in those files | mattpocock\/skills `domain-modeling`\, D\-2026\-11\-22\-second\-redraw |
@@ -122,7 +122,7 @@ Checks use Python's standard library only.
 ```sh
 python3 maintain/generate.py --check
 python3 checks/check_register.py register.json --markdown REGISTER.md
-python3 -m unittest discover -s checks
+python3 -m unittest discover -s checks/tests
 ```
 
 While you work, run the tests for what you changed. Run the full suite once, at the head that goes to review, and again only when the head moves. A change to a check, or a bug that is hard to reproduce, gets as many runs as it needs ([D-2026-12-26-how-much-to-test](decisions/D-2026-12-26-how-much-to-test.md)).

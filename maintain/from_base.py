@@ -34,11 +34,11 @@ DATA_COMMANDS = (
     ("maintain/released_text.py",),
 )
 CODE_COMMANDS = (
-    ("checks/expected_tests.py",),
-    ("checks/test_released_text.py", "--released-copy"),
+    ("checks/expected_tests.py", "--start", "checks/tests"),
+    ("checks/tests/test_released_text.py", "--released-copy"),
 )
 # What the base runs on the snapshot, the merge as it stands: each command is the base's script, run from the tree of
-# the data, with the snapshot's path after it. The job `own` runs the same scan through checks/test_secret_scan.py.
+# the data, with the snapshot's path after it. The job `own` runs the same scan through checks/tests/test_secret_scan.py.
 SNAPSHOT_COMMANDS = (
     ("checks/secret_scan.py",),
 )
@@ -85,8 +85,11 @@ def is_code(path):
 
 
 def is_test(path):
-    parts = path.split("/")
-    return len(parts) == 2 and parts[0] in CODE and parts[1].startswith("test_") and parts[1].endswith(".py")
+    """Whether a path is a test: a test_*.py in checks/tests/, or directly in checks/ or maintain/. The suite runs only the
+    first, and a test of its own fails on the others. The helper of the tests, checks/tests/testing.py, is not one: it is
+    the pull request's, so that one that breaks or removes it is red."""
+    folder, _, name = path.rpartition("/")
+    return folder in CODE + ("checks/tests",) and name.startswith("test_") and name.endswith(".py")
 
 
 def judged_by(path):

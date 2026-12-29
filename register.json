@@ -9,7 +9,7 @@
       "ratchet": "Check: in every PR, the Ratchet rows in the register match Ratchet at the stated version: a copied row character for character, and a row by reference by the sha256 of the rule and its ratchet and by one marker line in the file it names, not by the words there",
       "source": "",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `checks/check_register.py` on the pull request's `register.json` and `REGISTER.md`. It fails on the seeded registers under `checks/fixtures/register/` (`checks/test_checks.py`), and the base's run on a softened check in `checks/test_from_base.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `checks/check_register.py` on the pull request's `register.json` and `REGISTER.md`. It fails on the seeded registers under `checks/fixtures/register/` (`checks/tests/test_checks.py`), and the base's run on a softened check in `checks/tests/test_from_base.py`"
     },
     {
       "key": "ratchet.protected-main",
@@ -25,7 +25,7 @@
       "ratchet": "Check: a strict lint of the form chosen, each decision file's name and format or each record's id and format in the log. For decision files in the form of `templates/DECISION.md`, `checks/check_decisions.py` fails on a tracked file of strict UTF-8 text with no NUL byte, outside the decisions and the paths the project excludes, that cites by its exact id a decision that a later one names in `Replaces` or `Ends`. It skips tracked links and reads no submodule and no log, checks no citation when the folder of decisions is missing, and does not read `Amends`, so a citation of an amended part passes. It does not see a citation in other words, or a relation that nobody writes down",
       "source": "",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check`, with its `maintain/decisions.py`, on the pull request's `decisions/`, from the pull request after the one that built it on. This repo keeps one file per decision there, written with `templates/DECISION.md`. The check fails on an entry that is not a plain file named `D-YYYY-MM-DD-<slug>.md` with a date that exists, on a title, a field or the headings `## Question` and `## Answer` out of their form, on a decision dated 2026-11-28 or later that does not say what it replaces, amends and ends, and on a status line that is missing, stale or edited by hand. It fails on the seeded folders under `checks/fixtures/decisions/`, in `checks/test_decisions.py`. It does not see a relation that nobody writes down. This repo checks its own living files, as `maintain/README.md` lists them, for a citation of a decision that a later one replaces or ends with the same `maintain/generate.py --check`, which `base` runs from the base branch and which reads citations with the code of `checks/check_decisions.py`, and it fails on the cases in `checks/test_citations.py`. This repo does not run `checks/check_decisions.py` on itself, because its decision files hold the status block that `generate.py` writes, which the form of `templates/DECISION.md` does not have."
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check`, with its `maintain/decisions.py`, on the pull request's `decisions/`, from the pull request after the one that built it on. This repo keeps one file per decision there, written with `templates/DECISION.md`. The check fails on an entry that is not a plain file named `D-YYYY-MM-DD-<slug>.md` with a date that exists, on a title, a field or the headings `## Question` and `## Answer` out of their form, on a decision dated 2026-11-28 or later that does not say what it replaces, amends and ends, and on a status line that is missing, stale or edited by hand. It fails on the seeded folders under `checks/fixtures/decisions/`, in `checks/tests/test_decisions.py`. It does not see a relation that nobody writes down. This repo checks its own living files, as `maintain/README.md` lists them, for a citation of a decision that a later one replaces or ends with the same `maintain/generate.py --check`, which `base` runs from the base branch and which reads citations with the code of `checks/check_decisions.py`, and it fails on the cases in `checks/tests/test_citations.py`. This repo does not run `checks/check_decisions.py` on itself, because its decision files hold the status block that `generate.py` writes, which the form of `templates/DECISION.md` does not have."
     },
     {
       "key": "ratchet.owner-paths",
@@ -69,7 +69,7 @@
       "ratchet": "Check: a secret scan in every PR and every night. An exception to the scan is added only in a reviewed PR, with the reason",
       "source": "",
       "status": "text only for now",
-      "where": "Not built. `checks/secret_scan.py` runs on every pull request: the job `base` runs the base's copy on every file of the merge, and the job `own` runs it through `checks/test_secret_scan.py`. `.github/workflows/nightly-scan.yml` runs it every night on the tree and the history, with `maintain/scan_posts.py` on the text of issues and pull requests, and `maintain/nightly_run.py` is red when the day's run is missing or did not pass. It becomes built when a scheduled run on `main` has posted its result and the scan has failed on a seeded finding in the required path"
+      "where": "Not built. `checks/secret_scan.py` runs on every pull request: the job `base` runs the base's copy on every file of the merge, and the job `own` runs it through `checks/tests/test_secret_scan.py`. `.github/workflows/nightly-scan.yml` runs it every night on the tree and the history, with `maintain/scan_posts.py` on the text of issues and pull requests, and `maintain/nightly_run.py` is red when the day's run is missing or did not pass. It becomes built when a scheduled run on `main` has posted its result and the scan has failed on a seeded finding in the required path"
     },
     {
       "key": "ratchet.material-not-instructions",
@@ -83,7 +83,7 @@
       "ratchet": "Check: the lesson template is the project's issue template for lessons, with the ratchet as a required field. It does not see whether a lesson was proposed, or whether the owner approved it",
       "source": "pstack `principle-encode-lessons-in-structure`",
       "status": "text only for now",
-      "where": "Not built. This repo's issue template for lessons is the form `.github/ISSUE_TEMPLATE/proposal.yml`, whose field Ratchet is required, and `checks/test_issue_form.py` holds the form to that. No one has seen GitHub refuse an issue from the form without that field. It becomes built when that refusal has been seen once and recorded (D-2026-12-01-start-rules-adopted)"
+      "where": "Not built. This repo's issue template for lessons is the form `.github/ISSUE_TEMPLATE/proposal.yml`, whose field Ratchet is required, and `checks/tests/test_issue_form.py` holds the form to that. No one has seen GitHub refuse an issue from the form without that field. It becomes built when that refusal has been seen once and recorded (D-2026-12-01-start-rules-adopted)"
     },
     {
       "key": "ratchet.review-by-risk",
@@ -113,7 +113,7 @@
       "ratchet": "Check: a step of its own runs the suite in a child process, whose runner writes a record of every outcome and, at the end, a completion record, and the step fails on each expected test that did not pass exactly once. It catches tests dropped by mistake. It does not stop test code written to defeat it, which runs with the same rights, so a change to the checks is read by the owner (`ratchet.owner-paths`). It does not see whether a test uses what it reads: a mutation per row does, as in `ratchet.test-can-fail`",
       "source": "",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `checks/expected_tests.py` and `checks/suite_runner.py`, with the base branch's tests and fixtures, on the pull request's checks. It fails on the seeded suites of `checks/test_expected_tests.py`, and the base's runner on a softened runner in `checks/test_from_base.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `checks/expected_tests.py` and `checks/suite_runner.py`, with the base branch's tests and fixtures, on the pull request's checks. It fails on the seeded suites of `checks/tests/test_expected_tests.py`, and the base's runner on a softened runner in `checks/tests/test_from_base.py`"
     },
     {
       "key": "ratchet.one-exact-form",
@@ -137,15 +137,15 @@
       "ratchet": "Check: `maintain/generate.py --check`, run by `.github/workflows/checks.yml`",
       "source": "D-2026-11-16-scope",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's data files and generated text. It fails on the edited copies in `checks/test_checks.py` and `checks/test_writes.py`, and the base's run on a softened check in `checks/test_from_base.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's data files and generated text. It fails on the edited copies in `checks/tests/test_checks.py` and `checks/tests/test_writes.py`, and the base's run on a softened check in `checks/tests/test_from_base.py`"
     },
     {
       "key": "repo.checks-fail-on-fixtures",
       "rule": "A reference check has a fixture for every fault it claims to catch, and for every way that has been found to hide a fault from it, and a test that it fails on that fixture for that reason.",
-      "ratchet": "Check: `checks/test_checks.py`, run by `.github/workflows/checks.yml`",
+      "ratchet": "Check: `checks/tests/test_checks.py`, run by `.github/workflows/checks.yml`",
       "source": "",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's tests and fixtures, `checks/test_checks.py` among them, on the pull request's checks, through the base branch's `checks/expected_tests.py`. It fails when a check is softened together with its test, in `checks/test_from_base.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's tests and fixtures, `checks/tests/test_checks.py` among them, on the pull request's checks, through the base branch's `checks/expected_tests.py`. It fails when a check is softened together with its test, in `checks/tests/test_from_base.py`"
     },
     {
       "key": "repo.strict-forms",
@@ -185,7 +185,7 @@
       "ratchet": "Check: `maintain/released_text.py`, run by `.github/workflows/checks.yml` on a checkout that holds the tags: the changelog has an entry for every tag, and a released changelog entry, or the `ratchet.json` of a released version, is as it stood at its tag, and from 1.0 a version with the major version of the newest tag has the form it had there. No check sees whether a change to a core rule's text loosens it",
       "source": "D-2026-11-20-proposal-triage, D-2026-11-29-loosen-core-text",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/released_text.py` on the pull request's `CHANGELOG.md`, `ratchet.json`, `register.json` and `templates/register.json`, with the tags. It fails on the seeded repos of `checks/test_released_text.py`, and on the seeded 1.x repos of `checks/test_form_in_major.py` whose form changed within major version 1"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/released_text.py` on the pull request's `CHANGELOG.md`, `ratchet.json`, `register.json` and `templates/register.json`, with the tags. It fails on the seeded repos of `checks/tests/test_released_text.py`, and on the seeded 1.x repos of `checks/tests/test_form_in_major.py` whose form changed within major version 1"
     },
     {
       "key": "repo.maintainer-approves",
@@ -199,7 +199,7 @@
       "ratchet": "Check: `maintain/generate.py --check`, run by `.github/workflows/checks.yml`, fails on an experimental rule whose `since` is the version of `ratchet.json` that this register does not adopt and that gives no reason, and on a rule that this register adopts and that gives one. It does not see whether Ratchet follows a rule it adopts",
       "source": "D-2026-11-20-proposal-triage",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's `ratchet.json` and `register.json`. It fails on the seeded copies in `checks/test_budget.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's `ratchet.json` and `register.json`. It fails on the seeded copies in `checks/tests/test_budget.py`"
     },
     {
       "key": "repo.agents-own-account",
@@ -237,7 +237,7 @@
       "ratchet": "Check: `maintain/generate.py --check`, which the job `base` runs from the base branch on the pull request's files, fails on a page over its cap and on a changelog entry from 0.17 on with a longer \"In short\" or bullet. The caps stand in the base branch's code, so a pull request that lengthens a page past the base's cap fails `base`, even if it raises the cap too. It does not see whether a page is clear.",
       "source": "",
       "status": "built",
-      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's pages and changelog. It fails on the cases in `checks/test_short_pages.py`"
+      "where": "Enforced at the merge: the required job `checks` (read back on 2026-11-22) needs `base` to pass, and `base` runs the base's `maintain/generate.py --check` on the pull request's pages and changelog. It fails on the cases in `checks/tests/test_short_pages.py`"
     }
   ]
 }

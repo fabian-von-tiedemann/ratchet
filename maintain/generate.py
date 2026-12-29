@@ -53,7 +53,7 @@ PAGE_COUNT_LINE = ('<p id="count" class="count"><strong>Ratchet today:</strong> 
 PAGE_COUNT = re.compile(re.escape(PAGE_COUNT_LINE).replace("%d", "[0-9]+") + r"\Z")
 # The page's one line that names the pinned sources, which the generator writes from sources.json: how many there are,
 # then each name with its license, as text. The watch it names is .github/workflows/watch-sources.yml, which runs
-# maintain/watch_sources.py once a day; checks/test_pages.py holds that schedule to one run a day. No name is linked: the
+# maintain/watch_sources.py once a day; checks/tests/test_pages.py holds that schedule to one run a day. No name is linked: the
 # page links to nothing outside the repo, so the count links to the table of sources in RATCHET.md.
 PAGE_SOURCES_LINE = ('<p id="sources" class="count"><strong>Kept current:</strong> '
                      '<a href="https://github.com/fabian-von-tiedemann/ratchet/blob/main/RATCHET.md#sources">%d pinned %s</a>, '
@@ -828,8 +828,8 @@ def markdown_files(root):
 # The living files, where a citation of a decision that a later one replaced or ended fails: each plain file, not a
 # link, directly in one of these directories, whose name ends in one of these suffixes and does not start with a dot.
 # Left out: decisions/ and the released entries of CHANGELOG.md, which are history, checks/fixtures/, and the tests,
-# checks/test_*.py, which name retired decisions as data (D-2026-11-27-stale-text, point 3).
-LIVING_DIRECTORIES = ("", "templates", "checks", "maintain", "docs", ".github", ".github/ISSUE_TEMPLATE", ".github/workflows")
+# checks/tests/test_*.py, which name retired decisions as data (D-2026-11-27-stale-text, point 3).
+LIVING_DIRECTORIES = ("", "templates", "checks", "checks/tests", "maintain", "docs", ".github", ".github/ISSUE_TEMPLATE", ".github/workflows")
 LIVING_SUFFIXES = (".md", ".json", ".yml", ".py", ".html")
 
 
@@ -843,7 +843,7 @@ def living_files(root):
         for name in sorted(os.listdir(folder)):
             path = os.path.join(folder, name)
             if (name.endswith(LIVING_SUFFIXES) and not name.startswith(".") and not os.path.islink(path)
-                    and os.path.isfile(path) and not (directory == "checks" and name.startswith("test_"))):
+                    and os.path.isfile(path) and not (directory == "checks/tests" and name.startswith("test_"))):
                 paths.append(path)
     return paths
 

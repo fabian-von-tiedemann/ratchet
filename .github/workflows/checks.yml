@@ -38,7 +38,7 @@ jobs:
         run: python3 maintain/released_text.py
       # The suite step: every check fails on the fixtures it claims to catch, and every expected test ran and passed.
       - name: Every expected test ran and passed, in a process of its own
-        run: python3 checks/expected_tests.py
+        run: python3 checks/expected_tests.py --start checks/tests
       # Each guard in checks/mutations.json, taken out in a copy, turns a test it names red. Not in base: the pull
       # request's own list, which the owner reads, is the one that names its guards (#268).
       - name: Each guard in the list of mutations is killed by a test it names
@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
       - name: The full suite passes on a released copy of this repo
-        run: python3 checks/test_released_text.py --released-copy
+        run: python3 checks/tests/test_released_text.py --released-copy
 
   # The base branch's checks judge the pull request: maintain/from_base.py, taken from the base commit, never from the
   # pull request. See maintain/README.md, "from_base.py".

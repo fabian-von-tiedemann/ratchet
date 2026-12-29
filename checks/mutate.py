@@ -167,7 +167,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 # The list, and the directory discover starts from, relative to the root of the repo.
 LIST = "checks/mutations.json"
-START = "checks"
+START = "checks/tests"
 FIELDS = ("id", "file", "find", "replace", "tests", "why")
 # The field a mutation may have besides those: the keys of the rows of register.json whose check holds the guard (#278).
 RULES = "rules"
@@ -186,7 +186,7 @@ KEY = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 # The issue or pull request the guard comes from.
 WHY = re.compile(r"^#[1-9][0-9]*\Z")
-# A test's id as unittest discover -s checks gives it: the module, the class and the method, each a Python name.
+# A test's id as unittest discover -s checks/tests gives it: the module, the class and the method, each a Python name.
 TEST = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*){2,}\Z")
 # A part of a path. "." and ".." are refused apart.
 PART = re.compile(r"^[A-Za-z0-9_.-]+\Z")

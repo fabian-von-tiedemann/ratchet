@@ -4,7 +4,7 @@
     python3 checks/expected_tests.py
 
 Runs the suite in a child process, `checks/suite_runner.py`, which runs
-`unittest discover -s checks` and writes a record of the run to a file in a
+`unittest discover -s checks/tests` and writes a record of the run to a file in a
 directory that this process makes. Then reads that file strictly, and fails, naming
 each problem, when:
 
