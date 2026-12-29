@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Fail when a test the suite expects did not run and pass (ratchet.expected-tests-ran).
 
-    python3 checks/expected_tests.py
+    python3 checks/expected_tests.py --start checks/tests
 
 Runs the suite in a child process, `checks/suite_runner.py`, which runs
-`unittest discover -s checks` and writes a record of the run to a file in a
-directory that this process makes. Then reads that file strictly, and fails, naming
+`unittest discover` on the directory of --start, by default this script's own, and
+writes a record of the run to a file in a directory that this process makes. Then reads that file strictly, and fails, naming
 each problem, when:
 
 - the child's exit status is not 0, or it was stopped by a signal

@@ -1,6 +1,6 @@
 # Maintenance checks
 
-The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `scan_posts.py`, `nightly_run.py`, `form_age.py`, `start_rules.py` and `review_brief.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stay in [checks/](../checks/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model). They use Python's standard library only, and CI runs them on Python 3.9 and the newest Python 3.
+The scripts that only Ratchet's own maintenance runs, `generate.py`, `from_base.py`, `released_text.py`, `release.py`, `watch_sources.py`, `scan_posts.py`, `nightly_run.py`, `form_age.py`, `start_rules.py` and `review_brief.py`, and the checks they make of this repo. A project that uses Ratchet runs none of them. Their tests stand in [checks/tests/](../checks/tests/) with the others, and they share the threat model of [checks/README.md](../checks/README.md#the-threat-model). They use Python's standard library only, and CI runs them on Python 3.9 and the newest Python 3.
 
 ## from_base.py
 
@@ -14,7 +14,7 @@ The base branch's checks judge a pull request. The job `base` of [checks.yml](..
 **What is the rule, and what is the data under test.** For Ratchet a pull request changes `ratchet.json`, `register.json` and the generated text as a matter of course: they are what it is judged on, not what it is judged by. The code of the checks is what it is judged by, the same in each of its two directories, `checks/` and `maintain/`: every file directly in it whose name ends in `.py`, and every file in a directory in it other than `fixtures/`. Everything else, `checks/fixtures/` and `checks/README.md` among it, is data, since `generate.py` writes part of it. So the script makes two work trees, and a third for the secret scan when the base has one, beside the checkout, sharing its history and tags:
 
 - **The tree of the data**: the merge commit, with the code of the checks taken from the base, from both directories, and none of the pull request's. A file of code that only the pull request has is there, empty, so that a link to it from the data leads somewhere and none of its code runs: a `json.py` beside the checks, which the base's scripts would import in place of the standard library's, has nothing in it. The base's `maintain/generate.py --check`, `checks/check_register.py register.json --markdown REGISTER.md` and `maintain/released_text.py` run there, on the pull request's data.
-- **The tree of the code**: the base commit, with the pull request's code of the checks from both directories, file by file and never a whole directory, but the base's tests, `test_*.py` directly in either, and the base's runner, `expected_tests.py` and `suite_runner.py`. The base's `expected_tests.py` runs the base's suite there, with the base's fixtures and data, and then the base's `test_released_text.py --released-copy` takes a copy of that tree through the release steps and runs the base's suite on it once more. So every fault the base's fixtures show must still be caught by the pull request's checks, under the base's runner, before and after a release.
+- **The tree of the code**: the base commit, with the pull request's code of the checks from both directories, file by file and never a whole directory, but the base's tests, `test_*.py` in `checks/tests/` or directly in either, and the base's runner, `expected_tests.py` and `suite_runner.py`. The base's `expected_tests.py` runs the base's suite there, with the base's fixtures and data, and then the base's `test_released_text.py --released-copy` takes a copy of that tree through the release steps and runs the base's suite on it once more. So every fault the base's fixtures show must still be caught by the pull request's checks, under the base's runner, before and after a release.
 - **The snapshot**: the merge commit as it stands, every file it tracks, with nothing taken from the base. Neither tree above holds every file of the merge: in the tree of the data the pull request's new code of the checks is empty, and in the tree of the code its tests are the base's. The base's [secret_scan.py](../checks/README.md#secret_scanpy) runs from the tree of the data, so the script is the base's, on the snapshot, so every file it reads is the merge's. A base that has no `checks/secret_scan.py` runs no scan and says so; a pull request that removes the scan fails the base's own test of it in the tree of the code.
 
 **What it claims.** On a pull request, the job `checks` is red unless the base branch's scripts pass the pull request's data and the base branch's tests, under its runner, pass the pull request's checks, in the tree of the code and in a released copy of it, and the base's secret scan passes every file of the merge. It is red when the pull request changes `.github/workflows/checks.yml` or the runner of the suite, `checks/expected_tests.py` or `checks/suite_runner.py`, since the base cannot judge what judges it, when the base lacks a script the job runs, and when the checkout is not the merge of the pull request's head into the base or a later commit of it. When it fails, it names each command that failed, in which tree, and the paths the pull request changes that the base judges by.
@@ -25,7 +25,7 @@ The base branch's checks judge a pull request. The job `base` of [checks.yml](..
 
 **What it does not claim.** GitHub runs the workflow of the pull request's merge commit on `pull_request`, so a pull request can change the workflow so that `base` does not run, or does not run this script. Such a change fails `base` as long as `base` still runs this script from the base, and nothing in the repo stands against a change that removes it: the owner's required review of `.github/` does (`ratchet.owner-paths`). It does not use `pull_request_target`, which would run the base's workflow with the base's rights on the pull request's code. It does not see what the host requires: that the ruleset on `main` requires the job `checks` was read back on 2026-11-22, and the register says so. The ruleset does not require a branch to be up to date before the merge, so the base it judges by is the one GitHub merged the pull request into when the job ran, and a later commit on `main` is not judged with it. The data it reads is the pull request's: a rule's `since` or text changed on purpose in `ratchet.json` is read by the owner, as before. The tests that run in the tree of the code run with the same rights as the checks, as `expected_tests.py` says. `templates/ratchet-checks.yml`, the workflow a project adopts, is not changed: it runs a tagged copy of Ratchet's checks, not the project's own.
 
-The cases are in [test_from_base.py](../checks/test_from_base.py), each a dry run of the job: a small repo of its own with a base commit, a pull request's commit and their merge, judged by this script as the workflow runs it, with `python3 -I`. The checks of the small repo stand in for Ratchet's under the same names, so no case runs this repo's suite. `test_budget.py` checks that every entry of the register marked "built" is in its table of enforcement points, or in its table of entries the host enforces, whose `where` says what the host refuses and when that was read back, that its `where` names the point and the command the base runs, that the workflow shows the job `base` and a job `checks` that waits for it, and that a claim the repo does not show fails.
+The cases are in [test_from_base.py](../checks/tests/test_from_base.py), each a dry run of the job: a small repo of its own with a base commit, a pull request's commit and their merge, judged by this script as the workflow runs it, with `python3 -I`. The checks of the small repo stand in for Ratchet's under the same names, so no case runs this repo's suite. `test_budget.py` checks that every entry of the register marked "built" is in its table of enforcement points, or in its table of entries the host enforces, whose `where` says what the host refuses and when that was read back, that its `where` names the point and the command the base runs, that the workflow shows the job `base` and a job `checks` that waits for it, and that a claim the repo does not show fails.
 
 ## watch_sources.py
 
@@ -126,7 +126,7 @@ The gate cannot tell a token that is encoded, for example in hex, from a sha or 
 
 The watch updates only an open issue that it opened itself, as `github-actions[bot]`, with exactly the title. An issue by someone else with the same title is left alone. Two open issues of its own with one title fail the run. When the body would be the same, the watch writes nothing.
 
-**The cases.** Each is a test in [test_watch_sources.py](../checks/test_watch_sources.py). The API is answered by a fake that records every call, except in the class `Transport`, which runs the real transport against local servers on `127.0.0.1`. No test reaches the internet.
+**The cases.** Each is a test in [test_watch_sources.py](../checks/tests/test_watch_sources.py). The API is answered by a fake that records every call, except in the class `Transport`, which runs the real transport against local servers on `127.0.0.1`. No test reaches the internet.
 
 **What it does not claim.**
 
@@ -155,7 +155,7 @@ The part of the nightly scan of `ratchet.no-secrets` that reads what is not in g
 
 **What it does not claim.** It does not read the edit history of a text, the body of a review, a comment on a commit, a discussion, the logs of Actions, what a release holds, the wiki or a fork.
 
-The cases are in [test_scan_posts.py](../checks/test_scan_posts.py), against a fake of the API.
+The cases are in [test_scan_posts.py](../checks/tests/test_scan_posts.py), against a fake of the API.
 
 ## nightly_run.py
 
@@ -171,7 +171,7 @@ A scheduled job that stops gives no red run of its own. So the job `nightly` of 
 
 **What it does not claim.** When GitHub stops both schedules, nothing here is red. Run between midnight and the scan's time, it is red, since today's run is not there yet.
 
-The cases are in [test_nightly_run.py](../checks/test_nightly_run.py), which also holds both workflows to the form that was reviewed.
+The cases are in [test_nightly_run.py](../checks/tests/test_nightly_run.py), which also holds both workflows to the form that was reviewed.
 
 ## generate.py
 
@@ -242,19 +242,19 @@ Without `--check`, the generator writes the status lines, and removes the block 
 
 **What it does not claim.** It sees only the relations that are written down. A later decision that changes an earlier one and does not say so in its fields is not caught, and neither is a field that names the wrong decision or the wrong kind: the maintainer reads that in the pull request (`ratchet.owner-paths`). It reads nothing of the question and the answer but their two headings. Decisions dated before 2026-11-28 may lack the fields. A relation between them that is a judgment is not written down.
 
-The tests are in [test_decisions.py](../checks/test_decisions.py), in `Decisions` and `ThisRepo`.
+The tests are in [test_decisions.py](../checks/tests/test_decisions.py), in `Decisions` and `ThisRepo`.
 
 ### A citation of a retired decision
 
 A decision is retired when a later one names it in `Replaces` or `Ends`, as `decisions.py` reads the fields, whatever the earlier file's status block holds. An amended decision still stands ([D-2026-11-27-stale-text](../decisions/D-2026-11-27-stale-text.md), point 3).
 
-**What it claims.** `generate.py --check` fails, and `generate.py` writes what is valid and exits 1, when a living file cites a retired decision. It names the file, the line, the id and the decision that replaced or ended it. A citation is the exact id, `D-YYYY-MM-DD-<slug>`, bare, in a link or in a link definition, also with a backslash before each hyphen, as the generated tables write it. A longer slug or word is another id, or none. The living files are each plain file, not a link and with a name that does not start with a dot, directly in the root, `templates/`, `checks/`, `maintain/`, `docs/`, `.github/`, `.github/ISSUE_TEMPLATE/` or `.github/workflows/`, ending in `.md`, `.json`, `.yml`, `.py` or `.html`, but not a file in `checks/` whose name starts with `test_`. In `CHANGELOG.md`, only the first entry, while it is headed `(unreleased)`, and the text before it.
+**What it claims.** `generate.py --check` fails, and `generate.py` writes what is valid and exits 1, when a living file cites a retired decision. It names the file, the line, the id and the decision that replaced or ended it. A citation is the exact id, `D-YYYY-MM-DD-<slug>`, bare, in a link or in a link definition, also with a backslash before each hyphen, as the generated tables write it. A longer slug or word is another id, or none. The living files are each plain file, not a link and with a name that does not start with a dot, directly in the root, `templates/`, `checks/`, `checks/tests/`, `maintain/`, `docs/`, `.github/`, `.github/ISSUE_TEMPLATE/` or `.github/workflows/`, ending in `.md`, `.json`, `.yml`, `.py` or `.html`, but not a file in `checks/tests/` whose name starts with `test_`. In `CHANGELOG.md`, only the first entry, while it is headed `(unreleased)`, and the text before it.
 
 **Against which threat.** Drift: a decision is replaced or ended, and a living text that cites it is left behind, so one agent follows the citation and another the later decision.
 
 **What it does not claim.** It is a tripwire for the exact id. A citation in other words, such as "the standing approval", passes. A decision replaced only in part is retired as a whole, so a citation of the part that still stands fails too: cite the later decision, or a rule key. It does not read `decisions/`, the released entries of the changelog, the tests or `checks/fixtures/`, which are history or data, and it does not refuse an id that names no decision. In write mode it reads the files as they stand before the write, so it names the data file first, and the next run names the generated text too.
 
-The tests are in [test_citations.py](../checks/test_citations.py).
+The tests are in [test_citations.py](../checks/tests/test_citations.py).
 
 ## released_text.py
 
@@ -269,17 +269,17 @@ python3 maintain/released_text.py
 
 It also fails when a tag has no entry in the changelog (`repo.version`, this repo's own rule), when an entry after the first has no tag, when a heading is not of the form `## <version> (<date>)` or a version stands twice, when there are no tags, when a tag is of another form, and when the tags cannot be read.
 
-**The form within a major version.** From 1.0, a minor version keeps the form (`repo.version`, [D-2026-11-19-one-point-oh](../decisions/D-2026-11-19-one-point-oh.md), choice 1, issue #71). The check compares the form of the checkout with the form at the newest tag, by number, and fails, naming each difference, when the version that `ratchet.json` names has the major version of that tag, that major version is 1 or more, and the form differs. The form is what [form.py](form.py) reads, as [form_age.py](#form_agepy) compares it: the fields at the top of `ratchet.json` and the fields its rules hold, compared with `upgrade.form_changes`, the field paths of `register.json` and `templates/register.json`, the union of the two, and a line `Changes of form:` in the first entry of the changelog while its version has no tag, whether that entry is headed `(unreleased)` or has its date, so that the day of a release leaves no gap. With that major version, a form it cannot read, at the tag or in the checkout, fails too. When the major version is not the newest tag's, as for 1.0 after `v0.19` or 2.0 after `v1.3`, the form at the tag is not read. While the major version is 0, a minor version may change the form ([D-2026-11-18-form-change-before-1-0](../decisions/D-2026-11-18-form-change-before-1-0.md)): the check says on one line how the form stands against the tag, or that it cannot be read there, and fails nothing. Every top field of `ratchet.json` is required, so the strict reader already refuses a top field added or gone, and the comparison is the guard for the fields of a rule, the paths of the registers and the line in the changelog. It does not see a change of meaning without a change of fields, a field one register starts to use that the other already uses, or whether a major version was raised for the right reason. The cases are in [test_form_in_major.py](../checks/test_form_in_major.py).
+**The form within a major version.** From 1.0, a minor version keeps the form (`repo.version`, [D-2026-11-19-one-point-oh](../decisions/D-2026-11-19-one-point-oh.md), choice 1, issue #71). The check compares the form of the checkout with the form at the newest tag, by number, and fails, naming each difference, when the version that `ratchet.json` names has the major version of that tag, that major version is 1 or more, and the form differs. The form is what [form.py](form.py) reads, as [form_age.py](#form_agepy) compares it: the fields at the top of `ratchet.json` and the fields its rules hold, compared with `upgrade.form_changes`, the field paths of `register.json` and `templates/register.json`, the union of the two, and a line `Changes of form:` in the first entry of the changelog while its version has no tag, whether that entry is headed `(unreleased)` or has its date, so that the day of a release leaves no gap. With that major version, a form it cannot read, at the tag or in the checkout, fails too. When the major version is not the newest tag's, as for 1.0 after `v0.19` or 2.0 after `v1.3`, the form at the tag is not read. While the major version is 0, a minor version may change the form ([D-2026-11-18-form-change-before-1-0](../decisions/D-2026-11-18-form-change-before-1-0.md)): the check says on one line how the form stands against the tag, or that it cannot be read there, and fails nothing. Every top field of `ratchet.json` is required, so the strict reader already refuses a top field added or gone, and the comparison is the guard for the fields of a rule, the paths of the registers and the line in the changelog. It does not see a change of meaning without a change of fields, a field one register starts to use that the other already uses, or whether a major version was raised for the right reason. The cases are in [test_form_in_major.py](../checks/tests/test_form_in_major.py).
 
 **An unreleased first entry.** The first entry may be headed `## <version> (unreleased)`, exactly. It passes while its version has no tag, and `ratchet.json` may name that version and change: nothing of it is released. An entry after the first headed so fails, and so does the first when its version has a tag: a released version stays released. Once the heading has a date, the next push to `main` releases it, and from its tag on the entry and `ratchet.json` are compared as every released one is. `sources.json` is not read: the list of sources is not part of what is released, so a pin that moves needs no new version. An unreleased heading could rewrite released text, so the heading has one exact form, only the first entry may have it, and released text is compared from its tag on as before.
 
 **Against which threat.** Released text rewritten after its tag. A record of the release kept in the repo does not protect it, because the same PR can change the record. The tag is published, and is never moved (`repo.tags-stay`).
 
-**In CI.** The checkouts of the jobs `own` and `base` fetch the tags, with `fetch-depth: 0`. A step of `own` runs this check, and on a pull request `base` runs the base branch's copy on the pull request's changelog, `ratchet.json` and registers ([from_base.py](#from_basepy)). Without the tags it fails, and says so: it is never skipped. The tests in [test_released_text.py](../checks/test_released_text.py) make a git repo of their own, with tags of their own, so they need none of this repo's tags.
+**In CI.** The checkouts of the jobs `own` and `base` fetch the tags, with `fetch-depth: 0`. A step of `own` runs this check, and on a pull request `base` runs the base branch's copy on the pull request's changelog, `ratchet.json` and registers ([from_base.py](#from_basepy)). Without the tags it fails, and says so: it is never skipped. The tests in [test_released_text.py](../checks/tests/test_released_text.py) make a git repo of their own, with tags of their own, so they need none of this repo's tags.
 
-**The suite on a released copy.** That the full suite passes on the copy after its release is one test that the suite does not collect, `released_copy_case` in [test_released_text.py](../checks/test_released_text.py), so that the suite does not run itself again inside its own run. It takes every step of `ReleaseSteps`' release test, with each of its assertions, on a copy, and then runs `expected_tests.py` in the copy, which runs the whole suite there, `test_released_text.py` among it. `python3 checks/test_released_text.py --released-copy` runs it and exits 0 only when that one test ran and passed. The job `released` of [checks.yml](../.github/workflows/checks.yml) runs it once on each pull request and each push to `main`, beside `own`, and the job `checks` needs `released` and is red unless it passed. On a pull request, the job `base` also runs the base branch's copy of it in the tree of the code, the base's tests with the pull request's code of the checks ([from_base.py](#from_basepy)), as `ReleaseSteps` did inside the base's suite. The release workflow runs it before it tags. `test_released_text.ReleasedCopyJob` fails when the job `checks` does not need `released`, does not fail unless it passed, or when `released` runs something else or has a condition, and when the case does not take the release steps and then run the suite in the copy, or passes on a suite that failed, said nothing or was skipped.
+**The suite on a released copy.** That the full suite passes on the copy after its release is one test that the suite does not collect, `released_copy_case` in [test_released_text.py](../checks/tests/test_released_text.py), so that the suite does not run itself again inside its own run. It takes every step of `ReleaseSteps`' release test, with each of its assertions, on a copy, and then runs `expected_tests.py` in the copy, which runs the whole suite there, `test_released_text.py` among it. `python3 checks/tests/test_released_text.py --released-copy` runs it and exits 0 only when that one test ran and passed. The job `released` of [checks.yml](../.github/workflows/checks.yml) runs it once on each pull request and each push to `main`, beside `own`, and the job `checks` needs `released` and is red unless it passed. On a pull request, the job `base` also runs the base branch's copy of it in the tree of the code, the base's tests with the pull request's code of the checks ([from_base.py](#from_basepy)), as `ReleaseSteps` did inside the base's suite. The release workflow runs it before it tags. `test_released_text.ReleasedCopyJob` fails when the job `checks` does not need `released`, does not fail unless it passed, or when `released` runs something else or has a condition, and when the case does not take the release steps and then run the suite in the copy, or passes on a suite that failed, said nothing or was skipped.
 
-The cases are in [test_released_text.py](../checks/test_released_text.py).
+The cases are in [test_released_text.py](../checks/tests/test_released_text.py).
 
 **What it does not claim.** It trusts the tags it is given. A tag deleted or moved on the server is outside what it can see: that is a setting of the repository. It does not see whether the text of the first entry, the version not yet released, is right. It does not see whether a dated first entry was released: on a pull request, and on the push of `main` before the release run is done, the tag does not exist yet. That is the release workflow's to see, on its next run and on its schedule. So the command in `README.md` that fetches Ratchet names a tag that may not exist yet: the pull request of a release moves it to the version it dates, and the tag is created by the release run after the merge. For the minutes that run takes, the command fails. If the run is cancelled or fails before it tags, the command fails until a rerun tags, and the daily scheduled run of `release.py` is red each day until then. Moving the pin in a pull request of its own after the tag exists would close that window, at the cost of a second pull request for each release, and is a question for the maintainer.
 
@@ -315,7 +315,7 @@ Every run ends with two lines: that the count starts at `v0.16`, and that parts 
 - The other five criteria of D-2026-11-19-one-point-oh.
 - Anything against an author who means to mislead it.
 
-**The cases.** Each is a test in [test_form_age.py](../checks/test_form_age.py), which makes a git repo of its own in a scratch directory, with tags of its own, and runs the script there in a child process. The three tags are `v0.16`, `v0.17` and `v0.18` unless a case says otherwise.
+**The cases.** Each is a test in [test_form_age.py](../checks/tests/test_form_age.py), which makes a git repo of its own in a scratch directory, with tags of its own, and runs the script there in a child process. The three tags are `v0.16`, `v0.17` and `v0.18` unless a case says otherwise.
 
 The run on this repo's own checkout is not a test: it changes with every tag.
 
@@ -352,7 +352,7 @@ Every run ends with a line saying that the report does not judge whether a check
 - The other five criteria of D-2026-11-19-one-point-oh.
 - Anything against an author who means to mislead it.
 
-**The cases.** Each is a test in [test_start_rules.py](../checks/test_start_rules.py), which writes a `ratchet.json` and a `register.json` of its own in a scratch directory and runs the script there in a child process. The run on this repo's own checkout is a test of its form and exit code only, since the register changes as checks are built. The register as it stood on 2026-12-01, with what falls short and each of the three groups, is pinned in a seeded copy.
+**The cases.** Each is a test in [test_start_rules.py](../checks/tests/test_start_rules.py), which writes a `ratchet.json` and a `register.json` of its own in a scratch directory and runs the script there in a child process. The run on this repo's own checkout is a test of its form and exit code only, since the register changes as checks are built. The register as it stood on 2026-12-01, with what falls short and each of the three groups, is pinned in a seeded copy.
 
 ## review_brief.py
 
@@ -388,7 +388,7 @@ The control room runs it to start a review of a pull request of this repo in a f
 
 `ratchet.fresh-context` stays "text only for now" in `register.json`, and its `where` names this script and what it does not see.
 
-**The cases.** Each is a test in [test_review_brief.py](../checks/test_review_brief.py), which runs the script in a child process with an output directory from `tempfile`. The cases that need another template or another register run a copy of the script in a scratch tree of its own. The cases are the tests of `Assignment`, `Refusals` and `Register`.
+**The cases.** Each is a test in [test_review_brief.py](../checks/tests/test_review_brief.py), which runs the script in a child process with an output directory from `tempfile`. The cases that need another template or another register run a copy of the script in a scratch tree of its own. The cases are the tests of `Assignment`, `Refusals` and `Register`.
 
 ## release.py
 
@@ -397,7 +397,7 @@ python3 maintain/release.py notes --repo OWNER/NAME   # print the release text, 
 python3 maintain/release.py publish                   # tag and release, in the release workflow; only report, on a schedule
 ```
 
-This one checks no rule in a register. It is the script that the release workflow, [release.yml](../.github/workflows/release.yml), runs after `generate.py --check`, `check_register.py register.json --markdown REGISTER.md`, the suite and the suite on a released copy. The workflow holds no logic of its own, so that the logic can be tested. Its tests, in [test_release.py](../checks/test_release.py), run with the others and never reach the network: the GitHub API is a function given to the script, and the HTTP client is given a fake opener.
+This one checks no rule in a register. It is the script that the release workflow, [release.yml](../.github/workflows/release.yml), runs after `generate.py --check`, `check_register.py register.json --markdown REGISTER.md`, the suite and the suite on a released copy. The workflow holds no logic of its own, so that the logic can be tested. Its tests, in [test_release.py](../checks/tests/test_release.py), run with the others and never reach the network: the GitHub API is a function given to the script, and the HTTP client is given a fake opener.
 
 The script reads no Markdown and copies nothing from the changelog. The versions that must already be released come from the history of `main`, read with git, and not from the changelog. It does not try to finish an older version. When anything older is unfinished, the run is red, nothing is written, and the message names the commit whose run the maintainer reruns.
 
@@ -481,7 +481,7 @@ A version written in an odd form by mistake, such as `0.04`, fails the run and i
 
 A scheduled run is in the same group, `release`, with no expression, so it never runs beside a run that writes. It cannot read a state halfway through a run of a push. When it replaces a waiting run of a push, it is red, and when the API answers it names the version that the replaced run would have released, with no tag or with a tag and no release. When a run of a push replaces a waiting scheduled run, the run of the push does the work, and the next day's scheduled run reads its result.
 
-**The cases.** Each is a test in [test_release.py](../checks/test_release.py).
+**The cases.** Each is a test in [test_release.py](../checks/tests/test_release.py).
 
 **What it does not claim.**
 
@@ -513,7 +513,7 @@ A scheduled run is in the same group, `release`, with no expression, so it never
 
 **What it does not claim.** It does not count the core, which is frozen, and it does not judge whether a rule is worth its place. A PR can raise the cap in the same change that adds a rule. That is a change to `ratchet.json`, which the maintainer reads before it is merged (`ratchet.owner-paths`), and raising the cap is a decision.
 
-The tests are in [test_budget.py](../checks/test_budget.py): `Budget` on its fixtures, and `RepoBudget` on a copy of this repo.
+The tests are in [test_budget.py](../checks/tests/test_budget.py): `Budget` on its fixtures, and `RepoBudget` on a copy of this repo.
 
 ## The age of an experimental rule
 
@@ -525,7 +525,7 @@ Every experimental rule in `ratchet.json` names `since`, the version it entered 
 
 **What it does not claim.** It does not see whether `since` is true. A released `ratchet.json` cannot change after its tag (`released_text.py`), but between two releases a pull request can change it, as it can raise the cap, and the maintainer reads it (`ratchet.owner-paths`). It does not judge the decision in `kept_by`, only that it exists. A rule removed and added again under another key starts a new age, which the maintainer reads in the pull request. It reads no clock: a rule that has stood long since the last release is not caught until the next one is dated.
 
-The tests are in [test_age.py](../checks/test_age.py). The faults of form run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, as the budget does. The age is tested on `registry.age_problems`, with the dates that `generate.release_dates` reads from the fixture's changelog, and on a copy of this repo.
+The tests are in [test_age.py](../checks/tests/test_age.py). The faults of form run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, as the budget does. The age is tested on `registry.age_problems`, with the dates that `generate.release_dates` reads from the fixture's changelog, and on a copy of this repo.
 
 ## A rule that enters is used
 
@@ -537,7 +537,7 @@ A new experimental rule is already used by Ratchet itself, or says why Ratchet c
 
 **What it does not claim.** It reads the register, not the repo: it does not see whether Ratchet follows a rule that the register adopts, or whether a check marked "built" works. It does not judge the reason, only that it is words. It holds a rule only in the version it enters, as `since` gives it, so it does not see a rule that was in Ratchet before 0.10, and a rule whose `since` is changed to an older version passes, which the maintainer reads in the pull request (`ratchet.owner-paths`).
 
-The tests are in [test_budget.py](../checks/test_budget.py), on a copy of this repo.
+The tests are in [test_budget.py](../checks/tests/test_budget.py), on a copy of this repo.
 
 ## Short pages
 
@@ -547,7 +547,7 @@ The tests are in [test_budget.py](../checks/test_budget.py), on a copy of this r
 
 **What it does not claim.** Whether a text is clear or true. The pages a capped page links to, `checks/README.md`, `RATCHET.md`, `AGENTS.md`, and the entries before 0.17, which are locked to their tags. Lines of an entry that are neither "In short" nor a bullet nor a table row.
 
-The tests are in [test_short_pages.py](../checks/test_short_pages.py).
+The tests are in [test_short_pages.py](../checks/tests/test_short_pages.py).
 
 ## The principles
 
@@ -559,9 +559,9 @@ The tests are in [test_short_pages.py](../checks/test_short_pages.py).
 
 **What it does not claim.** It does not judge whether a rule stands under the right principle, or whether a text is a question or an aim rather than a claim of protection. The pull request that adds or moves a principle shows the map, and the review and the maintainer read it. The principle of a rule is not part of a register: `check_register.py` and `upgrade.py` compare the key, the rule, the ratchet and the source, so moving a rule to another principle asks nothing of a project. It counts sentences by their marks, so a text that writes an abbreviation with a full stop is counted as more sentences, and one that leaves out a full stop between two sentences as fewer.
 
-The tests are in [test_principles.py](../checks/test_principles.py), in `PrincipleForm`, `ThisRatchet` and `GeneratedPrinciples`. The faults run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the generated text is tested on a copy of this repo.
+The tests are in [test_principles.py](../checks/tests/test_principles.py), in `PrincipleForm`, `ThisRatchet` and `GeneratedPrinciples`. The faults run `generate.py --check` on a directory that holds only the fixture as `ratchet.json`, and the generated text is tested on a copy of this repo.
 
-The tests of `values.json` are in [test_values.py](../checks/test_values.py): its text as approved, each way its form can break, and the block of the values in `README.md` and `RATCHET.md`, which fails when it is edited by hand or missing.
+The tests of `values.json` are in [test_values.py](../checks/tests/test_values.py): its text as approved, each way its form can break, and the block of the values in `README.md` and `RATCHET.md`, which fails when it is edited by hand or missing.
 
 ## The issue form
 
@@ -573,13 +573,13 @@ A proposal starts as an issue with the form [proposal.yml](../.github/ISSUE_TEMP
 
 **What it does not claim.** It does not claim that GitHub accepts the form or shows it, or that the label `proposal` exists in the repo, without which GitHub adds no label: that is seen on GitHub once the form is on `main`. It does not stop an issue opened without the form, from the blank issue or through the API.
 
-The cases are in [test_issue_form.py](../checks/test_issue_form.py). Each is the form with one change, so they follow the form when it changes.
+The cases are in [test_issue_form.py](../checks/tests/test_issue_form.py). Each is the form with one change, so they follow the form when it changes.
 
 ## The landing page
 
 [docs/index.html](../docs/index.html) is the landing page. GitHub Pages serves it from `docs/` on `main`, as the files stand, with no build step and no workflow: `docs/.nojekyll` tells Pages not to run Jekyll. The maintainer has set Settings, Pages, "Deploy from a branch", `main` and `/docs`, a setting of the repository. To see a change before it is merged, open the file: `open docs/index.html` on macOS, or any browser. The page is a test of this repo, not a reference check.
 
-**What it claims.** [test_pages.py](../checks/test_pages.py) reads the page strictly and fails on what it does not know:
+**What it claims.** [test_pages.py](../checks/tests/test_pages.py) reads the page strictly and fails on what it does not know:
 
 - The page is strict UTF-8, starts with `<!DOCTYPE html>`, and holds no control character but the newline and no character that reorders or hides text.
 - `html.parser` reads it as well-formed: each element is one of a fixed list, with only the attributes listed for it, each once and with a value. Every element that is opened is closed, in order, and a void element is never closed. There is no comment, processing instruction or other declaration. No script, frame, object, form, button, base, style attribute or event handler is on the list.
@@ -611,5 +611,5 @@ The cases are in [test_issue_form.py](../checks/test_issue_form.py). Each is the
 
 **What it does not claim.** It does not claim that a browser shows the page or the figure as intended, or that Pages is turned on and serves it. It does not claim that an agent does what the prompt asks, that a coding agent reads the file the page says it reads, or that Ratchet works in any of them: the prompt was followed once, by hand, in a new repo, as the pull request that added it shows. It does not draw the figure: that its labels fit where they stand, that each lies on the background it is checked against, and that the picture says what the alt text says, is read by the maintainer. The logos are not read at all, only compared with their copies in `assets/`. It reads hex colors only, so a named color is not checked for contrast. It reads the CSS by its braces after removing its comments, so a brace in a comment is not read, but a brace in a string is read as a brace. It does not check that the text is true: it is taken from `README.md` and the files the page links to, and read by the maintainer. A link into the repo is checked against the checkout, not against GitHub, so the fragment of such a link, as in `RATCHET.md#the-principles`, is checked for its form only.
 
-The cases are in [test_pages.py](../checks/test_pages.py). Each is the page with one change, so the cases follow the page when it changes.
+The cases are in [test_pages.py](../checks/tests/test_pages.py). Each is the page with one change, so the cases follow the page when it changes.
 

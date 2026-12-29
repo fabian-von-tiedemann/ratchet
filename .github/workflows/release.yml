@@ -2,7 +2,7 @@ name: release
 
 # Tags and releases a new version when it reaches main (D-2026-11-17-release-on-merge,
 # D-2026-11-17-release-links). The logic is maintain/release.py, tested without network by
-# checks/test_release.py: see maintain/README.md. It never moves, deletes or edits a tag (repo.tags-stay).
+# checks/tests/test_release.py: see maintain/README.md. It never moves, deletes or edits a tag (repo.tags-stay).
 # The release text is one fixed line, with links to CHANGELOG.md and to the files at the tag.
 # The older versions are every version that ratchet.json has named on main, read with git from
 # the whole history, so the checkout is not shallow. One that is not finished fails the run, and
@@ -56,9 +56,9 @@ jobs:
       - name: This repo's own register has not drifted
         run: python3 checks/check_register.py register.json --markdown REGISTER.md
       - name: Every check fails on the fixtures it claims to catch
-        run: python3 -m unittest discover -s checks
+        run: python3 -m unittest discover -s checks/tests
       - name: The full suite passes on a released copy of this repo
-        run: python3 checks/test_released_text.py --released-copy
+        run: python3 checks/tests/test_released_text.py --released-copy
       - name: Tag and release the version in ratchet.json, if it is new
         env:
           GITHUB_TOKEN: ${{ github.token }}

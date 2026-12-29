@@ -1,6 +1,6 @@
 """The runner of the suite in the child process of checks/expected_tests.py.
 
-    python3 checks/suite_runner.py --records FILE --start checks
+    python3 checks/suite_runner.py --records FILE --start checks/tests
 
 It is started by checks/expected_tests.py, not by hand. It runs
 `unittest discover` on the start directory with unittest's own text runner, and
@@ -30,7 +30,7 @@ was interrupted or told to stop, writes it, and the tests it did not run are
 collected and have no start.
 
 FixtureTest is how a test loads a fixture. It works the same in a run without this
-runner, such as `python3 -m unittest discover -s checks`, and records nothing there.
+runner, such as `python3 -m unittest discover -s checks/tests`, and records nothing there.
 
 Standard library only. Run on Python 3.9 and 3.12.
 """
