@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Scan the text of this repo's issues, pull requests and their comments for keys and tokens, for ratchet.no-secrets.
+"""Scan the text of this repo's issues, pull requests and their comments for keys and tokens, for ratchet.no-secrets,
+and for a decision that names no decision file, for ratchet.decision-as-file.
 
     GITHUB_REPOSITORY=owner/repo python3 maintain/scan_posts.py
 
@@ -18,9 +19,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import argparse
+import datetime
 import hashlib
 import re
 
+import check_decisions
+import nightly_run
 import registry
 import secret_scan
 import watch_sources
@@ -42,6 +46,17 @@ LISTS = (
 PATHS = [re.compile(r"/repos/%s/(?!\.\.?/)%s" % (registry.OWNER, registry.REPOSITORY)
                     + re.escape(path + QUERY % (query, 0))[:-1] + r"[1-9][0-9]{0,2}")
          for path, query, *_ in LISTS]
+
+DECISIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "decisions")
+# What tells of a decision in a paragraph whose whitespace is made single spaces. A tripwire: other words get past it.
+TELLS = re.compile(r"\(D\)|(?i:\bthe maintainer (?:has )?(?:decided|said yes|chosen?|agreed)\b|\b(?:decided|decision) by the maintainer\b)")
+BLANK_LINE = re.compile(r"\n\s*\n")
+# Every value that GitHub documents for author_association, and whether the post is held to name its file.
+ASSOCIATIONS = {"OWNER": True, "COLLABORATOR": True, "MEMBER": False, "CONTRIBUTOR": False, "FIRST_TIME_CONTRIBUTOR": False,
+                "FIRST_TIMER": False, "MANNEQUIN": False, "NONE": False}
+# The day the failure of #379 began, and the time a decision's file has to be merged.
+SINCE = datetime.datetime(2026, 12, 20, tzinfo=datetime.timezone.utc)
+GRACE = datetime.timedelta(days=7)
 
 
 class PostsError(Exception):
@@ -75,9 +90,27 @@ def records(github, target, path, query, what):
         yield from answer
 
 
-def scan(github, target):
+def lacks_file(text):
+    """Whether a paragraph of the text tells of a decision and cites none whose file stands in decisions/."""
+    for paragraph in BLANK_LINE.split("\n".join(text.splitlines())):
+        paragraph = " ".join(paragraph.split())
+        cited = check_decisions.CITATION.findall(check_decisions.ESCAPED_HYPHEN.sub("-", paragraph))
+        if TELLS.search(paragraph) and not any(os.path.isfile(os.path.join(DECISIONS, ident + ".md")) for ident in cited):
+            return True
+    return False
+
+
+def is_held(record, where, now):
+    """Whether a post is one that must name the file of a decision: by its author and the time it was created."""
+    association, at = record.get("author_association"), nightly_run.created(record)
+    if not isinstance(association, str) or association not in ASSOCIATIONS or at is None:
+        raise PostsError("%s has an author_association or a created_at of a form the scan does not know" % where)
+    return ASSOCIATIONS[association] and SINCE <= at <= now - GRACE
+
+
+def scan(github, target, now):
     """(lines to print, exit status) for every title and body in the three lists."""
-    lines, counts = [], []
+    lines, counts, unfiled = [], [], []
     for path, query, what, fields, parent, form, shape in LISTS:
         count = 0
         for record in records(github, target, path, query, what):
@@ -91,25 +124,32 @@ def scan(github, target):
                 for kind, digest in dict.fromkeys((kind, hashlib.sha256(value).hexdigest())
                                                   for _, kind, value in secret_scan.found(text)):
                     lines.append("scan_posts: %s: the %s: %s, sha256 %s" % (where, field, kind, digest))
+            if lacks_file(record["body"] or "") and is_held(record, where, now):
+                unfiled.append("scan_posts: %s: a paragraph tells of a decision and names no file in decisions/" % where)
         counts.append("%d %s" % (count, what))
     read = ", ".join(counts)
     if lines:
-        return lines + ["scan_posts: FAIL: %d finding(s) in %s. A value is never printed. A real secret is revoked first, "
-                        "then edited out of the text" % (len(lines), read)], 1
+        lines.append("scan_posts: FAIL: %d finding(s) in %s. A value is never printed. A real secret is revoked first, "
+                     "then edited out of the text" % (len(lines), read))
+    if unfiled:
+        lines += unfiled + ["scan_posts: FAIL: %d post(s) in %s tell of a decision and do not name its file. Write the file, and "
+                            "name its id in the same paragraph" % (len(unfiled), read)]
+    if lines:
+        return lines, 1
     return ["scan_posts: %s read, nothing found" % read], 0
 
 
-def main(argv=None, environ=None, http=None):
+def main(argv=None, environ=None, http=None, now=None):
     argparse.ArgumentParser(description="Scan the titles and bodies of the issues, pull requests and comments of the repository "
-                                        "that GITHUB_REPOSITORY names, for keys and tokens. GITHUB_TOKEN is sent if it is "
-                                        "set.").parse_args(argv)
+                                        "that GITHUB_REPOSITORY names, for keys and tokens, and for a decision that names "
+                                        "no decision file. GITHUB_TOKEN is sent if it is set.").parse_args(argv)
     environ = os.environ if environ is None else environ
     target = environ.get("GITHUB_REPOSITORY") or ""
     try:
         if not watch_sources.TARGET.fullmatch(target) or target.split("/")[1] in (".", ".."):
             raise PostsError("GITHUB_REPOSITORY is not set, or is not of the form owner/repo")
         github = watch_sources.GitHub(http or watch_sources.urllib_http, environ.get("GITHUB_TOKEN") or None, PATHS)
-        lines, status = scan(github, target)
+        lines, status = scan(github, target, now or datetime.datetime.now(datetime.timezone.utc))
     except (PostsError, watch_sources.WatchError) as error:
         lines, status = ["scan_posts: cannot run: %s" % error], 2
     except Exception as error:

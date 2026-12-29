@@ -1,4 +1,5 @@
-"""maintain/scan_posts.py finds a value in each text it reads, and prints nothing from an answer (#335).
+"""maintain/scan_posts.py finds a value in each text it reads, and a decision that names no file (#379), and prints nothing
+from an answer (#335).
 
     python3 -m unittest discover -s checks/tests -v
 
@@ -8,6 +9,7 @@ when the test runs, by test_secret_scan.py's own functions. Standard library onl
 """
 
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -35,6 +37,8 @@ PAGE = "https://github.com/" + TARGET
 SECRET = value(SUBTYPES[0], seed=1)
 TOKEN = value(SUBTYPES[3], seed=2)
 FOUND = "github-token, sha256 " + sha(SECRET)
+FILED = "D-2026-12-29-tests-apart"
+NOW = datetime.datetime(2027, 1, 10, 12, 0, 0, tzinfo=datetime.timezone.utc)
 
 
 def issue(number, title="A title", body="A body", state="open", **more):
@@ -73,11 +77,11 @@ class FakeGitHub:
 
 
 class Base(unittest.TestCase):
-    def scan(self, github, target=TARGET, token=TOKEN):
+    def scan(self, github, target=TARGET, token=TOKEN, now=None):
         environ = {key: text for key, text in (("GITHUB_REPOSITORY", target), ("GITHUB_TOKEN", token)) if text is not None}
         output = io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            status = scan_posts.main([], environ, github)
+            status = scan_posts.main([], environ, github, now)
         for text in (SECRET, TOKEN, "::", "##["):
             self.assertNotIn(text, output.getvalue())
         return status, output.getvalue()
@@ -208,6 +212,73 @@ class CannotRun(Base):
                 self.assertScan(2, "scan_posts: cannot run: GITHUB_REPOSITORY is not set, or is not of the form owner/repo\n",
                                 github, target=target)
                 self.assertEqual(github.calls, [])
+
+
+class Decisions(Base):
+    """#379: a decision was written in a post, and no file in decisions/ held it."""
+
+    def post(self, body, association="COLLABORATOR", created="2027-01-01T00:00:00Z", **more):
+        return issue(7, body=body, author_association=association, created_at=created, **more)
+
+    def assertStatus(self, status, body, now=NOW, **given):
+        found, output = self.scan(FakeGitHub([self.post(body, **given)]), now=now)
+        self.assertEqual(found, status, output)
+        return output
+
+    def test_each_phrase_is_red_and_passes_with_a_file_named_in_its_paragraph(self):
+        phrases = ["Not now (D).", "decided by the maintainer", "Decision by the maintainer", "THE MAINTAINER DECIDED it",
+                   "The maintainer\ndecided it", "The maintainer said  yes"]
+        phrases += ["the maintainer " + verb for verb in ("decided", "said yes", "chose", "agreed", "has decided", "has said yes",
+                                                         "has chosen", "has agreed")]
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                self.assertStatus(1, "Thanks. %s on Monday." % phrase)
+                self.assertStatus(0, "Thanks. %s on Monday (`%s`)." % (phrase, FILED))
+        for text in ("(d)", "The maintainer reads every change", "They decided it", "the maintainer decides"):
+            with self.subTest(text=text):
+                self.assertStatus(0, text)
+
+    def test_only_an_id_with_a_file_in_the_same_paragraph_names_the_file(self):
+        told = "The maintainer decided it."
+        for body in (told + "\n\n" + FILED, FILED + "\r\n\r\n" + told, FILED + "\r\r" + told, FILED + "\n \t\n" + told, told + " " + FILED + "\n\n" + told,
+                     told + " D-2026-12-29-no-such-file", told + " x" + FILED, told + " " + FILED + "-and-more"):
+            with self.subTest(body=body):
+                self.assertStatus(1, body)
+        for body in (told + "\n" + FILED, told + "\r\n" + FILED, told + " D-2026-12-29-no-such-file, " + FILED, told + " " + FILED.replace("-", "\\-"),
+                     told + " [file](https://example.com/decisions/%s.md)" % FILED):
+            with self.subTest(body=body):
+                self.assertStatus(0, body)
+
+    def test_the_author_the_first_day_and_the_seven_days_have_two_sides(self):
+        told = "The maintainer decided it."
+        for association in ("OWNER", "COLLABORATOR"):
+            self.assertStatus(1, told, association=association)
+        for association in ("MEMBER", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "MANNEQUIN", "NONE"):
+            self.assertStatus(0, told, association=association)
+        for status, created in ((0, "2026-12-19T23:59:59Z"), (1, "2026-12-20T00:00:00Z"), (1, "2027-01-03T12:00:00Z"),
+                                (0, "2027-01-03T12:00:01Z")):
+            with self.subTest(created=created):
+                self.assertStatus(status, told, created=created)
+
+    def test_an_author_or_a_time_of_another_form_cannot_run(self):
+        for given in ({"association": None}, {"association": "collaborator"}, {"association": ["OWNER"]}, {"created": None},
+                      {"created": "2027-01-01"}, {"created": "2027-13-01T00:00:00Z"}):
+            with self.subTest(given=given):
+                output = self.assertStatus(2, "The maintainer decided it. " + SECRET, **given)
+                self.assertIn("issues/7 has an author_association or a created_at of a form the scan does not know", output)
+
+    def test_each_list_is_read_a_post_is_named_once_and_a_key_beside_it_is_still_found(self):
+        body = "The maintainer decided it. Unprinted.\n\nNot now (D). %s" % SECRET
+        more = {"author_association": "OWNER", "created_at": "2027-01-01T00:00:00Z"}
+        github = FakeGitHub([self.post(body)], [dict(comment(5, 7, body), **more)], [dict(review_comment(6, 8, body), **more)])
+        status, output = self.scan(github, now=NOW)
+        self.assertEqual(status, 1, output)
+        for where in ("issues/7", "issues/7#issuecomment-5", "pull/8#discussion_r6"):
+            self.assertEqual(output.count("scan_posts: %s/%s: a paragraph tells of a decision and names no file" % (PAGE, where)), 1, output)
+            self.assertIn("%s/%s: the body: %s" % (PAGE, where, FOUND), output)
+        self.assertIn("scan_posts: FAIL: 3 finding(s) in ", output)
+        self.assertIn("scan_posts: FAIL: 3 post(s) in ", output)
+        self.assertNotIn("Unprinted", output)
 
 
 class Transport(Base):
