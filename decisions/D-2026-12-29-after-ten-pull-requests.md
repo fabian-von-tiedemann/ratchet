@@ -33,7 +33,7 @@ Translation: go with the recommendations.
 
 ## What follows
 
-- **Correction of the figures.** The project corrected its log after the answer: the owner had read a decision file in one of the ten, and the claims of "done" that were not true were counted in at least six pull requests, not eight. None of the six would have been stopped by the hook either. The control room told the maintainer the same day and found that no choice changes.
+- **Correction of the figures.** The project had its log reviewed and corrected after the answer. The owner had read a decision file in one of the ten, not the whole pull request. The claims of "done" that were not true stand in eight of the ten, partly in other ones than the first version said. As the log describes them, the hook would have stopped none of them either. No choice changes.
 - **Choice 1,** #384: a proposal. `ratchet.owner-paths` stands as it is until the maintainer decides its text.
 - **Choice 2,** #377: one sentence in `ratchet.ask-the-owner`. The text is decided with its pull request.
 - **Choice 3,** #385: the table leaves the template. `ratchet.skills-pinned` and `RECIPE.md` stay.
