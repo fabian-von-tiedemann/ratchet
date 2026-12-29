@@ -151,7 +151,7 @@ The part of the nightly scan of `ratchet.no-secrets` that reads what is not in g
 
 **A decision names its file** (`ratchet.decision-as-file`, #379). It also exits 1 on a body with a paragraph that tells of a decision and cites no id whose file stands in [decisions/](../decisions/). A paragraph ends at a blank line, and each is judged by itself. It tells of a decision when it holds `(D)`, or, in any case of letters, one of these:
 
-- "the maintainer decided", "said yes", "chose" or "agreed", also as "has decided", "has said yes", "has chosen" and "has agreed"
+- "the maintainer" and right after it "decided", "said yes", "chose", "agreed", "has decided", "has said yes", "has chosen" or "has agreed"
 - "decided by the maintainer" or "decision by the maintainer"
 
 It holds a post to this when GitHub marks its author as `OWNER` or `COLLABORATOR`, it was created on 2026-12-20 or later, and it is at least seven days old: the file can then come with the pull request that carries the decision out. An author's mark that GitHub does not document, or a time of another form, is exit 2 on a post with such a paragraph.
