@@ -1,5 +1,9 @@
 # D-2026-12-29-decisions-gathered: fifteen decisions from December that stood only in issues or in the chat
 
+<!-- generated:status -->
+Status: amended by D-2026-12-29-after-ten-pull-requests (points 6, 7 and 9, on the skills table, #339 and the night agent)
+<!-- /generated:status -->
+
 - Date: 2026-12-29
 - Decided by: Ratchet's maintainer
 - Kind: decision (D)
