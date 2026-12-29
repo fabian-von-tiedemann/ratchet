@@ -1,6 +1,6 @@
 """The runner of the suite in the child process of checks/expected_tests.py.
 
-    python3 checks/suite_runner.py --records FILE --start checks
+    python3 checks/suite_runner.py --records FILE --start checks/tests
 
 It is started by checks/expected_tests.py, not by hand. It runs
 `unittest discover` on the start directory with unittest's own text runner, and
