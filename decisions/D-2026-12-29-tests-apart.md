@@ -1,5 +1,9 @@
 # D-2026-12-29-tests-apart: the tests stand in checks/tests/, and a decision in an issue with no file turns the nightly scan red
 
+<!-- generated:status -->
+Status: amended by D-2026-12-29-posts-name-their-decision (point 2, on what the nightly scan looks for)
+<!-- /generated:status -->
+
 - Date: 2026-12-29
 - Decided by: Ratchet's maintainer
 - Kind: decision (D)

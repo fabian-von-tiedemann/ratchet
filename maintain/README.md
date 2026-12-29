@@ -149,11 +149,20 @@ The part of the nightly scan of `ratchet.no-secrets` that reads what is not in g
 
 **What it claims.** It reads the title and body of every issue and pull request, open and closed, the body of every comment on them, and the body of every comment in a diff, and exits 1 on a value of a kind that [secret_scan.py](../checks/README.md#secret_scanpy) knows. It names a link, the field, the kind and the sha256, never the value. It has no exceptions: the text is edited instead. It exits 2 when a page fails, an answer or a record has a form it does not know, or a list goes on after 100 pages. A body that is null is empty.
 
-**Against which threat.** Mistakes: a key or a token pasted into an issue, a pull request or a comment.
+**A decision names its file** (`ratchet.decision-as-file`, #379). It also exits 1 on a body with a paragraph that tells of a decision and cites no id whose file stands in [decisions/](../decisions/). A paragraph ends at a blank line, and each is judged by itself. It tells of a decision when it holds `(D)`, or, in any case of letters, one of these:
+
+- "the maintainer" and right after it "decided", "said yes", "chose", "agreed", "has decided", "has said yes", "has chosen" or "has agreed"
+- "decided by the maintainer" or "decision by the maintainer"
+
+It holds a post to this when GitHub marks its author as `OWNER` or `COLLABORATOR`, it was created on 2026-12-20 or later, and it is at least seven days old: the file can then come with the pull request that carries the decision out. An author's mark that GitHub does not document, or a time of another form, is exit 2 on a post with such a paragraph.
+
+**Against which threat.** Mistakes: a key or a token pasted into an issue, a pull request or a comment, and a decision written in a post whose file is forgotten.
 
 **Nothing from an answer is printed.** A link is built from the repository's name and checked numbers. An error gives the kind of the request and the status. The transport is that of [watch_sources.py](#watch_sourcespy), with a list of request paths of its own. No request writes.
 
 **What it does not claim.** It does not read the edit history of a text, the body of a review, a comment on a commit, a discussion, the logs of Actions, what a release holds, the wiki or a fork.
+
+For decisions it is a tripwire, since free text has no one form, and no lock elsewhere carries the rule. It does not see a decision in other words, in a title, in the chat alone or in an older post edited since, nor whether the file named is the right one. A paragraph that only quotes a phrase is red too, until it names a file or is worded in another way.
 
 The cases are in [test_scan_posts.py](../checks/tests/test_scan_posts.py), against a fake of the API.
 
