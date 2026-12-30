@@ -885,14 +885,16 @@ class Triage(RepoCopy, FixtureTest):
         rule = self.by_key["ratchet.ask-the-owner"]
         self.assertEqual((rule["status"], rule["enforcement"], rule["part"], rule["principle"], rule["source"]),
                          ("core", "text-only", "questions", "principle.wait-for-the-owner", "mattpocock/skills `grilling`"))
-        # Word for word as the decision has it, as for ratchet.owner-paths (the review of step 8).
+        # Word for word as the decision has it, as for ratchet.owner-paths (the review of step 8), with the sentence on
+        # new terms of D-2026-12-30-new-terms.
         self.assertEqual(rule["rule"],
                          "The agent looks up facts itself. Decisions belong to the owner. Questions to the owner come through one "
                          "channel, the control room, never directly from the workspaces, and so do manual steps only the owner can "
                          "do. The owner gets at most five decisions at a time, each in one sentence with a recommendation, so the "
                          "answer can be \"yes\" or \"yes except 2\". Housekeeping and technical choices are made by the control room "
-                         "and shown in PRs. An experiment that costs money needs the owner's approval of scope, cost cap, account "
-                         "and timing before anything is created.")
+                         "and shown in PRs. A new term that the owner or the users will meet is the owner's decision, before it is "
+                         "built into names of files or data. An experiment that costs money needs the owner's approval of scope, "
+                         "cost cap, account and timing before anything is created.")
         self.assertEqual(rule["ratchet"],
                          "Text only: messages pass no check, a check cannot tell a fact from a decision, and a check cannot see "
                          "spending before it happens. A spending limit on the account is the backstop")
