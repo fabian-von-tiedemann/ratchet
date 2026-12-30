@@ -7,7 +7,7 @@ Marked `text only for now` in the register: `ratchet.protected-main`, `ratchet.d
 
 ### Rules from Ratchet
 
-Ratchet version: 0.23. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
+Ratchet version: 0.24. The rows below are copied verbatim from Ratchet at that version. The project chooses which rows it adopts and never rewrites one.
 
 | Key | Rule | Ratchet | Source |
 |---|---|---|---|

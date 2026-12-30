@@ -23,8 +23,8 @@ A work package is in one phase at a time, named in its issue: explore, build or 
 
 ## New work
 
-- [ ] Before a new project or a large work package: interview the owner with `grilling`, in rounds of at most five questions, with a recommended answer for each question, until no decision is left as an unstated assumption.
-- [ ] Split the work package into issues with `to-tickets`.
+- [ ] Before a new project or a large work package: interview the owner, in rounds of at most five questions, with a recommended answer for each question, until no decision is left as an unstated assumption.
+- [ ] Split the work package into issues.
 - [ ] Give each issue: assignment, files it may change, cap (time or cost), stop rule, and, for work that runs against something outside the repo, the first real run and its day.
 - [ ] Start a workspace as its own thread with its own worktree from the main branch, with the issue number in the prompt.
 
@@ -33,7 +33,7 @@ A work package is in one phase at a time, named in its issue: explore, build or 
 1. Build the assignment with the review script: PR, issue, head, role, model.
 2. Start the reviewer in a new thread, on a model from a different family than the author's. Give it the assignment the script built and nothing else.
 3. Record the outcome (approved or rejected) and post the verdict on the PR.
-4. After two rejected rounds in a row with the same kind of failure: no third round without the owner's decision. The workspace writes down the shared premise with `principle-attack-the-premise` and proposes another approach.
+4. After two rejected rounds in a row with the same kind of failure: no third round without the owner's decision. The workspace writes down the shared premise and proposes another approach.
 
 ## Merge
 

@@ -6,7 +6,7 @@
 
 How the skill applies here. The register takes precedence over it.
 
-- **Use:** when the skill is used and by whom, as in the table in AGENTS.md.
+- **Use:** the situation in which the skill is used, and by whom.
 - **"The user":** who that is here and where questions go, for example through the control room.
 - **Dependencies:** which skills, scripts or settings the skill refers to that are not here, and what applies instead.
 - **Conflicts:** what in the skill conflicts with the register. The register wins.
