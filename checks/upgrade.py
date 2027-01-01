@@ -536,11 +536,16 @@ def the_clone():
 
 
 def fetch(root, shown):
-    code, _, stderr = git(root, "fetch", "--tags", "--quiet", "--no-recurse-submodules", "origin", timeout=600)
+    try:
+        code, _, stderr = git(root, "fetch", "--tags", "--quiet", "--no-recurse-submodules", "origin", timeout=600)
+        why = said(stderr)
+    except UpgradeError as error:
+        # A fetch that gets no answer before the timeout is told the same as one that git says failed (#396).
+        code, why = None, str(error).rstrip(".")
     if code != 0:
         raise UpgradeError("the tags of %s could not be fetched from origin: %s. If git -C %s fetch --tags origin "
                            "works here, run it first. To use the tags already in %s, run again with --no-fetch." % (
-                               shown, said(stderr), shlex.quote(shown), shown))
+                               shown, why, shlex.quote(shown), shown))
 
 
 def the_latest(args, shown):

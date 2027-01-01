@@ -844,6 +844,17 @@ class OneCommand(FixtureTest):
         self.assertEqual(code, 0, output)
         self.assertIn("The latest release in .ratchet is 9.10", output)
 
+    def test_a_fetch_that_times_out_is_told_the_same(self):
+        # Issue #396, Codex's review of #397: git() raises on a timeout, as behind a proxy that does not answer, and the
+        # advice of a failed fetch was left out.
+        late = subprocess.TimeoutExpired("git fetch", 600)
+        with mock.patch.object(upgrade.subprocess, "run", side_effect=late), self.assertRaises(upgrade.UpgradeError) as caught:
+            upgrade.fetch(ROOT, ".ratchet")
+        said = str(caught.exception)
+        self.assertIn("the tags of .ratchet could not be fetched from origin: git fetch could not be run: ", said)
+        self.assertIn("timed out after 600 seconds. If git -C .ratchet fetch --tags origin works here, run it first. To use "
+                      "the tags already in .ratchet, run again with --no-fetch.", said)
+
     def test_a_register_that_does_not_pass_against_its_version_leaves_the_clone_where_it_was(self):
         project = self.project(register="register-drifted.json")
         was = self.head(project)
