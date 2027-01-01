@@ -536,10 +536,26 @@ def the_clone():
 
 
 def fetch(root, shown):
-    code, _, stderr = git(root, "fetch", "--tags", "--quiet", "--no-recurse-submodules", "origin", timeout=600)
+    try:
+        code, _, stderr = git(root, "fetch", "--tags", "--quiet", "--no-recurse-submodules", "origin", timeout=600)
+        why = said(stderr)
+    except UpgradeError as error:
+        # A fetch that gets no answer before the timeout is told the same as one that git says failed (#396).
+        code, why = None, str(error).rstrip(".")
     if code != 0:
-        raise UpgradeError("the tags of %s could not be fetched from origin: %s. To use the tags already in %s, run "
-                           "again with --no-fetch." % (shown, said(stderr), shown))
+        raise UpgradeError("the tags of %s could not be fetched from origin: %s. If git -C %s fetch --tags origin "
+                           "works here, run it first. To use the tags already in %s, run again with --no-fetch." % (
+                               shown, why, shlex.quote(shown), shown))
+
+
+def the_latest(args, shown):
+    """(what the latest release is called, what is said of a register on it). With --no-fetch it is the latest of the tags in
+    the clone, and origin may have a later one (#396). Both hold in the run after a move too, which always has --no-fetch,
+    also when an older upgrade.py started it after a fetch."""
+    if not args.no_fetch:
+        return "the latest release", "It is not behind."
+    return ("the latest release in %s" % shown,
+            "It is not behind. This comparison fetched no tags. To fetch them: git -C %s fetch --tags origin" % shlex.quote(shown))
 
 
 def behind(args, out):
@@ -571,11 +587,13 @@ def behind(args, out):
     if version_key(stated) > version_key(latest):
         raise UpgradeError("%s states Ratchet %s, which is newer than the latest release in %s, %s." % (name, stated, shown, latest))
     after = sorted((version for version in known if version_key(version) > version_key(stated)), key=version_key)
+    which, current = the_latest(args, shown)
     if not after:
-        print("%s states Ratchet %s, the latest release. It is not behind." % (name, stated), file=out)
+        print("%s states Ratchet %s, %s. %s" % (name, stated, which, current), file=out)
         return 0
-    print("%s states Ratchet %s. The latest release is %s, %s after it: %s." % (
-        name, stated, latest, "1 release" if len(after) == 1 else "%d releases" % len(after), joined(after)), file=out)
+    print("%s states Ratchet %s. %s is %s, %s after it: %s." % (
+        name, stated, which[0].upper() + which[1:], latest, "1 release" if len(after) == 1 else "%d releases" % len(after),
+        joined(after)), file=out)
     return 1
 
 
@@ -638,9 +656,10 @@ def one_command(args, out):
         if target not in known:
             raise UpgradeError("there is no release tag v%s in %s.%s%s" % (
                 target, shown, listed, " Its tags were not fetched: run again without --no-fetch." if args.no_fetch else ""))
-        which = "the release asked for"
+        which, current = "the release asked for", "It is not behind."
     elif known:
-        target, which = max(known, key=version_key), "the latest release"
+        target = max(known, key=version_key)
+        which, current = the_latest(args, shown)
     else:
         raise UpgradeError("%s has no release tag to compare with.%s" % (
             shown, " Its tags were not fetched: run again without --no-fetch." if args.no_fetch else ""))
@@ -707,7 +726,7 @@ def one_command(args, out):
         if later and args.to is None:
             # It returns here, and does not read the ratchet.json at HEAD, which may already state the next version.
             if stated == target:
-                print("%s states Ratchet %s, %s. It is not behind." % (name, stated, which), file=out)
+                print("%s states Ratchet %s, %s. %s" % (name, stated, which, current), file=out)
                 print("%s stands at %s, after %s, and was not moved: an upgrade does not move it back unless --to asks for "
                       "it." % (shown, head, known[target]), file=out)
                 return 0
@@ -750,7 +769,7 @@ def one_command(args, out):
             name, stated, which[0].upper() + which[1:], target,
             "1 release" if len(behind) == 1 else "%d releases" % len(behind), joined(behind)), file=out)
     else:
-        print("%s states Ratchet %s, %s. It is not behind." % (name, stated, which), file=out)
+        print("%s states Ratchet %s, %s. %s" % (name, stated, which, current), file=out)
     print("", file=out)
     code = report(args.register, register, old, new, out, os.path.join(os.path.dirname(typed), "check_register.py"),
                   args.new_rules or "line")

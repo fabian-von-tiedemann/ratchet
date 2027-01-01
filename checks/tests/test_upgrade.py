@@ -494,6 +494,9 @@ class OneCommand(FixtureTest):
     9.9, so that the latest release is found by number and not by text, and an upgrade.py that prints MARKER first.
     Two tags are not releases: v9.11-rc1 and v09.10. No test reaches the network."""
 
+    NOT_FETCHED = ("the latest release in .ratchet. It is not behind. This comparison fetched no tags. To fetch them: "
+                   "git -C .ratchet fetch --tags origin\n")
+
     def setUp(self):
         old, new = self.fixture_bytes("upgrade/old/ratchet.json"), self.fixture_bytes("upgrade/new/ratchet.json")
         newest = new.replace(b'"version": "9.9"', b'"version": "9.10"', 1)
@@ -575,7 +578,7 @@ class OneCommand(FixtureTest):
         self.assertEqual(self.head(project), self.tag("v9.10"))
         self.assertIn("Fetched the tags of .ratchet from origin.", output)
         self.assertIn("Moved .ratchet to v9.10. It was at %s. To move it back: git -C .ratchet checkout --detach %s" % (was, was), output)
-        self.assertIn("register.json states Ratchet 9.8. The latest release is 9.10, 2 releases after it: 9.9 and 9.10.", output)
+        self.assertIn("register.json states Ratchet 9.8. The latest release in .ratchet is 9.10, 2 releases after it: 9.9 and 9.10.", output)
         self.assertIn("Then pin .github/workflows/ratchet.yml to the commit of v9.10: %s." % self.tag("v9.10"), output)
         # The steps come from the upgrade.py of v9.10, which the command runs once .ratchet is there: it prints MARKER,
         # and v9.8's, which the command was started with, does not.
@@ -730,16 +733,36 @@ class OneCommand(FixtureTest):
         self.assertEqual(self.head(project), self.tag("v9.10"))
         self.assertNotIn("Fetched", output)
         self.assertNotIn("Moved", output)
-        self.assertIn("register.json states Ratchet 9.8. The latest release is 9.10, 2 releases after it: 9.9 and 9.10.", output)
+        self.assertIn("register.json states Ratchet 9.8. The latest release in .ratchet is 9.10, 2 releases after it: 9.9 and 9.10.", output)
 
     def test_a_register_on_the_latest_release_is_already_current(self):
-        project = self.project(register="register-current.json", at="v9.9")
-        code, output = self.upgrade(project, "--to", "9.9")
+        # From v9.8 the run after the move says it, with --no-fetch. It does not tell the project to fetch: no fetch
+        # changes which release was asked for (#396).
+        for at in ("v9.9", "v9.8"):
+            with self.subTest(at=at):
+                project = self.project(register="register-current.json", at=at)
+                code, output = self.upgrade(project, "--to", "9.9")
+                self.assertEqual(code, 0, output)
+                self.assertIn("register.json states Ratchet 9.9, the release asked for. It is not behind.\n", output)
+                self.assertIn("register.json is on Ratchet 9.9, the version of this Ratchet. Nothing to change.", output)
+                self.assertNotIn("Then pin", output)
+                self.assertEqual(self.head(project), self.tag("v9.9"))
+
+    def test_no_fetch_does_not_say_that_the_latest_tag_in_the_clone_is_the_latest_release(self):
+        # Issue #396: the clone has no tag for v9.10, and --no-fetch said that the register is on the latest release. It
+        # now names the tags it compared with and the command that fetches the rest. Run as printed, v9.10 is found.
+        project = self.project(register="register-current.json", at="v9.9", shallow=True)
+        code, output = self.upgrade(project, "--no-fetch")
         self.assertEqual(code, 0, output)
-        self.assertIn("register.json states Ratchet 9.9, the release asked for. It is not behind.", output)
-        self.assertIn("register.json is on Ratchet 9.9, the version of this Ratchet. Nothing to change.", output)
-        self.assertNotIn("Then pin", output)
+        self.assertIn("register.json states Ratchet 9.9, " + self.NOT_FETCHED, output)
         self.assertEqual(self.head(project), self.tag("v9.9"))
+        command = re.search(r"To fetch them: (git .*)", output).group(1)
+        result = subprocess.run(["/bin/sh", "-c", command], cwd=project, env=testing.environment(drop="GIT_"),
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        code, output = self.upgrade(project, "--no-fetch")
+        self.assertEqual(code, 0, output)
+        self.assertIn("register.json states Ratchet 9.9. The latest release in .ratchet is 9.10, 1 release after it: 9.10.", output)
 
     def test_a_release_that_is_not_a_tag_is_refused(self):
         # The release tags are listed, and the two tags of the origin that are not releases are not among them.
@@ -770,7 +793,7 @@ class OneCommand(FixtureTest):
         code, output = self.upgrade(project, "--no-fetch")
         self.assertEqual(code, 0, output)
         self.assertIn("Moved .ratchet to v9.10.", output)
-        self.assertIn("The latest release is 9.10, 2 releases after it: 9.9 and 9.10.", output)
+        self.assertIn("The latest release in .ratchet is 9.10, 2 releases after it: 9.9 and 9.10.", output)
         self.assertNotIn("9.11", output)
         self.assertNotIn("v09.10", output)
 
@@ -814,11 +837,23 @@ class OneCommand(FixtureTest):
         code, output = self.upgrade(project)
         self.assertEqual(code, 2, output)
         self.assertIn("upgrade: cannot run: the tags of .ratchet could not be fetched from origin:", output)
-        self.assertIn("To use the tags already in .ratchet, run again with --no-fetch.", output)
+        self.assertIn(" If git -C .ratchet fetch --tags origin works here, run it first. To use the tags already in .ratchet, "
+                      "run again with --no-fetch.\n", output)
         self.assertEqual(self.head(project), was)
         code, output = self.upgrade(project, "--no-fetch")
         self.assertEqual(code, 0, output)
-        self.assertIn("The latest release is 9.10", output)
+        self.assertIn("The latest release in .ratchet is 9.10", output)
+
+    def test_a_fetch_that_times_out_is_told_the_same(self):
+        # Issue #396, Codex's review of #397: git() raises on a timeout, as behind a proxy that does not answer, and the
+        # advice of a failed fetch was left out.
+        late = subprocess.TimeoutExpired("git fetch", 600)
+        with mock.patch.object(upgrade.subprocess, "run", side_effect=late), self.assertRaises(upgrade.UpgradeError) as caught:
+            upgrade.fetch(ROOT, ".ratchet")
+        said = str(caught.exception)
+        self.assertIn("the tags of .ratchet could not be fetched from origin: git fetch could not be run: ", said)
+        self.assertIn("timed out after 600 seconds. If git -C .ratchet fetch --tags origin works here, run it first. To use "
+                      "the tags already in .ratchet, run again with --no-fetch.", said)
 
     def test_a_register_that_does_not_pass_against_its_version_leaves_the_clone_where_it_was(self):
         project = self.project(register="register-drifted.json")
@@ -928,14 +963,14 @@ class OneCommand(FixtureTest):
         # Issue #209: .ratchet at a commit after the latest release was moved back to that release, while the command said
         # the register is not behind. It stays, and the command says so, without reading the ratchet.json there, which
         # may already state the next version.
-        for args in ((), ("--no-fetch",)):
+        for args, said in (((), "the latest release. It is not behind.\n"), (("--no-fetch",), self.NOT_FETCHED)):
             with self.subTest(args=args):
                 project = self.project(register="register-current.json", at="v9.10", version="9.10")
                 later = self.ahead(project)
                 code, output = self.upgrade(project, *args)
                 self.assertEqual(code, 0, output)
                 self.assertEqual(self.head(project), later, ".ratchet is not moved back")
-                self.assertIn("register.json states Ratchet 9.10, the latest release. It is not behind.", output)
+                self.assertIn("register.json states Ratchet 9.10, " + said, output)
                 self.assertIn(".ratchet stands at %s, after v9.10, and was not moved: an upgrade does not move it back "
                               "unless --to asks for it." % later, output)
                 self.assertNotIn("Moved", output)
@@ -950,13 +985,13 @@ class OneCommand(FixtureTest):
         self.assertEqual(code, 2, output)
         self.assertEqual(self.head(project), later, ".ratchet is not moved back")
         self.assertIn("upgrade: cannot run: register.json states Ratchet 9.8, and .ratchet stands at %s, after v9.10, the "
-                      "latest release, so it is not moved back. Move it to v9.10 with git -C .ratchet checkout --detach "
-                      "v9.10, and run again." % later, output)
+                      "latest release in .ratchet, so it is not moved back. Move it to v9.10 with git -C .ratchet checkout "
+                      "--detach v9.10, and run again." % later, output)
         self.assertEqual(self.run_printed(project, output), "git -C .ratchet checkout --detach v9.10")
         code, output = self.upgrade(project, "--no-fetch")
         self.assertEqual(code, 0, output)
         self.assertEqual(self.head(project), self.tag("v9.10"))
-        self.assertIn("register.json states Ratchet 9.8. The latest release is 9.10, 2 releases after it: 9.9 and 9.10.", output)
+        self.assertIn("register.json states Ratchet 9.8. The latest release in .ratchet is 9.10, 2 releases after it: 9.9 and 9.10.", output)
         self.assertIn("Then pin .github/workflows/ratchet.yml to the commit of v9.10: %s." % self.tag("v9.10"), output)
 
     def test_a_clone_after_the_release_asked_for_is_moved_back_and_told_so(self):
@@ -1033,7 +1068,7 @@ class OneCommand(FixtureTest):
         self.assertEqual(snapshot(project, skip=(".ratchet",)), before)
         self.assertEqual(self.head(project), self.tag("v9.10"))
         self.assertIn(MARKER, output)
-        self.assertIn("-register.json states Ratchet 9.8. The latest release is 9.10", output)
+        self.assertIn("-register.json states Ratchet 9.8. The latest release in .ratchet is 9.10", output)
         self.assertIn("Steps for -register.json:", output)
 
     def test_a_git_variable_of_the_caller_does_not_lead_git_to_another_repo(self):
@@ -1046,7 +1081,7 @@ class OneCommand(FixtureTest):
         before = snapshot(other)
         code, output = in_project(project, ".ratchet/checks/upgrade.py", "register.json", "--no-fetch", env=env)
         self.assertEqual(code, 0, output)
-        self.assertIn("The latest release is 9.10", output)
+        self.assertIn("The latest release in .ratchet is 9.10", output)
         self.assertEqual(snapshot(other), before)
 
 
@@ -1352,7 +1387,7 @@ class UpgradingSteps(FixtureTest):
         self.assertEqual(commands, ["python3 .ratchet/checks/upgrade.py register.json"])
         code, output = in_project(project, *shlex.split(commands[0])[1:])
         self.assertEqual(code, 0, output)
-        self.assertIn("register.json states Ratchet 0.12. The latest release is %s" % new["version"], output)
+        self.assertIn("register.json states Ratchet 0.12. The latest release in .ratchet is %s" % new["version"], output)
         self.assertIn('Set "ratchet_version" to "%s".' % new["version"], output)
         commit = git(origin, "rev-parse", "v%s^{commit}" % new["version"])
         self.assertEqual(git(os.path.join(project, ".ratchet"), "rev-parse", "HEAD"), commit)
@@ -1587,15 +1622,19 @@ class Behind(FixtureTest):
         self.assertEqual((code, output), (1, self.LINE))
 
     def test_no_fetch_uses_only_the_tags_in_the_clone(self):
-        # Case 6. A shallow clone at v0.9 holds that tag alone, so with --no-fetch the register is not behind. Without it,
-        # the fetch finds the rest. With origin gone, --no-fetch still runs.
+        # Case 6. A shallow clone at v0.9 holds that tag alone, so with --no-fetch the register is not behind it, and the
+        # line says that no tags were fetched (#396). Without it, the fetch finds the rest. With origin gone, --no-fetch
+        # still runs. Behind a tag in the clone, it says that the latest is the clone's.
         project = self.project(self.register(), at="v0.9", depth=1)
         self.assertEqual(self.behind(project, "--no-fetch"),
-                         (0, "register.json states Ratchet 0.9, the latest release. It is not behind.\n"))
+                         (0, "register.json states Ratchet 0.9, the latest release in .ratchet. It is not behind. This "
+                             "comparison fetched no tags. To fetch them: git -C .ratchet fetch --tags origin\n"))
         git(os.path.join(project, ".ratchet"), "remote", "set-url", "origin", os.path.join(self.scratch(), "gone"))
         self.assertEqual(self.behind(project, "--no-fetch")[0], 0)
         git(os.path.join(project, ".ratchet"), "remote", "set-url", "origin", "file://" + self.origin)
         self.assertEqual(self.behind(project), (1, self.LINE))
+        self.assertEqual(self.behind(project, "--no-fetch"),
+                         (1, self.LINE.replace("The latest release is", "The latest release in .ratchet is")))
 
     def test_no_release_tag_a_failed_fetch_or_a_register_that_is_not_strict_json_cannot_tell(self):
         # Case 10, and a register of 0.2, which was Markdown.
