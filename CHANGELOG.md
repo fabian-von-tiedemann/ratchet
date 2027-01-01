@@ -7,7 +7,7 @@ In short: two rules get stricter. A new term that the owner or users will meet i
 ### Changed
 
 - The owner decides a new term that the owner or the users will meet, before it is built into names of files or data (`ratchet.ask-the-owner`, [#377](https://github.com/fabian-von-tiedemann/ratchet/issues/377), [#390](https://github.com/fabian-von-tiedemann/ratchet/pull/390)).
-- A project that changes the model its agents run on goes through its instruction files once, and moves or takes out the lines that need not stand there (`ratchet.si-harden`, experimental, [#369](https://github.com/fabian-von-tiedemann/ratchet/issues/369)).
+- A project that changes the model its agents run on goes through its instruction files once, and moves or takes out the lines that need not stand there (`ratchet.si-harden`, experimental, [#369](https://github.com/fabian-von-tiedemann/ratchet/issues/369), [#392](https://github.com/fabian-von-tiedemann/ratchet/pull/392)).
 - `templates/AGENTS.md` has no section on skills, and the control room's handbook says what to do without naming one. `ratchet.skills-pinned` still holds for a project that copies skills in ([#385](https://github.com/fabian-von-tiedemann/ratchet/issues/385), [#389](https://github.com/fabian-von-tiedemann/ratchet/pull/389)).
 
 <!-- generated:count -->
