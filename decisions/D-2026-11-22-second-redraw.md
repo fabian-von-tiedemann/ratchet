@@ -1,7 +1,7 @@
 # D-2026-11-22-second-redraw: ten principles, 54 rules to 29 and a product module of seven, adoption by reference as a weaker mode, "built" by enforcement point, and one threat model
 
 <!-- generated:status -->
-Status: amended by D-2026-11-22-owner-reads-outside-gates (step 8 keeps what ratchet.checks-owner-read covered); amended by D-2026-11-22-standing-approval (the steps of the migration merge under the standing approval); amended by D-2026-11-23-adopt-mode-no-copied-row (the floor of adopt mode in step 9b); amended by D-2026-11-23-values-and-principles (eleven principles of one or two sentences); amended by D-2026-12-30-new-terms (one more sentence in ratchet.ask-the-owner)
+Status: amended by D-2026-11-22-owner-reads-outside-gates (step 8 keeps what ratchet.checks-owner-read covered); amended by D-2026-11-22-standing-approval (the steps of the migration merge under the standing approval); amended by D-2026-11-23-adopt-mode-no-copied-row (the floor of adopt mode in step 9b); amended by D-2026-11-23-values-and-principles (eleven principles of one or two sentences); amended by D-2026-12-30-new-terms (one more sentence in ratchet.ask-the-owner); amended by D-2027-01-01-go-through-instruction-files (six more sentences at the end of ratchet.si-harden)
 <!-- /generated:status -->
 
 - Date: 2026-11-22
