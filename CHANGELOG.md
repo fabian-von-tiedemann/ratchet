@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.24 (unreleased)
+## 0.24 (2027-01-01)
 
-In short: two rules get stricter. A new term that the owner or users will meet is the owner's decision. A project that changes its agents' model goes through its instruction files once. Paste the entries that `upgrade.py` prints. The instructions for new projects no longer prescribe skills from other repos; a running project keeps its `AGENTS.md`. No form changes.
+In short: one core rule and one experimental rule get stricter. A new term that the owner or users will meet is the owner's decision. A project that changes its agents' model goes through its instruction files once. If you have adopted them, paste the entries that `upgrade.py` prints. The `AGENTS.md` for new projects names no skills. No form changes.
 
 ### Changed
 
