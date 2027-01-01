@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.25 (unreleased)
+
+In short: no rule changes, and no register changes form. `upgrade.py --no-fetch` now says that it compares only with the releases already in `.ratchet`, since a later one may not have been fetched.
+
+### Fixed
+
+- When `upgrade.py` cannot fetch the tags, it names the git command to try first, and with `--no-fetch` it says that it compared only with the releases in `.ratchet` ([#396](https://github.com/fabian-von-tiedemann/ratchet/issues/396), [#397](https://github.com/fabian-von-tiedemann/ratchet/pull/397)).
+
+<!-- generated:count -->
+Ratchet 0.25, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
+<!-- /generated -->
+
 ## 0.24 (2027-01-01)
 
 In short: one core rule and one experimental rule get stricter. A new term that the owner or users will meet is the owner's decision. A project that changes its agents' model goes through its instruction files once. If you have adopted them, paste the entries that `upgrade.py` prints. The `AGENTS.md` for new projects names no skills. No form changes.
