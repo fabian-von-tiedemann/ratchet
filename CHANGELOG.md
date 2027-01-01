@@ -1,14 +1,25 @@
 # Changelog
 
-## 0.24 (unreleased)
+## 0.24 (2027-01-01)
 
-In short: two rules get stricter. A new term that the owner or users will meet is the owner's decision. A project that changes its agents' model goes through its instruction files once. Paste the entries that `upgrade.py` prints. The instructions for new projects no longer prescribe skills from other repos; a running project keeps its `AGENTS.md`. No form changes.
+In short: one core rule and one experimental rule get stricter. A new term that the owner or users will meet is the owner's decision. A project that changes its agents' model goes through its instruction files once. If you have adopted them, paste the entries that `upgrade.py` prints. The `AGENTS.md` for new projects names no skills. No form changes.
 
 ### Changed
 
 - The owner decides a new term that the owner or the users will meet, before it is built into names of files or data (`ratchet.ask-the-owner`, [#377](https://github.com/fabian-von-tiedemann/ratchet/issues/377), [#390](https://github.com/fabian-von-tiedemann/ratchet/pull/390)).
 - A project that changes the model its agents run on goes through its instruction files once, and moves or takes out the lines that need not stand there (`ratchet.si-harden`, experimental, [#369](https://github.com/fabian-von-tiedemann/ratchet/issues/369), [#392](https://github.com/fabian-von-tiedemann/ratchet/pull/392)).
 - `templates/AGENTS.md` has no section on skills, and the control room's handbook says what to do without naming one. `ratchet.skills-pinned` still holds for a project that copies skills in ([#385](https://github.com/fabian-von-tiedemann/ratchet/issues/385), [#389](https://github.com/fabian-von-tiedemann/ratchet/pull/389)).
+
+### Cost to adopt and upgrade
+
+| Path | Steps | Minutes to run the commands | Owner's minutes (estimate) |
+|---|---|---|---|
+| Adopt in an empty repo | 4 | under 0.1 | 1 |
+| Adopt a repo with an instruction file of its own | 9 | under 0.1 | 9 |
+| Upgrade from 0.23 | 7, or 9 with both changed rules; one more with the block in an instruction file | under 0.1 | 1, or 4 with both changed rules |
+| Map only, to the first red check | 11 | under 0.1 | 2, judging not counted |
+
+How this was measured is in [#395](https://github.com/fabian-von-tiedemann/ratchet/pull/395).
 
 <!-- generated:count -->
 Ratchet 0.24, computed from `ratchet.json`: the core has 19 rules. 13 name a check and 6 are text only (32%). Ratchet ships a reference check for 2 of the 13. Outside the core there are 17 experimental rules, under a cap of 17: 14 name a check and 3 are text only. They are not counted in the share. The share counts what kind of ratchet a rule has, not whether a project has built the check: a project's register says that, and Ratchet's own is REGISTER.md.
