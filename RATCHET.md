@@ -214,9 +214,9 @@ How lessons travel from a project back to Ratchet is in [SELF-IMPROVEMENT.md](SE
 <!-- generated:sources -->
 | Name | Repo | Commit | License |
 |---|---|---|---|
-| google\/elephant\-goldfish\-model | https\:\/\/github\.com\/google\/elephant\-goldfish\-model | `b60338cdfbccfd2783ada25473513f3b2a20ac5f` | Apache\-2\.0 |
-| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `a4351dd7ce7ab86cc94a183efb05abaccbae2470` | MIT |
-| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1` | MIT |
+| google\/elephant\-goldfish\-model | https\:\/\/github\.com\/google\/elephant\-goldfish\-model | `74cb79cc3eaf0a0061aaeede6444529af1acfde0` | Apache\-2\.0 |
+| mattpocock\/skills | https\:\/\/github\.com\/mattpocock\/skills | `558baad362af1352fb24c7998d758ba15ed8d581` | MIT |
+| pstack | https\:\/\/github\.com\/cursor\/plugins\, directory `pstack` \(by Lauren Tan\) | `6806285baa693aa11896f68bdb1b9d12d54ff779` | MIT |
 | obra\/superpowers | https\:\/\/github\.com\/obra\/superpowers | `522986dabe61efd8bee711a6ffe30df679cf6195` | MIT |
 | sprocketlab\/slop\-code\-bench | https\:\/\/github\.com\/SprocketLab\/slop\-code\-bench | `590b23a8b462dc4d060b195b9ba48f8e6dda7adf` | MIT |
 <!-- /generated -->
